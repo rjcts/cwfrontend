@@ -1,9 +1,8 @@
-import React, { use, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function Login() {
-
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +16,7 @@ export default function Login() {
   // Demo-only users
   const users = [
     { name: "Admin", email: "admin@gmail.com", password: "Admin123!", role: "admin" },
-    { name: "User", email: "user@gmail.com", password: "User123!", role: "user" }
+    { name: "User", email: "user@gmail.com", password: "User123@", role: "user" }
   ];
 
   // Email validation
@@ -70,9 +69,9 @@ export default function Login() {
     if (foundUser) {
       setFormError("");
       if (foundUser.role === "admin") {
-        window.location.href = "/admin";
+        navigate("/admin");
       } else {
-        window.location.href = "/policyholder";
+        navigate("/policyholder");
       }
     } else {
       setFormError("Invalid credentials. Please try again.");
@@ -152,10 +151,10 @@ export default function Login() {
             )}
           </div>
 
+          {/* Submit button */}
           <button
             type="submit"
             disabled={!isFormValid()}
-            onClick={ ()=>navigate("/policyholder") }
             className={`w-full py-2 rounded-md text-white
               ${isFormValid() ? "bg-blue-600 hover:bg-blue-700" : "bg-blue-300 cursor-not-allowed"}`}
           >
