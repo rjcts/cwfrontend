@@ -3,9 +3,9 @@ import React from 'react';
 
 const Tabs = ({ activeTab, setActiveTab }) => {
   const tabs = [
-    { id: 'submission', label: '🚀 New Claim Submission' },
-    { id: 'status', label: '📄 Track Claim Status' },
-    { id: 'profile', label: '👤 Policy & Coverage' }
+    { id: 'submission', label: '🛡️ Active Policies' },
+    { id: 'status', label: '📝 My Claims' },
+    { id: 'profile', label: '📒 Transaction Logs' }
   ];
 
   return (
