@@ -3,7 +3,7 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import PolicyholderHomepage from './components/policyholder/PolicyholderHomepage.jsx';
 
 import Dashboard from './components/policyholder/dashboard/Dashboard.jsx';
-import Login from "./Components/common/Login.jsx";
+import Login from "./components/common/Login.jsx";
 import RegistrationForm from "./components/policyholder/registration/RegistrationPage.jsx"
 
 function App() {
