@@ -5,6 +5,7 @@ import PolicyholderHomepage from './components/policyholder/PolicyholderHomepage
 import Dashboard from './components/policyholder/dashboard/Dashboard.jsx';
 import Login from "./components/common/Login.jsx";
 import RegistrationForm from "./components/policyholder/registration/RegistrationPage.jsx"
+import PolicyOverview from "./components/policyholder/policy/PolicyOverview.jsx";
 
 function App() {
 
@@ -22,6 +23,10 @@ function App() {
       children: [
         { index: true, element: <Dashboard /> } 
       ]
+     },
+     {
+      path: "/policy/:policyId",
+      element: <PolicyOverview />
      }
   ])
 

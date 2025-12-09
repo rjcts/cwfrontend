@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 
+// Reuse your step components (they’ll receive RHF context)
 import AccountSetup from "./steps/AccountSetup.jsx";
 import PersonalDetails from "./steps/PersonalDetails.jsx";
 import KycVerification from "./steps/KYCVerification.jsx";
@@ -12,7 +13,9 @@ import ReviewAndDeclaration from "./steps/ReviewAndDeclaration.jsx";
 const RegistrationPage = () => {
   const [currentStep, setCurrentStep] = useState(0);
 
-  const methods = useForm({
+  const methods = useForm({  
+    mode: "onBlur",
+    reValidateMode: "onBlur",
     defaultValues: {
       account: {
         emailId: "",
@@ -68,95 +71,149 @@ const RegistrationPage = () => {
 
   const onFinalSubmit = (data) => {
     console.log("FINAL FORM DATA:", data);
+    // TODO: submit data to API
   };
 
-  function pageDisplay() {
-    if (currentStep === 0) return <AccountSetup />;
-    else if (currentStep === 1) return <PersonalDetails />;
-    else if (currentStep === 2) return <KycVerification />;
-    else if (currentStep === 3) return <PolicyDetails />;
-    else if (currentStep === 4) return <PayoutDetails />;
-    else return <ReviewAndDeclaration />;
-  }
+  const pageDisplay = () => {
+    switch (currentStep) {
+      case 0: return <AccountSetup />;
+      case 1: return <PersonalDetails />;
+      case 2: return <KycVerification />;
+      case 3: return <PolicyDetails />;
+      case 4: return <PayoutDetails />;
+      default: return <ReviewAndDeclaration />;
+    }
+  };
 
-  function nextStep() {
+  const nextStep = () => {
     const allData = methods.getValues();
     console.log("FORM DATA ON NEXT:", allData);
     window.scrollTo(0, 0);
-    if (currentStep < steps.length - 1) setCurrentStep(currentStep + 1);
-  }
+    if (currentStep < steps.length - 1) {
+      setCurrentStep((s) => s + 1);
+    }
+  };
 
-  function prevStep() {
+  const prevStep = () => {
     window.scrollTo(0, 0);
-    if (currentStep > 0) setCurrentStep(currentStep - 1);
-  }
+    if (currentStep > 0) {
+      setCurrentStep((s) => s - 1);
+    }
+  };
 
-  function skipFunc() {
+  const skipFunc = () => {
     window.scrollTo(0, 0);
-    if (currentStep < steps.length - 1) setCurrentStep(currentStep + 1);
-  }
+    if (currentStep < steps.length - 1) {
+      setCurrentStep((s) => s + 1);
+    }
+  };
+
+  // Progress (1-based for UI)
+  const totalSteps = steps.length;
+  const stepForUi = currentStep + 1;
+  const pct = Math.round((stepForUi / totalSteps) * 100);
+
+  // Stepper item component
+  const Stepper = () => (
+    <ul className="nav nav-pills justify-content-between mb-4">
+      {steps.map((label, index) => {
+        const isActive = index === currentStep;
+        const isCompleted = index < currentStep;
+        const isDisabled = index > currentStep;
+
+        // Allow clicking only previous/active steps (prevent jumping ahead)
+        const handleClick = (e) => {
+          e.preventDefault();
+          if (!isDisabled) setCurrentStep(index);
+        };
+
+        return (
+          <li key={index} className="nav-item flex-grow-1 text-center">
+            <button
+              className={`nav-link ${isActive ? "active" : ""} ${isDisabled ? "disabled" : ""}`}
+              aria-current={isActive ? "page" : undefined}
+              aria-disabled={isDisabled ? "true" : "false"}
+              onClick={handleClick}
+            >
+              <span className={`badge rounded-pill me-2 ${isCompleted ? "bg-success" : isActive ? "bg-primary" : "bg-secondary"}`}>
+                {index + 1}
+              </span>
+              {label}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
-    <div className="flex flex-col py-10 items-center justify-center">
-      <div className="w-full pb-10 flex items-center flex-col justify-center">
-        <h1 className="text-2xl">
-          <span className="font-semibold text-green-700">Claim</span>Wise
+    <div className="container py-5">
+      {/* Header */}
+      <div className="text-center mb-4">
+        <h1 className="h4 mb-1">
+          <span className="fw-semibold text-success">Claim</span>Wise
         </h1>
-        <p className="text-gray-500">Claims processing system</p>
+        <p className="text-muted mb-0">Claims processing system</p>
       </div>
 
-      <ul className="steps w-2/3">
-        {steps.map((step, index) => (
-          <li
-            key={index}
-            className={`step text-sm ${
-              index <= currentStep ? "step-neutral" : ""
-            } ${index === currentStep && "font-semibold"}`}
-          >
-            {step}
-          </li>
-        ))}
-      </ul>
-
-      <div className="w-1/2 min-h-[50vh] flex py-5 overflow-y-auto">
-        <FormProvider {...methods}>{pageDisplay()}</FormProvider>
+      {/* Progress bar */}
+      <div className="card shadow-sm mb-4">
+        <div className="card-body">
+          <div className="progress" role="progressbar" aria-label="Form progress">
+            <div
+              className="progress-bar"
+              style={{ width: `${pct}%` }}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+            >
+              Step {stepForUi} of {totalSteps}
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className="flex justify-between w-2/3 mt-10">
-        {currentStep !== 0 ? (
-          <button
-            className="btn btn-neutral"
-            onClick={prevStep}
-            disabled={currentStep === 0}
-          >
-            Previous
-          </button>
-        ) : (
-          <button></button>
-        )}
+      {/* Stepper */}
+      <Stepper />
 
-        {currentStep === 3 && (
-          <button onClick={skipFunc} className="btn btn-ghost">
-            Skip for now
-          </button>
-        )}
+      {/* Content */}
+      <div className="row justify-content-center">
+        <div className="col-lg-8">
+          <div className="card shadow-sm" style={{ minHeight: "50vh" }}>
+            <div className="card-body">
+              <FormProvider {...methods}>{pageDisplay()}</FormProvider>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        {currentStep === steps.length - 1 ? (
-          <button
-            className="btn btn-secondary"
-            onClick={methods.handleSubmit(onFinalSubmit)}
-          >
-            Submit
-          </button>
-        ) : (
-          <button
-            className="btn btn-neutral"
-            onClick={nextStep}
-            disabled={currentStep === steps.length - 1}
-          >
-            Next
-          </button>
-        )}
+      {/* Controls */}
+      <div className="row mt-4">
+        <div className="col-lg-8 mx-auto">
+          <div className="d-flex justify-content-between">
+            {currentStep !== 0 ? (
+              <button className="btn btn-outline-secondary"
+                onClick={prevStep} disabled={currentStep === 0}
+              > Previous </button>
+            ) : (
+              <span />
+            )}
+
+            {currentStep === 3 && (
+              <button onClick={skipFunc} className="btn btn-link"> Skip for now </button>
+            )}
+
+            {currentStep === steps.length - 1 ? (
+              <button className="btn btn-success"
+                onClick={methods.handleSubmit(onFinalSubmit)}
+              > Submit </button>
+            ) : (
+              <button className="btn btn-primary" onClick={nextStep}
+                disabled={currentStep === steps.length - 1}
+              > Next </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
