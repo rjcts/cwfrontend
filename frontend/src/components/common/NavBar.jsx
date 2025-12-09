@@ -1,4 +1,3 @@
-
 import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
@@ -38,3 +37,5 @@ export default function Navbar() {
     </nav>
   );
 }
+
+
