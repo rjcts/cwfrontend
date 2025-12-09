@@ -1,6 +1,7 @@
 
 import React from "react";
 import { Link } from "react-router-dom";
+import { Container, Row, Col, Nav } from "react-bootstrap";
 
 const Footer = () => {
     const currentYear = new Date().getFullYear();
@@ -9,84 +10,89 @@ const Footer = () => {
         <footer
             role="contentinfo"
             aria-label="Site footer"
-            className="bg-[#2E4A70] text-white border-t border-white/20"
+            style={{ backgroundColor: "#2E4A70", color: "#fff", borderTop: "1px solid rgba(255,255,255,0.2)" }}
         >
-            <div className="mx-auto max-w-7xl px-6 py-4">
+            <Container fluid className="py-4">
                 {/* 3-column grid on md+, single column on mobile */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    {/* Quick Links */}
-                    <nav aria-label="Quick links">
-                        <h4 className="font-semibold mb-2">Quick Links</h4>
-                        <ul className="space-y-1">
-                            <li>
-                                <Link to="/" className="hover:underline focus:underline">
-                                    Home
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/claims" className="hover:underline focus:underline">
-                                    Claims
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/profile" className="hover:underline focus:underline">
-                                    Profile
-                                </Link>
-                            </li>
-                        </ul>
-                    </nav>
+                <Row>
+                    <Col xs={12} md={4} className="mb-3">
+                        <nav aria-label="Quick links">
+                            <h5 className="fw-bold mb-2 text-white">Quick Links</h5>
+                            <ul className="list-unstyled mb-0">
+                                <li className="mb-1">
+                                    <Nav.Link as={Link} to="/" className="p-0 text-white">
+                                        Home
+                                    </Nav.Link>
+                                </li>
+                                <li className="mb-1">
+                                    <Nav.Link as={Link} to="/claims" className="p-0 text-white">
+                                        Claims
+                                    </Nav.Link>
+                                </li>
+                                <li className="mb-1">
+                                    <Nav.Link as={Link} to="/profile" className="p-0 text-white">
+                                        Profile
+                                    </Nav.Link>
+                                </li>
+                            </ul>
+                        </nav>
+                    </Col>
 
-                    {/* Help & Contact */}
-                    <section aria-label="Help and Contact">
-                        <h4 className="font-semibold mb-2">Help &amp; Contact</h4>
-                        <ul className="space-y-1">
-                            <li>
-                                <Link to="/help" className="hover:underline focus:underline">
-                                    Help Center
-                                </Link>
-                            </li>
-                            <li>
-                                <a href="mailto:support@claimwise.com" className="hover:underline focus:underline">
-                                    support@claimwise.com
-                                </a>
-                            </li>
-                            <li>
-                                <a href="tel:+91-90000-00000" className="hover:underline focus:underline">
-                                    +91-90000-00000
-                                </a>
-                            </li>
-                        </ul>
-                    </section>
+                    <Col xs={12} md={4} className="mb-3">
+                        <section aria-label="Help and Contact">
+                            <h5 className="fw-bold mb-2 text-white">Help &amp; Contact</h5>
+                            <ul className="list-unstyled mb-0">
+                                <li className="mb-1">
+                                    <Nav.Link as={Link} to="/help" className="p-0 text-white">
+                                        Help Center
+                                    </Nav.Link>
+                                </li>
+                                <li className="mb-1">
+                                    <a href="mailto:support@claimwise.com" className="text-white">
+                                        support@claimwise.com
+                                    </a>
+                                </li>
+                                <li className="mb-1">
+                                    <a href="tel:+91-90000-00000" className="text-white">
+                                        +91-90000-00000
+                                    </a>
+                                </li>
+                            </ul>
+                        </section>
+                    </Col>
 
-                    {/* Legal */}
-                    <section aria-label="Legal">
-                        <h4 className="font-semibold mb-2">Legal</h4>
-                        <ul className="space-y-1">
-                            <li>
-                                <Link to="/privacy" className="hover:underline focus:underline">
-                                    Privacy Policy
-                                </Link>
-                            </li>
-                            <li>
-                                <Link to="/terms" className="hover:underline focus:underline">
-                                    Terms of Use
-                                </Link>
-                            </li>
-                        </ul>
-                    </section>
-                </div>
+                    <Col xs={12} md={4} className="mb-3">
+                        <section aria-label="Legal">
+                            <h5 className="fw-bold mb-2 text-white">Legal</h5>
+                            <ul className="list-unstyled mb-0">
+                                <li className="mb-1">
+                                    <Nav.Link as={Link} to="/privacy" className="p-0 text-white">
+                                        Privacy Policy
+                                    </Nav.Link>
+                                </li>
+                                <li className="mb-1">
+                                    <Nav.Link as={Link} to="/terms" className="p-0 text-white">
+                                        Terms of Use
+                                    </Nav.Link>
+                                </li>
+                            </ul>
+                        </section>
+                    </Col>
+                </Row>
 
                 {/* Divider */}
-                <div className="mt-4 border-t border-white/20" />
+                <hr style={{ borderColor: "rgba(255,255,255,0.2)" }} />
 
                 {/* Meta row */}
-                <div className="mt-3 flex flex-col md:flex-row items-start md:items-center justify-between text-sm text-white/80">
-                    <div>© {currentYear} ClaimWise. All rights reserved.</div>
-                    <div className="mt-1 md:mt-0">
+                <Row className="align-items-center text-white-50 small">
+                    <Col xs={12} md={6} className="mb-2 mb-md-0">
+                        © {currentYear} ClaimWise. All rights reserved.
+                    </Col>
+                    <Col xs={12} md={6} className="text-md-end">
                         Build: {import.meta?.env?.VITE_APP_VERSION || "v0.1.0"}
-                    </div>
-                </div>
-            </div>
+                    </Col>
+                </Row>
+            </Container>
         </footer>
     );
 };
