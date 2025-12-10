@@ -9,21 +9,19 @@ const Tabs = ({ activeTab, setActiveTab }) => {
   ];
 
   return (
-    <div className="flex border-b border-gray-300 mb-4">
+    <ul className="nav nav-tabs mb-4">
       {tabs.map(tab => (
-        <button
-          key={tab.id} 
-          className={`px-6 py-3 font-semibold ${
-            activeTab === tab.id
-              ? 'bg-white text-blue-600 border-t border-l border-r rounded-t'
-              : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
-          }`}
-          onClick={() => setActiveTab(tab.id)}
-        >
-          {tab.label}
-        </button>
+        <li className="nav-item" key={tab.id}>
+          <button
+            type="button"
+            className={`nav-link ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 };
 
