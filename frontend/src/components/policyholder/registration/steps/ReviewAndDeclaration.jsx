@@ -4,34 +4,42 @@ import { useFormContext } from "react-hook-form";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 
 const ReviewAndDeclaration = () => {
-  const { getValues, register } = useFormContext();
+  const {
+    getValues,
+    register,
+    formState: { errors },
+  } = useFormContext();
+
   const data = getValues();
   const [showPassword, setShowPassword] = React.useState(false);
 
   return (
-    <section className="w-full h-full flex flex-col py-10 items-center">
-      <h1 className="text-xl py-2 font-semibold">Review & Declaration</h1>
+    <section className="py-4">
+      <h1 className="h5 fw-semibold mb-3 text-center">Review &amp; Declaration</h1>
 
-      <div className="w-full max-w-4xl gap-6">
+      <div className="mx-auto" style={{ maxWidth: "900px" }}>
         {/* Account */}
-        <div className="w-full flex flex-col gap-2 pt-2">
-          <h2 className="text-lg font-semibold">Account</h2>
-          <div className="bg-gray-100 rounded p-4 text-sm">
-            <div className="flex justify-between">
-              <span>Email ID</span>
+        <div className="mb-4">
+          <h2 className="h6 fw-semibold mb-2">Account</h2>
+          <div className="bg-light rounded p-3">
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Email ID</span>
               <span>{data?.account?.emailId || "-"}</span>
             </div>
 
-            <div className="flex items-center justify-between mt-3">
-              <span>Password</span>
-              <div className="flex items-center gap-2">
+            <div className="d-flex align-items-center justify-content-between mt-3">
+              <span className="text-muted">Password</span>
+              <div className="d-flex align-items-center gap-2">
                 <input
                   type={showPassword ? "text" : "password"}
-                  className="p-2"
-                  value={data?.account?.password || ""} readOnly />
+                  className="form-control form-control-sm"
+                  style={{ width: 220 }}
+                  value={data?.account?.password || ""}
+                  readOnly
+                />
                 <button
                   type="button"
-                  className="p-2"
+                  className="btn btn-sm btn-outline-secondary"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   title={showPassword ? "Hide password" : "Show password"}
@@ -44,11 +52,11 @@ const ReviewAndDeclaration = () => {
         </div>
 
         {/* Personal Information */}
-        <div className="w-full flex flex-col gap-2 pt-6">
-          <h2 className="text-lg font-semibold">Personal Information</h2>
-          <div className="bg-gray-100 rounded p-4 text-sm">
-            <div className="flex justify-between">
-              <span>Name</span>
+        <div className="mb-4">
+          <h2 className="h6 fw-semibold mb-2">Personal Information</h2>
+          <div className="bg-light rounded p-3">
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Name</span>
               <span>
                 {[
                   data?.personal?.name?.firstName,
@@ -59,158 +67,154 @@ const ReviewAndDeclaration = () => {
                   .join(" ") || "-"}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span>Date of Birth</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Date of Birth</span>
               <span>{data?.personal?.dateOfBirth || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Gender</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Gender</span>
               <span>{data?.personal?.gender || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Marital Status</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Marital Status</span>
               <span>{data?.personal?.maritalStatus || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Mobile No</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Mobile No</span>
               <span>{data?.personal?.mobileNo || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Alt Mobile No</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Alt Mobile No</span>
               <span>{data?.personal?.altMobileNo || "-"}</span>
             </div>
 
-            <div className="mt-3 font-semibold">Address</div>
-            <div className="flex justify-between">
-              <span>Room/Flat No</span>
+            <div className="mt-3 fw-semibold">Address</div>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Room/Flat No</span>
               <span>{data?.personal?.address?.roomNo || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Street</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Street</span>
               <span>{data?.personal?.address?.street || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>City</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">City</span>
               <span>{data?.personal?.address?.city || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>State</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">State</span>
               <span>{data?.personal?.address?.state || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>ZIP Code</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">ZIP Code</span>
               <span>{data?.personal?.address?.zipCode || "-"}</span>
-            </div>
-
-            <div className="mt-3 font-semibold">Nominee Details</div>
-            <div className="flex justify-between">
-              <span>Name</span>
-              <span>{data?.personal?.nomineeDetails?.name || "-"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Relation</span>
-              <span>{data?.personal?.nomineeDetails?.relation || "-"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Contact No</span>
-              <span>{data?.personal?.nomineeDetails?.contactNo || "-"}</span>
             </div>
           </div>
         </div>
 
         {/* KYC Verification */}
-        <div className="w-full flex flex-col gap-2 pt-6">
-          <h2 className="text-lg font-semibold">KYC Verification</h2>
-          <div className="bg-gray-100 rounded p-4 text-sm">
-            <div className="flex justify-between">
-              <span>ID Type</span>
+        <div className="mb-4">
+          <h2 className="h6 fw-semibold mb-2">KYC Verification</h2>
+          <div className="bg-light rounded p-3">
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">ID Type</span>
               <span>{data?.kyc?.idType || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>ID Number</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">ID Number</span>
               <span>{data?.kyc?.idNumber || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Full Name (as per ID)</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Full Name (as per ID)</span>
               <span>{data?.kyc?.fullNameAsPerId || "-"}</span>
             </div>
           </div>
         </div>
 
         {/* Policy Details */}
-        <div className="w-full flex flex-col gap-2 pt-6">
-          <h2 className="text-lg font-semibold">Policy Details</h2>
-          <div className="bg-gray-100 rounded p-4 text-sm">
-            {(data?.policy || []).length === 0 && <div>-</div>}
-            {(data?.policy || []).map((p, i) => (
-              <div key={i} className="mb-3">
-                <div className="flex justify-between">
-                  <span>Policy Number</span>
-                  <span>{p?.policyNumber || "-"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Policy Type</span>
-                  <span>{p?.policyType || "-"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Coverage Amount</span>
-                  <span>{p?.coverageAmount || "-"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Waiting Period</span>
-                  <span>{p?.waitingPeriod || "-"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Premium</span>
-                  <span>{p?.premium || "-"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Start Date</span>
-                  <span>{p?.startDate || "-"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>End Date</span>
-                  <span>{p?.endDate || "-"}</span>
-                </div>
+        <div className="mb-4">
+          <h2 className="h6 fw-semibold mb-2">Policy Details</h2>
+          <div className="bg-light rounded p-3">
+            {(data?.policy || []).length ? (
+              <div className="table-responsive">
+                <table className="table table-sm">
+                  <thead>
+                    <tr>
+                      <th>Policy #</th>
+                      <th>Type</th>
+                      <th>Coverage</th>
+                      <th>Waiting</th>
+                      <th>Premium</th>
+                      <th>Start</th>
+                      <th>End</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.policy.map((p, i) => (
+                      <tr key={i}>
+                        <td>{p?.policyNumber || "-"}</td>
+                        <td>{p?.policyType || "-"}</td>
+                        <td>{p?.coverageAmount || "-"}</td>
+                        <td>{p?.waitingPeriod || "-"}</td>
+                        <td>{p?.premium || "-"}</td>
+                        <td>{p?.startDate || "-"}</td>
+                        <td>{p?.endDate || "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
+            ) : (
+              <div className="text-muted">No policy details added.</div>
+            )}
           </div>
         </div>
 
-        {/* Bank & Payout Information */}
-        <div className="w-full flex flex-col gap-2 pt-6">
-          <h2 className="text-lg font-semibold">Bank & Payout Information</h2>
-          <div className="bg-gray-100 rounded p-4 text-sm">
-            <div className="flex justify-between">
-              <span>Account Holder Name</span>
+        {/* Payout Details */}
+        <div className="mb-4">
+          <h2 className="h6 fw-semibold mb-2">Bank &amp; Payout Information</h2>
+          <div className="bg-light rounded p-3">
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Account Holder Name</span>
               <span>{data?.payout?.accountHolderName || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Account Number</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Account Number</span>
               <span>{data?.payout?.accountNumber || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Bank Name</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Bank Name</span>
               <span>{data?.payout?.bankName || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>IFSC Code</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">IFSC Code</span>
               <span>{data?.payout?.ifscCode || "-"}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Branch Name & Address</span>
+            <div className="d-flex justify-content-between">
+              <span className="text-muted">Branch Name</span>
               <span>{data?.payout?.branchName || "-"}</span>
             </div>
-            
           </div>
         </div>
 
-        {/* Accept Terms */}
-        <div className="w-full flex items-center gap-2 pt-8">
-          <input type="checkbox" id="acceptTerms" {...register("account.termsAccepted")} />
-          <label htmlFor="acceptTerms" className="text-sm">
-            I accept the Terms & Privacy Policy
-          </label>
+        {/* Declaration / Terms */}
+        <div className="mb-3">
+          <div className="form-check">
+            <input
+              className={`form-check-input ${errors.account?.termsAccepted ? "is-invalid" : ""}`}
+              type="checkbox"
+              id="termsAccepted"
+              {...register("account.termsAccepted", {
+                required: "You must accept the declaration to proceed",
+              })}
+            />
+            <label className="form-check-label" htmlFor="termsAccepted">
+              I confirm the above details are accurate and I agree to the terms and conditions.
+            </label>
+            <div className="invalid-feedback">
+              {errors.account?.termsAccepted?.message}
+            </div>
+          </div>
         </div>
       </div>
     </section>
