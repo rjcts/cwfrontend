@@ -12,12 +12,7 @@ import { useNavigate } from "react-router-dom";
  */
 const PolicyDetails = () => {
   const navigate = useNavigate();
-  const {
-    control,
-    getValues,
-    setValue,
-    formState: { errors },
-  } = useFormContext();
+  const { control, getValues, setValue, formState: { errors } } = useFormContext();
 
   // Reactive subscription to the 'policy' array in RHF
   const selectedPolicies = useWatch({ control, name: "policy" }) || [];
@@ -26,7 +21,7 @@ const PolicyDetails = () => {
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
 
-  // Sample data (replace with API later)
+  // sample policies data
   const policies = useMemo(
     () => [
       {
@@ -162,20 +157,12 @@ const PolicyDetails = () => {
                     </ul>
 
                     <div className="mt-auto d-flex gap-2">
-                      <button
-                        type="button"
+                      <button type="button" onClick={() => goToOverview(p.id)}
                         className="btn btn-outline-primary btn-sm flex-fill"
-                        onClick={() => goToOverview(p.id)}
-                      >
-                        View Overview
-                      </button>
-                      <button
-                        type="button"
+                      > View Overview </button>
+                      <button type="button" onClick={() => removePolicy(p.id)}
                         className="btn btn-outline-danger btn-sm flex-fill"
-                        onClick={() => removePolicy(p.id)}
-                      >
-                        Remove
-                      </button>
+                      > Remove </button>
                     </div>
                   </div>
                 </div>
@@ -197,9 +184,7 @@ const PolicyDetails = () => {
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">Add Policies</h5>
-                <button
-                  type="button"
-                  className="btn-close"
+                <button type="button" className="btn-close"
                   onClick={() => setShowModal(false)}
                 />
               </div>
