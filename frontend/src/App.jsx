@@ -5,6 +5,7 @@ import PolicyholderHomepage from './components/policyholder/PolicyholderHomepage
 import Dashboard from './components/policyholder/dashboard/Dashboard.jsx';
 import Login from "./components/common/Login.jsx";
 import RegistrationForm from "./components/policyholder/registration/RegistrationPage.jsx"
+import UpdatePassword from "./components/common/UpdatePassword.jsx";
 
 function App() {
 
@@ -16,6 +17,10 @@ function App() {
     {
       path: "/register",
       element: <RegistrationForm />
+    },
+    {
+      path: "/change-password",
+      element: <UpdatePassword />
     },
     { path: "/policyholder", 
       element: <PolicyholderHomepage />,

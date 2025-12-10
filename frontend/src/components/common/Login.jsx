@@ -122,7 +122,7 @@ export default function Login() {
                 {/* Password with inline Show/Hide */}
                 <Form.Group className="mb-3" controlId="password">
                   <Form.Label>Password</Form.Label>
-                  <div className="position-relative">
+                  <div className="input-group">
                     <Form.Control
                       type={showPassword ? "text" : "password"}
                       value={password}
@@ -142,7 +142,7 @@ export default function Login() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="position-absolute top-50 end-0 translate-middle-y me-2 text-primary fw-semibold"
+                      className="border text-primary fw-semibold"
                       style={{ textDecoration: "none" }}
                     >
                       {showPassword ? "Hide" : "Show"}
