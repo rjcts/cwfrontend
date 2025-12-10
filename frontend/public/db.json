@@ -1,0 +1,32 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Admin",
+      "email": "admin@gmail.com",
+      "password": "Admin123!",
+      "role": "admin"
+    },
+    {
+      "id": 2,
+      "name": "User One",
+      "email": "user1@gmail.com",
+      "password": "User123@",
+      "role": "user"
+    },
+    {
+      "id": 3,
+      "name": "User Two",
+      "email": "user2@gmail.com",
+      "password": "User456@",
+      "role": "user"
+    },
+    {
+      "id": 4,
+      "name": "User Three",
+      "email": "user3@gmail.com",
+      "password": "User789@",
+      "role": "user"
+    }
+  ]
+}

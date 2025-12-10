@@ -1,40 +1,67 @@
 
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
-import AccountCircleIcon from "@mui/icons-material/AccountCircle";
-// import { IoSettings } from "react-icons/io5";
+import { Navbar, Container, Row, Col, Stack } from "react-bootstrap";
+import { Bell, Gear, PersonCircle } from "react-bootstrap-icons";
 
-export default function Navbar() {
+export default function AppNavbar() {
   return (
-    <nav className="w-full bg-white shadow-sm px-6 py-3 flex items-center justify-between">
-      
-      {/* LEFT SIDE */}
-      <div>
-        <h1 className="text-2xl font-bold text-green-700">ClaimWise</h1>
-        <h3 className="text-sm text-gray-500 -mt-1">Claim Management System</h3>
-      </div>
+    <Navbar bg="white" expand="md" className="shadow-sm py-2">
+      <Container fluid>
+        {/* LEFT SIDE */}
+        <Navbar.Brand className="d-flex flex-column">
+          <span className="fw-bold fs-4 text-success">ClaimWise</span>
+          <small className="text-muted" style={{ marginTop: "-6px" }}>
+            Claim Management System
+          </small>
+        </Navbar.Brand>
 
-      {/* RIGHT SIDE */}
-      <div className="flex items-center gap-6 ">
+        {/* Toggle for mobile */}
+        <Navbar.Toggle aria-controls="claimwise-navbar" />
 
-        {/* USER INFO */}
-        <div className="flex items-center gap-6 ">
-          <AccountCircleIcon className="text-gray-700" fontSize="large" />
-          <div className="text-sm leading-tight">
-            <p className="font-semibold text-gray-800">John Doe</p>
-            <p className="text-gray-500 text-xs">Claim ID: CW-2025-001</p>
-            <p className="text-gray-500 text-xs">john.doe@example.com</p>
-          </div>
-        </div>
+        {/* RIGHT SIDE */}
+        <Navbar.Collapse
+          id="claimwise-navbar"
+          className="justify-content-end pe-3"  // 👈 right padding for the whole section
+        >
+          <Stack
+            direction="horizontal"
+            gap={3}
+            className="align-items-center pe-2" // 👈 optional extra end padding within the stack
+          >
+            {/* USER INFO — with shadow and right padding */}
+            <Row
+              className="g-2 align-items-center shadow-sm rounded-3 px-3 py-2 bg-white pe-3" // 👈 right padding for the user block
+              style={{ border: "1px solid #f1f1f1" }}
+            >
+              <Col xs="auto">
+                <PersonCircle size={36} className="text-secondary" />
+              </Col>
+              <Col>
+                <div className="lh-sm">
+                  <div className="fw-semibold text-dark">John Doe</div>
+                  <small className="text-muted d-block">Claim ID: CW-2025-001</small>
+                  <small className="text-muted d-block">john.doe@example.com</small>
+                </div>
+              </Col>
+            </Row>
 
-        {/* NOTIFICATION */}
-        <NotificationsNoneIcon className="text-gray-700 cursor-pointer" />
+            {/* NOTIFICATION */}
+            <Bell
+              size={22}
+              className="text-secondary cursor-pointer me-3" // 👈 margin-right before Gear
+              role="button"
+              title="Notifications"
+            />
 
-        {/* SETTINGS */}
-        <SettingsOutlinedIcon className="text-gray-700 cursor-pointer" />
-        {/* <IoSettings className="text-gray-700 cursor-pointer" /> */}
-
-      </div>
-    </nav>
+            {/* SETTINGS */}
+            <Gear
+              size={22}
+              className="text-secondary cursor-pointer"
+              role="button"
+              title="Settings"
+            />
+          </Stack>
+        </Navbar.Collapse>
+      </Container>
+    </Navbar>
   );
 }

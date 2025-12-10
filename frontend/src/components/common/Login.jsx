@@ -1,9 +1,16 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  Container,
+  Row,
+  Col,
+  Form,
+  Button,
+  Card,
+  Alert,
+  InputGroup,
+} from "react-bootstrap";
 
 export default function Login() {
-  const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -12,12 +19,6 @@ export default function Login() {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [formError, setFormError] = useState("");
-
-  // Demo-only users
-  const users = [
-    { name: "Admin", email: "admin@gmail.com", password: "Admin123!", role: "admin" },
-    { name: "User", email: "user@gmail.com", password: "User123@", role: "user" }
-  ];
 
   // Email validation
   const validateEmail = (value) => {
@@ -33,8 +34,8 @@ export default function Login() {
     const trimmed = value.trim();
     if (!trimmed) return "Password is required.";
 
-    // Regex: min 8 chars, 1 uppercase, 1 number, 1 special symbol
-    const strongPattern = /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
+    const strongPattern =
+      /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
 
     if (!strongPattern.test(trimmed)) {
       return "Password must be at least 8 characters, include 1 uppercase, 1 number, and 1 special symbol.";
@@ -48,10 +49,9 @@ export default function Login() {
   const isFormValid = () =>
     !validateEmail(email) && !validatePassword(password);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Re-validate on submit
     const eErr = validateEmail(email);
     const pErr = validatePassword(password);
     setEmailError(eErr);
@@ -62,126 +62,143 @@ export default function Login() {
       return;
     }
 
-    const foundUser = users.find(
-      (u) => u.email === email.trim() && u.password === password.trim()
-    );
+    try {
+      const response = await fetch(
+        `http://localhost:5000/users?email=${email.trim()}&password=${password.trim()}`
+      );
+      const data = await response.json();
 
-    if (foundUser) {
-      setFormError("");
-      if (foundUser.role === "admin") {
-        navigate("/admin");
+      if (data.length > 0) {
+        const foundUser = data[0];
+        setFormError("");
+        if (foundUser.role === "admin") {
+          window.location.href = "/admin";
+        } else {
+          window.location.href = "/policyholder";
+        }
       } else {
-        navigate("/policyholder");
+        setFormError("Invalid credentials. Please try again.");
       }
-    } else {
-      setFormError("Invalid credentials. Please try again.");
+    } catch (err) {
+      setFormError("Server error. Please try again later.");
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 space-y-6">
-      {/* Brand title outside the box */}
-      <h1 className="text-4xl font-extrabold text-gray-900 text-center">ClaimWise</h1>
+    <Container
+      fluid
+      className="d-flex flex-column align-items-center justify-content-center min-vh-100 bg-light"
+    >
+      {/* Brand title */}
+      <h1 className="text-center fw-bold mb-4">ClaimWise</h1>
 
-      {/* Login box */}
-      <div className="w-full max-w-md bg-white shadow-md rounded-lg p-6">
-        {/* Login heading inside the box */}
-        <h2 className="text-2xl font-bold text-center mb-6">Login</h2>
+      <Row className="w-100 justify-content-center">
+        <Col xs={12} md={6} lg={4}>
+          <Card className="shadow-sm">
+            <Card.Body>
+              <h2 className="text-center fw-bold mb-4">Login</h2>
 
-        <form onSubmit={handleSubmit} aria-label="Login Form" className="space-y-4" noValidate>
-          {/* Email */}
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              Email
-            </label>
-            <input
-              type="email"
-              id="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (emailError) setEmailError(validateEmail(e.target.value));
-              }}
-              onBlur={handleEmailBlur}
-              required
-              autoComplete="off"
-              aria-invalid={!!emailError}
-              aria-describedby={emailError ? "email-error" : undefined}
-              className={`mt-1 w-full border rounded-md px-3 py-2 focus:ring-blue-500 focus:border-blue-500
-                ${emailError ? "border-red-500 focus:border-red-500 focus:ring-red-500" : "border-gray-300"}`}
-            />
-            {emailError && (
-              <p id="email-error" className="mt-1 text-xs text-red-600">{emailError}</p>
-            )}
-          </div>
+              <Form onSubmit={handleSubmit} noValidate aria-label="Login Form">
+                {/* Email */}
+                <Form.Group className="mb-3" controlId="email">
+                  <Form.Label>Email</Form.Label>
+                  <Form.Control
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (emailError) setEmailError(validateEmail(e.target.value));
+                    }}
+                    onBlur={handleEmailBlur}
+                    isInvalid={!!emailError}
+                    autoComplete="off"
+                    required
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {emailError}
+                  </Form.Control.Feedback>
+                </Form.Group>
 
-          {/* Password */}
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                id="password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (passwordError) setPasswordError(validatePassword(e.target.value));
-                }}
-                onBlur={handlePasswordBlur}
-                required
-                autoComplete="new-password"
-                aria-invalid={!!passwordError}
-                aria-describedby={passwordError ? "password-error" : undefined}
-                className={`mt-1 w-full border rounded-md px-3 py-2 pr-16 focus:ring-blue-500 focus:border-blue-500
-                  ${passwordError ? "border-red-500 focus:border-red-500 focus:ring-red-500" : "border-gray-300"}`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 px-3 text-sm text-gray-600 hover:text-gray-800"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-            {passwordError && (
-              <p id="password-error" className="mt-1 text-xs text-red-600">{passwordError}</p>
-            )}
-          </div>
+                {/* Password with inline Show/Hide */}
+                <Form.Group className="mb-3" controlId="password">
+                  <Form.Label>Password</Form.Label>
+                  <div className="input-group">
+                    <Form.Control
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (passwordError)
+                          setPasswordError(validatePassword(e.target.value));
+                      }}
+                      onBlur={handlePasswordBlur}
+                      isInvalid={!!passwordError}
+                      autoComplete="new-password"
+                      required
+                      style={{ paddingRight: "4rem" }} // space for button
+                    />
+                    <Button
+                      variant="link"
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="border text-primary fw-semibold"
+                      style={{ textDecoration: "none" }}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </Button>
+                    <Form.Control.Feedback type="invalid">
+                      {passwordError}
+                    </Form.Control.Feedback>
+                  </div>
+                </Form.Group>
 
-          {/* Submit button */}
-          <button
-            type="submit"
-            disabled={!isFormValid()}
-            className={`w-full py-2 rounded-md text-white
-              ${isFormValid() ? "bg-blue-600 hover:bg-blue-700" : "bg-blue-300 cursor-not-allowed"}`}
-          >
-            Login
-          </button>
-        </form>
+                {/* Submit */}
+                <Button
+                  type="submit"
+                  className="w-100"
+                  variant={isFormValid() ? "primary" : "secondary"}
+                  disabled={!isFormValid()}
+                >
+                  Login
+                </Button>
+              </Form>
 
-        {/* Form-level error */}
-        {formError && (
-          <p className="mt-4 text-red-600 text-sm" role="alert" aria-live="polite">{formError}</p>
-        )}
+              {/* Form-level error */}
+              {formError && (
+                <Alert
+                  variant="danger"
+                  className="mt-3"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  {formError}
+                </Alert>
+              )}
 
-        {/* Forgot + Remember */}
-        <div className="mt-4 flex justify-between items-center text-sm">
-          <a href="/forgot-password" className="text-blue-600 hover:underline">Forgot Password?</a>
-          <label className="flex items-center space-x-2">
-            <input type="checkbox" className="h-4 w-4 text-blue-600 border-gray-300 rounded" />
-            <span>Remember Me</span>
-          </label>
-        </div>
+              {/* Forgot + Remember */}
+              <div className="d-flex justify-content-between align-items-center mt-3">
+                <a href="/forgot-password" className="text-primary">
+                  Forgot Password?
+                </a>
+                <Form.Check
+                  type="checkbox"
+                  label="Remember Me"
+                  className="text-muted"
+                />
+              </div>
 
-        {/* Registration */}
-        <div className="mt-4 text-center text-sm">
-          <span className="text-gray-600">Don’t have an account?</span>{" "}
-          <a href="/register" className="text-blue-600 font-semibold hover:underline">Create one</a>
-        </div>
-      </div>
-    </div>
+              {/* Registration */}
+              <div className="text-center mt-3">
+                <span className="text-muted">Don’t have an account?</span>{" "}
+                <a href="/register" className="fw-semibold text-primary">
+                  Create one
+                </a>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+    </Container>
   );
 }

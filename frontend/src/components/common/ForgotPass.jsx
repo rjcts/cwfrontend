@@ -1,54 +1,69 @@
-import React, { useState } from "react";
+
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Form, Button, Card, Container, Alert } from "react-bootstrap";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const handleSubmit = (e) => { 
-    e.preventDefault();
+  const navigate = useNavigate();
 
-    // Simple validation
+  const handleSendOtp = () => {
     if (!email) {
-      setMessage("Please enter your email address");
+      setError("Email is required");
+      setSuccess("");
       return;
     }
 
-    // Simulate sending reset link (Backend API call)
-    setMessage("Password reset link has been sent to your email!");
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError("Enter a valid email address");
+      setSuccess("");
+      return;
+    }
+
+    setError("");
+
+    const otp = Math.floor(100000 + Math.random() * 900000);
+
+    localStorage.setItem("otp", otp);
+    localStorage.setItem("email", email);
+
+    setSuccess(`OTP sent to ${email}`);
+
+    setTimeout(() => navigate("/rest-password"), 1000);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
-        
-        <h2 className="text-2xl font-bold mb-4 text-center">Forgot Password</h2>
-        <p className="text-gray-600 mb-6 text-center">
-          Enter your registered email to receive a password reset link.
-        </p>
+    <Container className="d-flex justify-content-center align-items-center vh-100">
+      <Card style={{ width: "100%", maxWidth: "420px" }} className="p-4 shadow-lg">
+        <h2 className="text-center mb-4">Forgot Password</h2>
 
-        <form onSubmit={handleSubmit}>
-          <label className="block mb-2 text-gray-700">Email Address</label>
+        {error && <Alert variant="danger">{error}</Alert>}
+        {success && <Alert variant="success">{success}</Alert>}
 
-          <input
-            type="email"
-            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+        <Form>
+          <Form.Group className="mb-3">
+            <Form.Label>Email</Form.Label>
+            <Form.Control
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Form.Group>
 
-          <button
-            type="submit"
-            className="mt-4 w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition"
+          <Button
+            variant="primary"
+            className="w-100"
+            onClick={handleSendOtp}
           >
-            Send Reset Link
-          </button>
-        </form>
-
-        {message && (
-          <p className="mt-4 text-center text-green-600 font-medium">{message}</p>
-        )}
-      </div>
-    </div>
+            Send OTP
+          </Button>
+        </Form>
+      </Card>
+    </Container>
   );
 }
