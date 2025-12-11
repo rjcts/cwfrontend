@@ -7,11 +7,14 @@ export default function AppNavbar() {
   };
 
   const handleChangePassword = () => {
-    console.log("Change password");
+    window.location.href = "/change-password";
   };
 
   const handleSignOut = () => {
-    console.log("Sign out");
+    window.location.href = "/";
+  };
+  const handleProfileClick = () => {
+    alert("Profile clicked");
   };
 
   return (
@@ -46,17 +49,16 @@ export default function AppNavbar() {
           >
             {/* USER INFO — with shadow and right padding */}
             <Row
-              className="g-2 align-items-center shadow-sm rounded-3 px-3 py-2 bg-white pe-3" // 👈 right padding for the user block
+              className="g-2 align-items-center my-auto rounded-2 px-2 py-1 bg-white pe-2" // 👈 right padding for the user block
               style={{ border: "1px solid #f1f1f1" }}
             >
-              <Col xs="auto">
-                <PersonCircle size={36} className="text-secondary" />
+              <Col xs="auto" className="d-flex align-items-center">
+                <PersonCircle size={28} className="text-secondary" onClick={handleProfileClick} />
               </Col>
               <Col>
                 <div className="lh-sm">
                   <div className="fw-semibold text-dark">John Doe</div>
                   <small className="text-muted d-block">Claim ID: CW-2025-001</small>
-                  <small className="text-muted d-block">john.doe@example.com</small>
                 </div>
               </Col>
             </Row>
