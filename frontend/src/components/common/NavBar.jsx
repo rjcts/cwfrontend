@@ -67,13 +67,14 @@ export default function AppNavbar() {
             <Dropdown align="end">
               <Dropdown.Toggle
                 id="settingsDropdown"
+                bsPrefix ="no-caret"
                 variant="link"
                 className="text-secondary p-0"
                 aria-label="Open settings menu"
               >
                 <Gear size={22} className="text-secondary cursor-pointer" role="button" title="Settings" />
               </Dropdown.Toggle>
-
+              
               <Dropdown.Menu>
                 <Dropdown.Item onClick={handleOpenNotifications}>
                   <i className="bi bi-bell me-2" />
