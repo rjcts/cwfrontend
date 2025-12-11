@@ -1,8 +1,19 @@
-
-import { Navbar, Container, Row, Col, Stack } from "react-bootstrap";
+import { Navbar, Container, Row, Col, Stack, Dropdown } from "react-bootstrap";
 import { Bell, Gear, PersonCircle } from "react-bootstrap-icons";
 
 export default function AppNavbar() {
+  const handleOpenNotifications = () => {
+    console.log("Open notifications");
+  };
+
+  const handleChangePassword = () => {
+    console.log("Change password");
+  };
+
+  const handleSignOut = () => {
+    console.log("Sign out");
+  };
+
   return (
     <Navbar bg="white" expand="md" className="shadow-sm py-2">
       <Container fluid>
@@ -26,7 +37,7 @@ export default function AppNavbar() {
         {/* RIGHT SIDE */}
         <Navbar.Collapse
           id="claimwise-navbar"
-          className="justify-content-end pe-3"  // 👈 right padding for the whole section
+          className="justify-content-end pe-3" // 👈 right padding for the whole section
         >
           <Stack
             direction="horizontal"
@@ -58,13 +69,33 @@ export default function AppNavbar() {
               title="Notifications"
             />
 
-            {/* SETTINGS */}
-            <Gear
-              size={22}
-              className="text-secondary cursor-pointer"
-              role="button"
-              title="Settings"
-            />
+            {/* SETTINGS - dropdown added */}
+            <Dropdown align="end">
+              <Dropdown.Toggle
+                id="settingsDropdown"
+                variant="link"
+                className="text-secondary p-0"
+                aria-label="Open settings menu"
+              >
+                <Gear size={22} className="text-secondary cursor-pointer" role="button" title="Settings" />
+              </Dropdown.Toggle>
+
+              <Dropdown.Menu>
+                <Dropdown.Item onClick={handleOpenNotifications}>
+                  <i className="bi bi-bell me-2" />
+                  Notification Settings
+                </Dropdown.Item>
+                <Dropdown.Item onClick={handleChangePassword}>
+                  <i className="bi bi-key me-2" />
+                  Change Password
+                </Dropdown.Item>
+                <Dropdown.Divider />
+                <Dropdown.Item onClick={handleSignOut} className="text-danger">
+                  <i className="bi bi-box-arrow-right me-2" />
+                  Sign Out
+                </Dropdown.Item>
+              </Dropdown.Menu>
+            </Dropdown>
           </Stack>
         </Navbar.Collapse>
       </Container>
