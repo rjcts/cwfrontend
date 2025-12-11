@@ -88,6 +88,12 @@ export default function UpdatePassword() {
     }, 800);
   };
 
+  const handleUpdatePasswordSubmit = (e) => {
+    e.preventDefault();
+    window.location.href = "/policyholder";
+  }
+
+
   return (
     <Container
       fluid
@@ -219,6 +225,7 @@ export default function UpdatePassword() {
                   className="w-100"
                   variant={isFormValid() ? "primary" : "secondary"}
                   disabled={!isFormValid()}
+                  onClick={handleUpdatePasswordSubmit}
                 >
                   Update Password
                 </Button>
