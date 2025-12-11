@@ -7,12 +7,18 @@ export default function AppNavbar() {
     <Navbar bg="white" expand="md" className="shadow-sm py-2">
       <Container fluid>
         {/* LEFT SIDE */}
-        <Navbar.Brand className="d-flex flex-column">
+        {/* <Navbar.Brand className="d-flex flex-column">
           <span className="fw-bold fs-4 text-success">ClaimWise</span>
           <small className="text-muted" style={{ marginTop: "-6px" }}>
             Claim Management System
           </small>
-        </Navbar.Brand>
+        </Navbar.Brand> */}
+        <div className="text-center">
+        <h1 className="h4 mb-1">
+          <span className="fw-semibold text-success">Claim</span>Wise
+        </h1>
+        {/* <p className="text-muted mb-0">Claims processing system</p> */}
+      </div>
 
         {/* Toggle for mobile */}
         <Navbar.Toggle aria-controls="claimwise-navbar" />

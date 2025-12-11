@@ -90,8 +90,14 @@ export default function Login() {
       className="d-flex flex-column align-items-center justify-content-center min-vh-100 bg-light"
     >
       {/* Brand title */}
-      <h1 className="text-center fw-bold mb-4">ClaimWise</h1>
-
+      {/* <h1 className="text-center fw-bold mb-4">ClaimWise</h1> */}
+      <div className="text-center mb-4">
+        <h1 className="h4 mb-1">
+          <span className="fw-semibold text-success">Claim</span>Wise
+        </h1>
+        <p className="text-muted mb-0">Claims processing system</p>
+      </div>
+      
       <Row className="w-100 justify-content-center">
         <Col xs={12} md={6} lg={4}>
           <Card className="shadow-sm">
