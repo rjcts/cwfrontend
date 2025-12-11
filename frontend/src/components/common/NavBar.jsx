@@ -15,7 +15,7 @@ export default function AppNavbar() {
   };
 
   return (
-    <Navbar bg="white" expand="md" className="shadow-sm py-2">
+    <Navbar bg="white" expand="md" className="shadow-sm py-2 ">
       <Container fluid>
         {/* LEFT SIDE */}
         {/* <Navbar.Brand className="d-flex flex-column">

@@ -7,6 +7,7 @@ import Login from "./components/common/Login.jsx";
 import RegistrationForm from "./components/policyholder/registration/RegistrationPage.jsx"
 import PolicyOverview from "./components/policyholder/policy/PolicyOverview.jsx";
 import UpdatePassword from "./components/common/UpdatePassword.jsx";
+import Profile from "./components/policyholder/profile/Profile.jsx";
 
 function App() {
 
@@ -26,7 +27,8 @@ function App() {
     { path: "/policyholder", 
       element: <PolicyholderHomepage />,
       children: [
-        { index: true, element: <Dashboard /> } 
+        { index: true, element: <Dashboard /> },
+        { path: "profile", element: <Profile /> }
       ]
      },
      {
