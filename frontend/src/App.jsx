@@ -8,6 +8,8 @@ import RegistrationForm from "./components/policyholder/registration/Registratio
 import PolicyOverview from "./components/policyholder/policy/PolicyOverview.jsx";
 import UpdatePassword from "./components/common/UpdatePassword.jsx";
 import Profile from "./components/policyholder/profile/Profile.jsx";
+import ForgotPassword from "./components/common/ForgotPassword.jsx";
+import ResetPassword from "./components/common/ResetPassword.jsx";
 
 function App() {
 
@@ -23,6 +25,14 @@ function App() {
     {
       path: "/change-password",
       element: <UpdatePassword />
+    },
+    {
+      path: "/forgot-password",
+      element: <ForgotPassword />
+    },
+    {
+      path: "/reset-password",
+      element: <ResetPassword />
     },
     { path: "/policyholder", 
       element: <PolicyholderHomepage />,
