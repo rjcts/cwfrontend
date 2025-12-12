@@ -6,14 +6,15 @@ const PersonalDetails = () => {
   const { register, formState: { errors }, trigger } = useFormContext();
 
   return (
-    <section className="py-4">
-      <form className="mx-auto" style={{ maxWidth: "900px" }} noValidate>
+    <div className="py-4 mx-auto" style={{ maxWidth: "900px" }}>
+    <section>
+      <form noValidate>
         {/* Personal Information */}
-        <div>
-          <h1 className="h5 text-center fw-semibold mb-3">Personal Information</h1>
+        <div className="mb-5">
+          <h1 className="h5 text-center fw-semibold mb-3 pb-2 border-bottom">Personal Information</h1>
 
           {/* Name row: First / Middle / Last */}
-          <div className="row g-3">
+          <div className="row g-4">
             <div className="col-12 col-md-4">
               <label htmlFor="firstName" className="form-label">First Name</label>
               <input
@@ -163,7 +164,7 @@ const PersonalDetails = () => {
 
         {/* Communication Address */}
         <div className="mt-4">
-          <h1 className="h5 text-center fw-semibold mb-3">Communication Address</h1>
+          <h1 className="h5 text-center fw-semibold mb-3 pb-2 border-bottom">Communication Address</h1>
 
           <div className="row g-3">
             <div className="col-12 col-md-4">
@@ -229,8 +230,8 @@ const PersonalDetails = () => {
         </div>
 
         {/* Nominee Details */}
-        <div className="mt-4">
-          <h1 className="h5 text-center fw-semibold mb-3">Nominee Details</h1>
+        <div className="mt-5">
+          <h1 className="h5 text-center fw-semibold mb-3 pb-2 border-bottom">Nominee Details</h1>
 
           <div className="row g-3">
             <div className="col-12 col-md-4">
@@ -272,9 +273,57 @@ const PersonalDetails = () => {
               </div>
             </div>
           </div>
+          <div className="row g-2">
+            <div className="col-12 col-md-4 mt-3">
+              <label htmlFor="nomineeDOB" className="form-label">Date of Birth</label>
+              <input
+                type="date"
+                id="nomineeDOB"
+                className={`form-control ${errors.personal?.nomineeDetails?.dateOfBirth ? "is-invalid" : ""}`}
+                {...register("personal.nomineeDetails.dateOfBirth", {
+                  onBlur: async () => { await trigger("personal.nomineeDetails.dateOfBirth"); },
+                })}
+              />
+              <div className="invalid-feedback">
+                {errors.personal?.nomineeDetails?.dateOfBirth?.message}
+              </div>
+            </div>
+            <div className="col-12 col-md-4 mt-3">
+              <label htmlFor="nomineeGender" className="form-label">Gender</label>
+              <select
+                id="nomineeGender"
+                className={`form-select ${errors.personal?.nomineeDetails?.gender ? "is-invalid" : ""}`}
+                {...register("personal.nomineeDetails.gender", {
+                  onBlur: async () => { await trigger("personal.nomineeDetails.gender"); },
+                })}
+              >
+                <option value="">Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+              <div className="invalid-feedback">
+                {errors.personal?.nomineeDetails?.gender?.message}
+              </div>
+            </div>
+          </div>
+
+          <div className="col-12 mt-3">
+              <label htmlFor="nomineeAddress" className="form-label">Nominee Address</label>
+              <textarea
+                id="nomineeAddress"
+                className="form-control"
+                rows={3}
+                {...register("personal.nomineeDetails.address")}
+              ></textarea>
+            </div>
+
+
         </div>
+
       </form>
     </section>
+    </div>
   );
 };
 

@@ -31,7 +31,7 @@ const RegistrationPage = () => {
         mobileNo: "",
         altMobileNo: "",
         address: { roomNo: "", street: "", city: "", state: "", zipCode: "" },
-        nomineeDetails: { name: "", relation: "", contactNo: "" },
+        nomineeDetails: { name: "", relation: "", contactNo: "", dob: "", gender: "", address: "" },
       },
       kyc: {
         idType: "",
@@ -39,15 +39,15 @@ const RegistrationPage = () => {
         fullNameAsPerId: "",
       },
       policy: [
-        {
-          policyNumber: "",
-          policyType: "",
-          coverageAmount: "",
-          waitingPeriod: "",
-          premium: "",
-          startDate: "",
-          endDate: "",
-        },
+        // {
+        //   policyNumber: "",
+        //   policyType: "",
+        //   coverageAmount: "",
+        //   waitingPeriod: "",
+        //   premium: "",
+        //   startDate: "",
+        //   endDate: "",
+        // },
       ],
       payout: {
         accountHolderName: "",
@@ -179,7 +179,7 @@ const RegistrationPage = () => {
       {/* Content */}
       <div className="row justify-content-center">
         <div className="col-lg-8">
-          <div className="card shadow-sm" style={{ minHeight: "50vh" }}>
+          <div style={{ minHeight: "50vh" }}>
             <div className="card-body">
               <FormProvider {...methods}>{pageDisplay()}</FormProvider>
             </div>

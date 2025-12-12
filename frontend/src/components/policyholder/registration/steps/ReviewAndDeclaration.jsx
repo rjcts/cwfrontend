@@ -13,6 +13,8 @@ const ReviewAndDeclaration = () => {
   const data = getValues();
   const [showPassword, setShowPassword] = React.useState(false);
 
+  const passwordLength = data?.account?.password?.length || 15;
+
   return (
     <section className="py-4">
       <h1 className="h5 fw-semibold mb-3 text-center">Review &amp; Declaration</h1>
@@ -32,11 +34,13 @@ const ReviewAndDeclaration = () => {
               <div className="d-flex align-items-center gap-2">
                 <input
                   type={showPassword ? "text" : "password"}
-                  className="form-control form-control-sm"
-                  style={{ width: 220 }}
+                  className="border-none bg-light"
+                  style={{ border: "none" }}
+                  size={passwordLength+2}
                   value={data?.account?.password || ""}
                   readOnly
                 />
+                
                 <button
                   type="button"
                   className="btn btn-sm btn-outline-secondary"
@@ -111,6 +115,48 @@ const ReviewAndDeclaration = () => {
             </div>
           </div>
         </div>
+
+        {/* --- Nominee Details --- */}
+<div className="mb-4">
+  <h2 className="h6 fw-semibold mb-2">Nominee Details</h2>
+  <div className="bg-light rounded p-3">
+    {/* Access the single nominee object under personal.nomineeDetails */}
+    {data?.personal?.nomineeDetails?.name ? (
+      <>
+        <div className="d-flex justify-content-between">
+          <span className="text-muted">Name</span>
+          {/* Using the flat 'name' field from your defaultValues */}
+          <span>{data.personal.nomineeDetails.name || "-"}</span>
+        </div>
+        <div className="d-flex justify-content-between">
+          <span className="text-muted">Relationship</span>
+          <span>{data.personal.nomineeDetails.relation || "-"}</span>
+        </div>
+        <div className="d-flex justify-content-between">
+          <span className="text-muted">Date of Birth</span>
+          {/* Using the flat 'dob' field from your defaultValues */}
+          <span>{data.personal.nomineeDetails.dob || "-"}</span>
+        </div>
+        <div className="d-flex justify-content-between">
+          <span className="text-muted">Gender</span>
+          <span>{data.personal.nomineeDetails.gender || "-"}</span>
+        </div>
+        <div className="d-flex justify-content-between">
+          <span className="text-muted">Contact No</span>
+          <span>{data.personal.nomineeDetails.contactNo || "-"}</span>
+        </div>
+        <div className="d-flex justify-content-between">
+          <span className="text-muted">Address</span>
+          {/* Using the flat 'address' field from your defaultValues */}
+          <span>{data.personal.nomineeDetails.address || "-"}</span>
+        </div>
+      </>
+    ) : (
+      <div className="text-muted">No nominee details added.</div>
+    )}
+  </div>
+</div>
+{/* --- End Nominee Details --- */}
 
         {/* KYC Verification */}
         <div className="mb-4">
