@@ -151,7 +151,7 @@ export default function Login() {
                       className="border text-primary fw-semibold"
                       style={{ textDecoration: "none" }}
                     >
-                      {showPassword ? "Hide" : "Show"}
+                      <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
                     </Button>
                     <Form.Control.Feedback type="invalid">
                       {passwordError}

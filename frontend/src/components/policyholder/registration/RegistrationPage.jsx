@@ -1,21 +1,23 @@
 
 import React, { useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
+import {useNavigate} from 'react-router-dom';
 
-// Reuse your step components (they’ll receive RHF context)
 import AccountSetup from "./steps/AccountSetup.jsx";
 import PersonalDetails from "./steps/PersonalDetails.jsx";
-import KycVerification from "./steps/KYCVerification.jsx";
+import NomineeAndBeneficiary from "./steps/NomineeAndBeneficiary.jsx";
 import PolicyDetails from "./steps/PolicyDetails.jsx";
 import PayoutDetails from "./steps/PayoutDetails.jsx";
 import ReviewAndDeclaration from "./steps/ReviewAndDeclaration.jsx";
 
 const RegistrationPage = () => {
   const [currentStep, setCurrentStep] = useState(0);
+  const navigate = useNavigate();
 
-  const methods = useForm({  
+  const methods = useForm({
     mode: "onBlur",
     reValidateMode: "onBlur",
+
     defaultValues: {
       account: {
         emailId: "",
@@ -23,6 +25,7 @@ const RegistrationPage = () => {
         emailVerified: false,
         termsAccepted: false,
       },
+
       personal: {
         name: { firstName: "", middleName: "", lastName: "" },
         dateOfBirth: "",
@@ -31,13 +34,36 @@ const RegistrationPage = () => {
         mobileNo: "",
         altMobileNo: "",
         address: { roomNo: "", street: "", city: "", state: "", zipCode: "" },
-        nomineeDetails: { name: "", relation: "", contactNo: "", dob: "", gender: "", address: "" },
+        kyc: {
+          idType: "",
+          idNumber: "",
+          fullNameAsPerId: ""
+        }
       },
-      kyc: {
-        idType: "",
-        idNumber: "",
-        fullNameAsPerId: "",
+
+      nominee: {
+        name: "",
+        relation: "",
+        gender: "",
+        dob: "",
+        maritalStatus: "",
+        contactNo: "",
+        address: "",
+        bankDetails: { accountHolderName: "", bankName: "", accountNumber: "", ifscCode: "", branchName: "" },
       },
+
+      beneficiaries: [
+        // {
+        //   name: "",
+        //   relation: "",
+        //   contactNo: "",
+        //   dob: "",
+        //   gender: "",
+        //   maritalStatus: "",
+        //   address: ""
+        // }
+      ],
+
       policy: [
         // {
         //   policyNumber: "",
@@ -63,22 +89,41 @@ const RegistrationPage = () => {
   const steps = [
     "Account Setup",
     "Personal Info",
-    "KYC Verification",
+    "Nominee/Beneficiary",
     "Policy Details",
     "Payout Details",
     "Review & Declaration",
   ];
 
-  const onFinalSubmit = (data) => {
+  const onFinalSubmit = async (data) => {
     console.log("FINAL FORM DATA:", data);
     // TODO: submit data to API
+
+    const response = await fetch('http://localhost:5000/users', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to save user data to DB.');
+    }
+
+    const newUser = await response.json();
+    console.log('User registered successfully! Data:', newUser);
+
+    localStorage.setItem('currentUserId', newUser.id);
+    
+    navigate('/'); 
   };
 
   const pageDisplay = () => {
     switch (currentStep) {
       case 0: return <AccountSetup />;
       case 1: return <PersonalDetails />;
-      case 2: return <KycVerification />;
+      case 2: return <NomineeAndBeneficiary />;
       case 3: return <PolicyDetails />;
       case 4: return <PayoutDetails />;
       default: return <ReviewAndDeclaration />;
