@@ -1,88 +1,89 @@
-import { Navbar, Container, Row, Col, Stack, Dropdown } from "react-bootstrap";
+import { Navbar, Container, Stack, Dropdown } from "react-bootstrap";
 import { Bell, Gear, PersonCircle } from "react-bootstrap-icons";
+import { useNavigate} from "react-router-dom";
 
 export default function AppNavbar() {
+
+  const navigate = useNavigate();
+
   const handleOpenNotifications = () => {
     console.log("Open notifications");
   };
 
   const handleChangePassword = () => {
-    window.location.href = "/change-password";
+    navigate("/change-password");
   };
 
   const handleSignOut = () => {
-    window.location.href = "/";
+    navigate("/");
   };
+  
   const handleProfileClick = () => {
-    alert("Profile clicked");
+    alert("Profile clicked / Navigate to /profile");
   };
 
   return (
-    <Navbar bg="white" expand="md" className="shadow-sm py-2 ">
+    <Navbar bg="white" expand="md" className="shadow-sm py-2 px-2">
       <Container fluid>
-        {/* LEFT SIDE */}
-        {/* <Navbar.Brand className="d-flex flex-column">
-          <span className="fw-bold fs-4 text-success">ClaimWise</span>
-          <small className="text-muted" style={{ marginTop: "-6px" }}>
-            Claim Management System
-          </small>
-        </Navbar.Brand> */}
-        <div className="text-center">
-        <h1 className="h4 mb-1">
+        {/* LEFT SIDE: Brand/Logo - ADDED ms-3 for left spacing */}
+        <h1 className="h4 mb-0 ms-3" onClick={()=>navigate("/")} style={{ cursor: 'pointer' }}> 
           <span className="fw-semibold text-success">Claim</span>Wise
         </h1>
-        {/* <p className="text-muted mb-0">Claims processing system</p> */}
-      </div>
 
         {/* Toggle for mobile */}
         <Navbar.Toggle aria-controls="claimwise-navbar" />
 
-        {/* RIGHT SIDE */}
+        {/* RIGHT SIDE: Navigation Items */}
         <Navbar.Collapse
           id="claimwise-navbar"
-          className="justify-content-end pe-3" // 👈 right padding for the whole section
+          className="justify-content-end"
         >
           <Stack
             direction="horizontal"
-            gap={3}
-            className="align-items-center pe-2" // 👈 optional extra end padding within the stack
+            gap={3} 
+            className="mx-2 align-items-center"
           >
-            {/* USER INFO — with shadow and right padding */}
-            <Row
-              className="g-2 align-items-center my-auto rounded-2 px-2 py-1 bg-white pe-2" // 👈 right padding for the user block
-              style={{ border: "1px solid #f1f1f1" }}
+            {/* 1. CONSOLIDATED PROFILE BLOCK (Icon + Text in a single clickable container) */}
+            <div
+                // Consolidated classes: d-flex align-items-center for horizontal icon and text
+                className="d-flex align-items-center rounded-2 px-3 py-1 bg-light hover-shadow cursor-pointer"
+                style={{ border: "1px solid #f1f1f1" }}
+                onClick={handleProfileClick}
+                role="button"
             >
-              <Col xs="auto" className="d-flex align-items-center">
-                <PersonCircle size={28} className="text-secondary" onClick={handleProfileClick} />
-              </Col>
-              <Col>
+                {/* Profile Icon */}
+                <PersonCircle size={24} className="text-secondary me-2" /> 
+
+                {/* Name and ID */}
                 <div className="lh-sm">
-                  <div className="fw-semibold text-dark">John Doe</div>
-                  <small className="text-muted d-block">Claim ID: CW-2025-001</small>
+                    <div className="fw-semibold text-dark small">John Doe</div>
+                    <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>CW-2025-001</small>
                 </div>
-              </Col>
-            </Row>
+            </div>
 
-            {/* NOTIFICATION */}
-            <Bell
-              size={22}
-              className="text-secondary cursor-pointer me-3" // 👈 margin-right before Gear
-              role="button"
-              title="Notifications"
-            />
 
-            {/* SETTINGS - dropdown added */}
+            {/* 2. NOTIFICATION ICON BUTTON */}
+            <button 
+                onClick={handleOpenNotifications} 
+                className="btn btn-sm p-0"
+                aria-label="Notifications"
+            >
+                <Bell size={24} className="text-secondary" />
+            </button>
+
+
+            {/* 3. SETTINGS DROPDOWN (Gear Icon) */}
             <Dropdown align="end">
               <Dropdown.Toggle
                 id="settingsDropdown"
-                bsPrefix ="no-caret"
+                bsPrefix="no-caret"
                 variant="link"
                 className="text-secondary p-0"
                 aria-label="Open settings menu"
               >
-                <Gear size={22} className="text-secondary cursor-pointer" role="button" title="Settings" />
+                <Gear size={24} className="text-secondary cursor-pointer" role="button" title="Settings" />
               </Dropdown.Toggle>
-              
+
               <Dropdown.Menu>
                 <Dropdown.Item onClick={handleOpenNotifications}>
                   <i className="bi bi-bell me-2" />
