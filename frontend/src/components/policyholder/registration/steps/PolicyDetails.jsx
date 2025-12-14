@@ -3,18 +3,10 @@ import React, { useMemo, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
-/**
- * PolicyDetails: 
- * - "Add Policy" opens modal
- * - Modal lists sample policies with search/filter
- * - Selected policies get saved to RHF array field "policy"
- * - Page renders currently selected policies with remove buttons
- */
 const PolicyDetails = () => {
   const navigate = useNavigate();
   const { control, getValues, setValue, formState: { errors } } = useFormContext();
 
-  // Reactive subscription to the 'policy' array in RHF
   const selectedPolicies = useWatch({ control, name: "policy" }) || [];
 
   const [showModal, setShowModal] = useState(false);
@@ -59,7 +51,7 @@ const PolicyDetails = () => {
         endDate: "2026-02-10",
         summary:
           "Comprehensive motor coverage with third-party liability and roadside assistance.",
-      },
+      }
     ],
     []
   );

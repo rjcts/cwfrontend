@@ -113,6 +113,14 @@ const AccountSetup = () => {
           </div>
         </div>
       </form>
+
+
+      <div className="text-center mt-4">
+        <small className="text-muted">
+          Already have an account? <a href="/">Login</a>
+        </small>
+      </div>
+
     </section>
   );
 };

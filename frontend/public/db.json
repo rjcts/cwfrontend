@@ -30,6 +30,7 @@
     },
     {
       "id": "754d",
+      "role": "user",
       "account": {
         "emailId": "john.doe@email.com",
         "password": "John@123",
@@ -124,6 +125,30 @@
         "idNumber": "123123123123",
         "fullNameAsPerId": "John Doe"
       }
+    }
+  ],
+  "allPolicies": [
+    {
+      "id": "POL-001",
+      "policyNumber": "HLT-2024-0001",
+      "policyType": "Health",
+      "coverageAmount": "₹10,00,000",
+      "waitingPeriod": "30 days",
+      "premium": "₹1,200/month",
+      "startDate": "2025-01-01",
+      "endDate": "2026-01-01",
+      "summary": "Comprehensive health coverage including hospitalization, day-care, and OPD benefits."
+    },
+    {
+      "id": "POL-002",
+      "policyNumber": "LIF-2023-0456",
+      "policyType": "Life",
+      "coverageAmount": "₹50,00,000",
+      "waitingPeriod": "15 days",
+      "premium": "₹2,000/month",
+      "startDate": "2025-03-15",
+      "endDate": "2035-03-15",
+      "summary": "Term life insurance with accidental death rider and tax benefits."
     }
   ]
 }

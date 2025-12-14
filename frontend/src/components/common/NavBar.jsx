@@ -7,11 +7,14 @@ export default function AppNavbar() {
   const navigate = useNavigate();
 
   const handleOpenNotifications = () => {
-    console.log("Open notifications");
+    navigate("/policyholder/notifications");
+  };
+  const handleOpenNotificationSettings = () => {
+    navigate("/settings/notifications");
   };
 
   const handleChangePassword = () => {
-    navigate("/change-password");
+    navigate("/settings/change-password");
   };
 
   const handleSignOut = () => {
@@ -23,7 +26,7 @@ export default function AppNavbar() {
   };
 
   return (
-    <Navbar bg="white" expand="md" className="shadow-sm py-2 px-2">
+    <Navbar bg="white" expand="md" className="shadow-sm py-3  px-2">
       <Container fluid>
         {/* LEFT SIDE: Brand/Logo - ADDED ms-3 for left spacing */}
         <h1 className="h4 mb-0 ms-3" onClick={()=>navigate("/")} style={{ cursor: 'pointer' }}> 
@@ -85,7 +88,7 @@ export default function AppNavbar() {
               </Dropdown.Toggle>
 
               <Dropdown.Menu>
-                <Dropdown.Item onClick={handleOpenNotifications}>
+                <Dropdown.Item onClick={handleOpenNotificationSettings}>
                   <i className="bi bi-bell me-2" />
                   Notification Settings
                 </Dropdown.Item>
