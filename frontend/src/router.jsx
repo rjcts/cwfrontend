@@ -14,6 +14,12 @@ import Profile from "./components/policyholder/profile/Profile.jsx";
 import PolicyOverview from "./components/policyholder/policy/PolicyOverview.jsx";
 import NotificationList from "./components/common/notifications/NotificationList.jsx";
 import NotificationSettings from "./components/common/notifications/NotificationSettings.jsx";
+import AdminDashboard from "./components/admin/dashboard/AdminDashboard.jsx";
+import AdminHomepage from "./components/admin/AdminHomepage.jsx";
+import PolicyholderDashboard from "./components/admin/policyholder/PolicyholderDashboard.jsx";
+import PolicyDashboard from "./components/admin/policy/PolicyDashboard.jsx";
+import ClaimsDashboard from "./components/admin/claims/ClaimsDashboard.jsx";
+import PayoutDashboard from "./components/admin/payouts/PayoutDashboard.jsx";
 
 
 const router = createBrowserRouter([
@@ -63,7 +69,17 @@ const router = createBrowserRouter([
             },
         ]
     },
-
+    {
+        path: "admin",
+        element: <AdminHomepage />,
+        children: [
+            { index: true, element: <AdminDashboard /> },
+            { path: "policyholder", element: <PolicyholderDashboard /> },
+            { path: "policy", element: <PolicyDashboard /> },
+            { path: "claims", element: <ClaimsDashboard /> },
+            { path: "payouts", element: <PayoutDashboard /> }
+        ]
+    },
     {
         path: "/policy/:policyId",
         element: <PolicyOverview />
