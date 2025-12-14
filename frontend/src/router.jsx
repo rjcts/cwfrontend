@@ -4,22 +4,22 @@ import Login from "./components/common/Login.jsx";
 import UpdatePassword from "./components/common/UpdatePassword.jsx";
 import ForgotPassword from "./components/common/ForgotPassword.jsx";
 import ResetPassword from "./components/common/ResetPassword.jsx";
+import NotificationList from "./components/common/notifications/NotificationList.jsx";
+import NotificationSettings from "./components/common/notifications/NotificationSettings.jsx";
 
 import PolicyholderHomepage from './components/policyholder/PolicyholderHomepage.jsx';
-
 import Dashboard from './components/policyholder/dashboard/Dashboard.jsx';
 import RegistrationForm from "./components/policyholder/registration/RegistrationPage.jsx"
 import Profile from "./components/policyholder/profile/Profile.jsx";
-
 import PolicyOverview from "./components/policyholder/policy/PolicyOverview.jsx";
-import NotificationList from "./components/common/notifications/NotificationList.jsx";
-import NotificationSettings from "./components/common/notifications/NotificationSettings.jsx";
+
 import AdminDashboard from "./components/admin/dashboard/AdminDashboard.jsx";
 import AdminHomepage from "./components/admin/AdminHomepage.jsx";
 import PolicyholderDashboard from "./components/admin/policyholder/PolicyholderDashboard.jsx";
 import PolicyDashboard from "./components/admin/policy/PolicyDashboard.jsx";
 import ClaimsDashboard from "./components/admin/claims/ClaimsDashboard.jsx";
 import PayoutDashboard from "./components/admin/payouts/PayoutDashboard.jsx";
+
 
 
 const router = createBrowserRouter([
@@ -39,7 +39,7 @@ const router = createBrowserRouter([
         path: "/reset-password",
         element: <ResetPassword />
     },
-    {   
+    {
         path: "/settings/change-password",
         element: <UpdatePassword />
     },
@@ -51,13 +51,13 @@ const router = createBrowserRouter([
         path: "/policyholder",
         element: <PolicyholderHomepage />,
         children: [
-            { 
-                index: true, 
-                element: <Dashboard /> 
+            {
+                index: true,
+                element: <Dashboard />
             },
-            { 
-                path: "profile", 
-                element: <Profile /> 
+            {
+                path: "profile",
+                element: <Profile />
             },
             {
                 path: "change-password",
