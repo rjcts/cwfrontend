@@ -11,7 +11,10 @@ import PolicyholderHomepage from './components/policyholder/PolicyholderHomepage
 import Dashboard from './components/policyholder/dashboard/Dashboard.jsx';
 import RegistrationForm from "./components/policyholder/registration/RegistrationPage.jsx"
 import Profile from "./components/policyholder/profile/Profile.jsx";
+
 import PolicyOverview from "./components/policyholder/policy/PolicyOverview.jsx";
+import ClaimOverview from "./components/policyholder/claims/ClaimOverview.jsx";
+import TransactionOverview from "./components/policyholder/transactions/TransactionOverview.jsx";
 
 import AdminDashboard from "./components/admin/dashboard/AdminDashboard.jsx";
 import AdminHomepage from "./components/admin/AdminHomepage.jsx";
@@ -81,8 +84,16 @@ const router = createBrowserRouter([
         ]
     },
     {
-        path: "/policy/:policyId",
+        path: "/policies/:policyId",
         element: <PolicyOverview />
+    },
+    {
+        path: "/claims/:claimId",
+        element: <ClaimOverview />
+    },
+    {
+        path: "/transactions/:transactionId",
+        element: <TransactionOverview />
     }
 ]);
 

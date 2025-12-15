@@ -17,7 +17,7 @@ const TransactionsList = () => {
       claimId: 'CLA-2025-001',
       policyId: 'POL-2025-001',
       status: 'Successful',
-      amount: '$4,800.00',
+      amount: '₹4,800.00',
       date: '01/25/2025',
       time: '10:30 AM',
       description: 'Claim settlement transferred to bank account',
@@ -30,7 +30,7 @@ const TransactionsList = () => {
       claimId: 'N/A',
       policyId: 'POL-2025-001',
       status: 'Successful',
-      amount: '$299.00',
+      amount: '₹299.00',
       date: '02/01/2025',
       time: '02:15 PM',
       description: 'Monthly premium deduction via auto-pay',
@@ -43,7 +43,7 @@ const TransactionsList = () => {
       claimId: 'CLA-2024-050',
       policyId: 'POL-2025-002',
       status: 'Failed',
-      amount: '$3,500.00',
+      amount: '₹3,500.00',
       date: '02/10/2025',
       time: '03:45 PM',
       description: 'Bank account validation failed - retry scheduled',
@@ -56,7 +56,7 @@ const TransactionsList = () => {
       claimId: 'CLA-2025-003',
       policyId: 'POL-2025-001',
       status: 'Successful',
-      amount: '$2,000.00',
+      amount: '₹2,000.00',
       date: '02/05/2025',
       time: '11:20 AM',
       description: 'Claim rejection refund processed',
@@ -69,7 +69,7 @@ const TransactionsList = () => {
       claimId: 'N/A',
       policyId: 'POL-2025-002',
       status: 'Failed',
-      amount: '$599.00',
+      amount: '₹599.00',
       date: '02/15/2025',
       time: '09:30 AM',
       description: 'Insufficient funds in registered bank account',
@@ -82,7 +82,7 @@ const TransactionsList = () => {
       claimId: 'CLA-2025-004',
       policyId: 'POL-2025-003',
       status: 'Successful',
-      amount: '$8,000.00',
+      amount: '₹8,000.00',
       date: '02/15/2025',
       time: '04:00 PM',
       description: 'Specialized treatment reimbursement completed',
@@ -117,7 +117,7 @@ const TransactionsList = () => {
   });
 
   const handleViewTransaction = (transactionId) => {
-    navigate('/transaction-details', { state: { transactionId } });
+    navigate('/transactions/' + transactionId );
   };
 
   const getStatusBadge = (status) => {
@@ -142,7 +142,7 @@ const TransactionsList = () => {
     return transactions
       .filter(t => filterStatus === 'all' || t.status.toLowerCase() === filterStatus.toLowerCase())
       .reduce((sum, t) => {
-        const amount = parseFloat(t.amount.replace('$', '').replace(',', ''));
+        const amount = parseFloat(t.amount.replace('₹', '').replace(',', ''));
         return sum + amount;
       }, 0)
       .toFixed(2);
@@ -225,7 +225,7 @@ const TransactionsList = () => {
           <Card className="stat-card border-0 shadow-sm bg-primary bg-opacity-10">
             <Card.Body className="p-3">
               <h6 className="text-primary fw-bold mb-1">Total Amount</h6>
-              <h4 className="text-primary mb-0">${getTotalAmount(filterStatus)}</h4>
+              <h4 className="text-primary mb-0">₹{getTotalAmount(filterStatus)}</h4>
             </Card.Body>
           </Card>
         </Col>
@@ -253,7 +253,7 @@ const TransactionsList = () => {
 
                   {/* Amount Highlight */}
                   <div className="amount-section mb-3 pb-3 border-bottom">
-                    <h4 className={`mb-1 ${transaction.status === 'Successful' ? 'text-success' : 'text-danger'}`}>
+                    <h4 className={`mb-1 ₹{transaction.status === 'Successful' ? 'text-success' : 'text-danger'}`}>
                       {transaction.amount}
                     </h4>
                     <p className="detail-label mb-0">Transaction Amount</p>

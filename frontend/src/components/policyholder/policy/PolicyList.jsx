@@ -15,7 +15,7 @@ const PolicyList = () => {
       name: 'Comprehensive Health Plan',
       status: 'Active',
       coverage: 'Premium Individual Plan',
-      premium: '$299/month',
+      premium: '₹299/month',
       startDate: '01/01/2025',
       endDate: '12/31/2025'
     },
@@ -24,7 +24,7 @@ const PolicyList = () => {
       name: 'Family Coverage Plus',
       status: 'Active',
       coverage: 'Family Health Plan',
-      premium: '$599/month',
+      premium: '₹599/month',
       startDate: '01/15/2025',
       endDate: '01/15/2026'
     },
@@ -33,7 +33,7 @@ const PolicyList = () => {
       name: 'Previous Year Policy',
       status: 'Inactive',
       coverage: 'Basic Individual Plan',
-      premium: '$199/month',
+      premium: '₹199/month',
       startDate: '01/01/2024',
       endDate: '12/31/2024'
     },
@@ -42,7 +42,7 @@ const PolicyList = () => {
       name: 'Senior Health Protection',
       status: 'Active',
       coverage: 'Senior Citizen Plan',
-      premium: '$399/month',
+      premium: '₹399/month',
       startDate: '03/01/2025',
       endDate: '02/28/2026'
     }
@@ -66,7 +66,7 @@ const PolicyList = () => {
   };
 
   const handleViewPolicy = (policyId) => {
-    navigate('/policy-details', { state: { policyId } });
+    navigate('/policies/' + policyId  );
   };
 
   const handleAddPolicy = () => {

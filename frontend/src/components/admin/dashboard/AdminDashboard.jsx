@@ -8,14 +8,14 @@ const AdminDashboard = () => {
     pendingClaims: 45,
     approvedClaims: 98,
     rejectedClaims: 7,
-    totalPayout: '$2,450,000'
+    totalPayout: '₹24,50,000'
   });
 
   const [recentClaims] = useState([
-    { id: 'CLM001', policyholder: 'John Doe', amount: '$5000', status: 'Pending', date: '2023-10-01' },
-    { id: 'CLM002', policyholder: 'Jane Smith', amount: '$12000', status: 'Approved', date: '2023-10-02' },
-    { id: 'CLM003', policyholder: 'Bob Johnson', amount: '$8000', status: 'Under Review', date: '2023-10-03' },
-    { id: 'CLM004', policyholder: 'Alice Brown', amount: '$3000', status: 'Rejected', date: '2023-10-04' }
+    { id: 'CLM001', policyholder: 'John Doe', amount: '₹5000', status: 'Pending', date: '2023-10-01' },
+    { id: 'CLM002', policyholder: 'Jane Smith', amount: '₹12000', status: 'Approved', date: '2023-10-02' },
+    { id: 'CLM003', policyholder: 'Bob Johnson', amount: '₹8000', status: 'Under Review', date: '2023-10-03' },
+    { id: 'CLM004', policyholder: 'Alice Brown', amount: '₹3000', status: 'Rejected', date: '2023-10-04' }
   ]);
 
   const getStatusBadge = (status) => {

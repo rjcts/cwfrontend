@@ -14,8 +14,8 @@ const ClaimsList = () => {
       id: 'CLA-2025-001',
       policyId: 'POL-2025-001',
       status: 'Approved',
-      claimAmount: '$5,000.00',
-      approvedAmount: '$4,800.00',
+      claimAmount: '₹5,000.00',
+      approvedAmount: '₹4,800.00',
       submissionDate: '01/15/2025',
       approvalDate: '01/25/2025',
       provider: 'Central Hospital',
@@ -26,7 +26,7 @@ const ClaimsList = () => {
       id: 'CLA-2025-002',
       policyId: 'POL-2025-002',
       status: 'In-Progress',
-      claimAmount: '$3,500.00',
+      claimAmount: '₹3,500.00',
       approvedAmount: 'Pending',
       submissionDate: '02/01/2025',
       approvalDate: 'Under Review',
@@ -38,8 +38,8 @@ const ClaimsList = () => {
       id: 'CLA-2025-003',
       policyId: 'POL-2025-001',
       status: 'Rejected',
-      claimAmount: '$2,000.00',
-      approvedAmount: '$0.00',
+      claimAmount: '₹2,000.00',
+      approvedAmount: '₹0.00',
       submissionDate: '01/20/2025',
       approvalDate: '02/05/2025',
       provider: 'Wellness Center',
@@ -50,8 +50,8 @@ const ClaimsList = () => {
       id: 'CLA-2025-004',
       policyId: 'POL-2025-003',
       status: 'Approved',
-      claimAmount: '$8,500.00',
-      approvedAmount: '$8,000.00',
+      claimAmount: '₹8,500.00',
+      approvedAmount: '₹8,000.00',
       submissionDate: '02/10/2025',
       approvalDate: '02/15/2025',
       provider: 'Senior Care Hospital',
@@ -62,7 +62,7 @@ const ClaimsList = () => {
       id: 'CLA-2025-005',
       policyId: 'POL-2025-002',
       status: 'In-Progress',
-      claimAmount: '$1,500.00',
+      claimAmount: '₹1,500.00',
       approvedAmount: 'Pending',
       submissionDate: '02/18/2025',
       approvalDate: 'Under Review',
@@ -86,7 +86,7 @@ const ClaimsList = () => {
   });
 
   const handleViewClaim = (claimId) => {
-    navigate('/claim-details', { state: { claimId } });
+    navigate('/claims/' + claimId  );
   };
 
   const getStatusBadge = (status) => {
@@ -220,9 +220,9 @@ const ClaimsList = () => {
                   {/* Progress Bar */}
                   <div className="progress mb-3" style={{ height: '6px' }}>
                     <div
-                      className={`progress-bar bg-${getProgressVariant(claim.status)}`}
+                      className={`progress-bar bg-₹{getProgressVariant(claim.status)}`}
                       role="progressbar"
-                      style={{ width: `${getProgressPercentage(claim.status)}%` }}
+                      style={{ width: `₹{getProgressPercentage(claim.status)}%` }}
                       aria-valuenow={getProgressPercentage(claim.status)}
                       aria-valuemin="0"
                       aria-valuemax="100"
