@@ -206,6 +206,7 @@ const ProfilePage = ({ userData = mockProfileData }) => {
   const { personal, account, nominee, payout, policy, beneficiaries } = profileData;
   const fullName = getFullName(personal.name);
 
+  // on submit handlers
   const onCoreSubmit = (data) => {
     const nameParts = data.fullName.trim().split(' ');
     const firstName = nameParts[0] || '';
@@ -257,6 +258,7 @@ const ProfilePage = ({ userData = mockProfileData }) => {
     setShowPayoutModal(false);
   };
 
+  // cancel modal handlers
   const handleCancelModal = () => {
     coreForm.reset();
     setShowModal(false);

@@ -23,6 +23,7 @@ export default function AppNavbar() {
   };
 
   const handleProfileClick = () => {
+    navigate("/admin/profile");
     alert("Profile clicked / Navigate to /admin/profile");
   };
 

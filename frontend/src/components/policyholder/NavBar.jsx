@@ -22,14 +22,15 @@ export default function AppNavbar() {
   };
   
   const handleProfileClick = () => {
-    alert("Profile clicked / Navigate to /profile");
+    navigate("/policyholder/profile");
+    // alert("Profile clicked / Navigate to /profile");
   };
 
   return (
     <Navbar bg="white" expand="md" className="shadow-sm py-3  px-2">
       <Container fluid>
         {/* LEFT SIDE: Brand/Logo - ADDED ms-3 for left spacing */}
-        <h1 className="h4 mb-0 ms-3" onClick={()=>navigate("/")} style={{ cursor: 'pointer' }}> 
+        <h1 className="h4 mb-0 ms-3" onClick={()=>navigate("/policyholder")} style={{ cursor: 'pointer' }}> 
           <span className="fw-semibold text-success">Claim</span>Wise
         </h1>
 
