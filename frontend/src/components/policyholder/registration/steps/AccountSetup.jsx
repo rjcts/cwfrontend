@@ -3,12 +3,7 @@ import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 
 const AccountSetup = () => {
-  const {
-    register,
-    watch,
-    trigger,
-    formState: { errors },
-  } = useFormContext();
+  const { register, watch, trigger, formState: { errors } } = useFormContext();
 
   // Watch password value for confirm-password validation
   const password = watch("account.password");

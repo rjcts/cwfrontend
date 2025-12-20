@@ -9,27 +9,13 @@
     },
     {
       "id": "2",
-      "name": "User One",
-      "email": "user1@gmail.com",
+      "name": "User",
+      "email": "user@gmail.com",
       "password": "User123@",
       "role": "user"
     },
     {
-      "id": "3",
-      "name": "User Two",
-      "email": "user2@gmail.com",
-      "password": "User456@",
-      "role": "user"
-    },
-    {
-      "id": "4",
-      "name": "User Three",
-      "email": "user3@gmail.com",
-      "password": "User789@",
-      "role": "user"
-    },
-    {
-      "id": "754d",
+      "id": "CW-2025-7842",
       "role": "user",
       "account": {
         "emailId": "john.doe@email.com",
@@ -42,9 +28,10 @@
         "name": {
           "firstName": "John",
           "middleName": "",
-          "lastName": "doe"
+          "lastName": "Doe"
         },
-        "dateOfBirth": "2021-06-13",
+        "photo": "https://api.internal-storage.com/profiles/john_doe.jpg",
+        "dateOfBirth": "1990-06-13",
         "gender": "male",
         "maritalStatus": "married",
         "mobileNo": "6781231234",
@@ -57,59 +44,46 @@
           "zipCode": "123213"
         },
         "kyc": {
-          "idType": "",
-          "idNumber": "",
-          "fullNameAsPerId": ""
+          "idType": "aadhaar",
+          "idNumber": "123123123123",
+          "fullNameAsPerId": "John Doe"
         }
       },
       "nominee": {
-        "name": "Sam",
+        "name": "Sam Doe",
         "relation": "Wife",
         "gender": "female",
-        "dob": "2025-01-28",
-        "maritalStatus": "",
+        "dob": "1992-01-28",
+        "maritalStatus": "married",
         "contactNo": "9123123123",
         "address": "12-13-14, Eleven st., Gowliguda, Telangana, 123213",
         "bankDetails": {
-          "accountHolderName": "",
-          "bankName": "",
-          "accountNumber": "",
-          "ifscCode": "",
-          "branchName": ""
+          "accountHolderName": "Sam Doe",
+          "bankName": "SBI",
+          "accountNumber": "9876543210",
+          "ifscCode": "SBIN0001234",
+          "branchName": "Gowliguda"
         }
       },
       "beneficiaries": [
         {
-          "name": "Johny",
+          "name": "Johny Doe",
           "relation": "father",
           "contactNo": "9123123123",
-          "dob": "2922-12-12",
+          "dob": "1960-12-12",
           "gender": "male",
           "address": "12-13-13-13-13"
         }
       ],
-      "policy": [
+      "registeredPolicies": ["HLT-2024-0001", "HLT-GLD-7782"],
+      "claims": [
         {
-          "id": "POL-001",
+          "claimId": "CLM-0001",
           "policyNumber": "HLT-2024-0001",
-          "policyType": "Health",
-          "coverageAmount": "₹10,00,000",
-          "waitingPeriod": "30 days",
-          "premium": "₹1,200/month",
-          "startDate": "2025-01-01",
-          "endDate": "2026-01-01",
-          "summary": "Comprehensive health coverage including hospitalization, day-care, and OPD benefits."
-        },
-        {
-          "id": "POL-002",
-          "policyNumber": "LIF-2023-0456",
-          "policyType": "Life",
-          "coverageAmount": "₹50,00,000",
-          "waitingPeriod": "15 days",
-          "premium": "₹2,000/month",
-          "startDate": "2025-03-15",
-          "endDate": "2035-03-15",
-          "summary": "Term life insurance with accidental death rider and tax benefits."
+          "dateOfClaim": "2024-05-10",
+          "claimAmount": "₹50,000",
+          "status": "Pending",
+          "description": "Hospitalization due to accident"
         }
       ],
       "payout": {
@@ -118,18 +92,174 @@
         "accountNumber": "1234123412",
         "ifscCode": "SBIN0010020",
         "branchName": "Erragadda",
-        "otp": ""
+        "otp": "verified"
+      }
+    },
+    {
+      "id": "CW-2025-1093",
+      "role": "user",
+      "account": {
+        "emailId": "rajesh@gmail.com",
+        "password": "Rajesh123@",
+        "emailVerified": true,
+        "termsAccepted": true
       },
-      "kyc": {
-        "idType": "aadhaar",
-        "idNumber": "123123123123",
-        "fullNameAsPerId": "John Doe"
+      "personal": {
+        "name": {
+          "firstName": "Rajesh",
+          "middleName": "Kumar",
+          "lastName": "Sharma"
+        },
+        "photo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4a0wfWv-DO8zS0SKNtWcxIoiAu6g03chxwA&s",
+        "dateOfBirth": "1988-05-15",
+        "gender": "male",
+        "maritalStatus": "married",
+        "mobileNo": "9876543210",
+        "altMobileNo": "9123456789",
+        "address": {
+          "roomNo": "Flat 402, Block B",
+          "street": "KPHB Phase 3",
+          "city": "Hyderabad",
+          "state": "Telangana",
+          "zipCode": "500072"
+        },
+        "kyc": {
+          "idType": "PAN",
+          "idNumber": "ABCPS1234L",
+          "fullNameAsPerId": "RAJESH KUMAR SHARMA"
+        }
+      },
+      "nominee": {
+        "name": "Priya Sharma",
+        "relation": "Wife",
+        "gender": "female",
+        "dob": "1992-03-22",
+        "maritalStatus": "married",
+        "contactNo": "9123456789",
+        "address": "Flat 402, Block B, KPHB Phase 3, Hyderabad, Telangana, 500072",
+        "bankDetails": {
+          "accountHolderName": "Priya Sharma",
+          "bankName": "HDFC Bank",
+          "accountNumber": "50100234567812",
+          "ifscCode": "HDFC0001234",
+          "branchName": "Kukatpally Branch"
+        }
+      },
+      "beneficiaries": [
+        {
+          "name": "Amit Sharma",
+          "relation": "son",
+          "contactNo": "9876543210",
+          "dob": "2015-11-10",
+          "gender": "male",
+          "address": "Flat 402, Block B, KPHB Phase 3, Hyderabad"
+        }
+      ],
+      "registeredPolicies": ["HLT-SLV-1102"],
+      "claims": [
+        {
+          "claimId": "CLM-H-9921",
+          "policyNumber": "HLT-SLV-1102",
+          "dateOfClaim": "2024-11-12",
+          "claimAmount": "₹75,000",
+          "status": "Approved",
+          "description": "Dengue Fever Treatment at Apollo Hospital"
+        }
+      ],
+      "payout": {
+        "accountHolderName": "Rajesh Kumar Sharma",
+        "bankName": "ICICI Bank",
+        "accountNumber": "000401567890",
+        "ifscCode": "ICIC0000004",
+        "branchName": "Cyber Towers",
+        "otp": "verified"
+      }
+    },
+    {
+      "id": "CW-2025-4421",
+      "role": "user",
+      "account": {
+        "emailId": "ananya@gmail.com",
+        "password": "Ananya@123",
+        "emailVerified": true,
+        "termsAccepted": true
+      },
+      "personal": {
+        "name": {
+          "firstName": "Ananya",
+          "middleName": "Laxmi",
+          "lastName": "Iyer"
+        },
+        "photo": "https://tse1.mm.bing.net/th/id/OIP.FF1IcdQvKbZuGMMOZ48e0QAAAA?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3",
+        "dateOfBirth": "1994-11-02",
+        "gender": "female",
+        "maritalStatus": "single",
+        "mobileNo": "9845012345",
+        "altMobileNo": "8023456789",
+        "address": {
+          "roomNo": "Villa 12, Green Meadows",
+          "street": "Sarjapur Main Road",
+          "city": "Bengaluru",
+          "state": "Karnataka",
+          "zipCode": "560035"
+        },
+        "kyc": {
+          "idType": "PAN",
+          "idNumber": "BPLPI9988K",
+          "fullNameAsPerId": "ANANYA LAXMI IYER"
+        }
+      },
+      "nominee": {
+        "name": "Srinivas Iyer",
+        "relation": "Father",
+        "gender": "male",
+        "dob": "1965-05-20",
+        "maritalStatus": "married",
+        "contactNo": "9448012345",
+        "address": "Villa 12, Green Meadows, Bengaluru, Karnataka, 560035",
+        "bankDetails": {
+          "accountHolderName": "Srinivas Iyer",
+          "bankName": "Canara Bank",
+          "accountNumber": "0123101004567",
+          "ifscCode": "CNRB0000123",
+          "branchName": "MG Road Branch"
+        }
+      },
+      "beneficiaries": [
+        {
+          "name": "Laxmi Iyer",
+          "relation": "mother",
+          "contactNo": "9448055667",
+          "dob": "1970-08-15",
+          "gender": "female",
+          "address": "Villa 12, Green Meadows, Bengaluru"
+        }
+      ],
+      "registeredPolicies": ["HLT-FAM-5541", "HLT-PRO-9901"],
+      "claims": [
+        {
+          "claimId": "CLM-77823",
+          "policyNumber": "HLT-PRO-9901",
+          "dateOfClaim": "2024-09-05",
+          "claimAmount": "₹1,20,000",
+          "status": "Settled",
+          "description": "Laparoscopic Appendectomy at Manipal Hospital"
+        }
+      ],
+      "payout": {
+        "accountHolderName": "Ananya Iyer",
+        "bankName": "Axis Bank",
+        "accountNumber": "915010045678901",
+        "ifscCode": "UTIB0000010",
+        "branchName": "Sarjapur Road",
+        "otp": "verified_sms"
       }
     }
   ],
   "allPolicies": [
     {
       "id": "POL-001",
+      "policyName": "Care Shield Basic",
       "policyNumber": "HLT-2024-0001",
       "policyType": "Health",
       "coverageAmount": "₹10,00,000",
@@ -137,18 +267,55 @@
       "premium": "₹1,200/month",
       "startDate": "2025-01-01",
       "endDate": "2026-01-01",
-      "summary": "Comprehensive health coverage including hospitalization, day-care, and OPD benefits."
+      "summary": "Standard health coverage for accidents and general hospitalization."
     },
     {
       "id": "POL-002",
-      "policyNumber": "LIF-2023-0456",
-      "policyType": "Life",
-      "coverageAmount": "₹50,00,000",
+      "policyName": "Gold Elite Health",
+      "policyNumber": "HLT-GLD-7782",
+      "policyType": "Health",
+      "coverageAmount": "₹25,00,000",
       "waitingPeriod": "15 days",
-      "premium": "₹2,000/month",
-      "startDate": "2025-03-15",
-      "endDate": "2035-03-15",
-      "summary": "Term life insurance with accidental death rider and tax benefits."
+      "premium": "₹2,500/month",
+      "startDate": "2025-02-15",
+      "endDate": "2026-02-15",
+      "summary": "Premium health plan with international coverage and zero co-pay."
+    },
+    {
+      "id": "POL-003",
+      "policyName": "Silver Saver Medical",
+      "policyNumber": "HLT-SLV-1102",
+      "policyType": "Health",
+      "coverageAmount": "₹5,00,000",
+      "waitingPeriod": "30 days",
+      "premium": "₹800/month",
+      "startDate": "2025-01-10",
+      "endDate": "2026-01-10",
+      "summary": "Affordable entry-level health insurance for individuals."
+    },
+    {
+      "id": "POL-004",
+      "policyName": "Family Floater Plus",
+      "policyNumber": "HLT-FAM-5541",
+      "policyType": "Health",
+      "coverageAmount": "₹15,00,000",
+      "waitingPeriod": "30 days",
+      "premium": "₹1,800/month",
+      "startDate": "2025-03-01",
+      "endDate": "2026-03-01",
+      "summary": "Comprehensive coverage for the whole family under one sum insured."
+    },
+    {
+      "id": "POL-005",
+      "policyName": "Critical Care Pro",
+      "policyNumber": "HLT-PRO-9901",
+      "policyType": "Health",
+      "coverageAmount": "₹50,00,000",
+      "waitingPeriod": "90 days",
+      "premium": "₹3,200/month",
+      "startDate": "2025-04-20",
+      "endDate": "2027-04-20",
+      "summary": "High-sum insured plan specifically for critical illness and surgery."
     }
   ]
 }

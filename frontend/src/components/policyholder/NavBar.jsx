@@ -1,10 +1,14 @@
 import { Navbar, Container, Stack, Dropdown } from "react-bootstrap";
 import { Bell, Gear, PersonCircle } from "react-bootstrap-icons";
 import { useNavigate} from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { getFullName } from "../../utils/formatters.js";
+import { useEffect } from "react";
 
 export default function AppNavbar() {
 
   const navigate = useNavigate();
+  const {user} = useAuth();
 
   const handleOpenNotifications = () => {
     navigate("/policyholder/notifications");
@@ -18,6 +22,7 @@ export default function AppNavbar() {
   };
 
   const handleSignOut = () => {
+    localStorage.removeItem("userid");
     navigate("/");
   };
   
@@ -25,6 +30,8 @@ export default function AppNavbar() {
     navigate("/policyholder/profile");
     // alert("Profile clicked / Navigate to /profile");
   };
+
+
 
   return (
     <Navbar bg="white" expand="md" className="shadow-sm py-3  px-2">
@@ -60,8 +67,8 @@ export default function AppNavbar() {
 
                 {/* Name and ID */}
                 <div className="lh-sm">
-                    <div className="fw-semibold text-dark small">John Doe</div>
-                    <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>CW-2025-001</small>
+                    <div className="fw-semibold text-dark small"> { user.personal ? getFullName(user.personal.name) : "John Doe" }</div>
+                    <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>{ user.id || "CW-2025-001" }</small>
                 </div>
             </div>
 

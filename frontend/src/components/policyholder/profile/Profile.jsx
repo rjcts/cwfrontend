@@ -1,35 +1,14 @@
-import React, { useState } from 'react';
-import { Modal, Button, Form } from 'react-bootstrap';
+import { Modal, Button, Form, Spinner } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
+import { toast } from "react-hot-toast";
+import { useState, useEffect, useCallback } from 'react';
 
-// --- PLACEHOLDER DATA (MOCK FETCHED DATA) ---
-const mockProfileData = {
-  account: { emailId: "john.doe@example.com" },
-  personal: {
-    name: { firstName: "John", middleName: "A.", lastName: "Doe" },
-    dateOfBirth: "1985-06-15", gender: "Male", maritalStatus: "Married",
-    mobileNo: "+1-555-1234567", altMobileNo: "+1-555-9876543",
-    address: { roomNo: "Apt 4B", street: "123 Main St", city: "Anytown", state: "CA", zipCode: "90210" },
-    kyc: { idType: "Passport", idNumber: "P987654321", fullNameAsPerId: "John Adrian Doe" },
-  },
-  nominee: {
-    name: "Jane Doe", relation: "Spouse", gender: "Female", dob: "1988-03-20",
-    maritalStatus: "Married", contactNo: "+1-555-2223333", address: "Apt 4B, 123 Main St, Anytown, CA, 90210",
-  },
-  beneficiaries: [
-    { name: "Billy Doe", relation: "Son", contactNo: "+1-555-4445555", dob: "2010-11-01", gender: "Male", address: "Same as Primary" },
-    { name: "Sarah Doe", relation: "Daughter", contactNo: "+1-555-6667777", dob: "2012-07-25", gender: "Female", address: "Same as Primary" },
-  ],
-  policy: [
-    { policyNumber: "POL1001", policyType: "Term Life", coverageAmount: "500,000 USD", waitingPeriod: "15 Days", premium: "50 USD/Month", startDate: "2023-01-01", endDate: "2043-01-01" },
-    { policyNumber: "POL1002", policyType: "Health", coverageAmount: "100,000 USD", waitingPeriod: "0 Days", premium: "120 USD/Month", startDate: "2024-06-01", endDate: "2025-05-31" },
-  ],
-  payout: {
-    accountHolderName: "John A. Doe", bankName: "First National Bank", accountNumber: "9876543210",
-    ifscCode: "FNBK0001234", branchName: "Anytown Branch",
-  },
-  profileImageUrl: 'https://tse4.mm.bing.net/th/id/OIP.Kk4i-k-7bOfsgPv0SJtj5AHaHa?w=185&h=185&c=7&r=0&o=7&cb=ucfimg2&dpr=1.5&pid=1.7&rm=3&ucfimg=1'
-};
+import PolicyTab from './PolicyTab';
+import NomineeBeneficiaryTab from './NomineeBeneficiaryTab';
+import PayoutTab from './PayoutTab';
+import { useAuth } from "../../../contexts/AuthContext.jsx";
+import { getFullName } from '../../../utils/formatters.js';
+import { mockProfileData } from "../../../constants/mockProfileData.js"
 
 // Reusable component for displaying a detail item in a column
 const DetailItem = ({ label, value, size = 6, boldLabel = false }) => (
@@ -39,179 +18,91 @@ const DetailItem = ({ label, value, size = 6, boldLabel = false }) => (
   </div>
 );
 
-// Helper function to safely join name parts
-const getFullName = (name) => {
-  return [name?.firstName, name?.middleName, name?.lastName]
-    .filter(Boolean)
-    .join(" ") || "-";
-};
 
-// --- TAB CONTENT COMPONENTS (Improved Clarity) ---
+const ProfilePage = () => {
 
-const PolicyTab = ({ policyList }) => (
-  <>
-    <div className="d-flex justify-content-between align-items-center mb-3">
-      <h5 className="mb-0 text-primary">Active Policies</h5>
-      <button className="btn btn-sm btn-success"> Add New Policy</button>
-    </div>
+  const { user } = useAuth();
 
-    {policyList.length > 0 ? (
-      <div className="table-responsive">
-        <table className="table table-sm table-striped table-hover table-bordered bg-white">
-          <thead className="table-primary">
-            <tr>
-              <th>Policy #</th>
-              <th>Type</th>
-              <th>Coverage</th>
-              <th>Premium</th>
-              <th>Dates</th>
-              <th className="text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {policyList.map((p, i) => (
-              <tr key={i}>
-                <td>{p.policyNumber || "-"}</td>
-                <td>{p.policyType || "-"}</td>
-                <td>{p.coverageAmount || "-"}</td>
-                <td>{p.premium || "-"}</td>
-                <td>{p.startDate || "-"} to {p.endDate || "-"}</td>
-                <td className="text-center"><button className="btn btn-sm btn-outline-primary">Edit</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ) : (<p className="alert alert-info p-3 mb-0">No policy details found.</p>)}
-  </>
-);
-
-const NomineeBeneficiaryTab = ({ nomineeDetails, beneficiaryList, setShowNomineeModal, setShowAddBeneficiaryModal }) => (
-  <>
-    <div className="d-flex justify-content-between align-items-center mb-3">
-      <h5 className="text-primary">Nominee Details</h5>
-      <button className="btn btn-sm btn-outline-primary" onClick={() => setShowNomineeModal(true)}> Edit Nominee</button>
-    </div>
-    <div className=" p-3 mb-4">
-      {nomineeDetails?.name ? (
-        <div className=''>
-          <div className='row d-flex'>
-            <DetailItem label="Nominee Name" value={nomineeDetails.name} size={4} />
-            <DetailItem label="Relationship" value={nomineeDetails.relation} size={4} />
-            <DetailItem label="Contact No." value={nomineeDetails.contactNo} size={4} />
-          </div>
-          <div className='row d-flex'>
-            <DetailItem label="Address" value={nomineeDetails.address} size={12} />
-          </div>
-        </div>
-      ) : (<p className="text-muted mb-0">No primary nominee details provided.</p>)}
-    </div>
-
-    <div className="d-flex justify-content-between align-items-center mb-3 mt-4">
-      <h5 className="mb-0 text-primary">Beneficiaries</h5>
-      <button className="btn btn-sm btn-success" onClick={() => setShowAddBeneficiaryModal(true)}> Add Beneficiary</button>
-    </div>
-
-    {beneficiaryList.length > 0 ? (
-      <div className="table-responsive">
-        <table className="table table-sm table-striped table-hover table-bordered bg-white">
-          <thead className="table-primary">
-            <tr>
-              <th>Name</th>
-              <th>Relation</th>
-              <th>DOB</th>
-              <th>Address</th>
-              <th className="text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {beneficiaryList.map((b, i) => (
-              <tr key={i}>
-                <td>{b.name || "-"}</td>
-                <td>{b.relation || "-"}</td>
-                <td>{b.dob || "-"}</td>
-                <td style={{ maxWidth: "150px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={b.address}>
-                  {b.address || "-"}
-                </td>
-                <td className="text-center"><button className="btn btn-sm btn-outline-primary">Edit</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ) : (<p className="alert alert-info p-3 mb-0">No beneficiaries added.</p>)}
-  </>
-);
-
-const PayoutTab = ({ payoutDetails, setShowPayoutModal }) => (
-  <>
-    <div className="d-flex justify-content-between align-items-center mb-3">
-      <h5 className="mb-0 text-primary">Bank &amp; Payout Information</h5>
-      <button className="btn btn-sm btn-outline-primary" onClick={() => setShowPayoutModal(true)}>Edit Payout</button>
-    </div>
-
-    <div className="  p-3 ">
-      <div className="row">
-        <DetailItem label="Account Holder Name" value={payoutDetails.accountHolderName} boldLabel={true} />
-        <DetailItem label="Bank Name" value={payoutDetails.bankName} />
-        <DetailItem label="Account Number" value={payoutDetails.accountNumber} />
-        <DetailItem label="IFSC Code" value={payoutDetails.ifscCode} />
-        <DetailItem label="Branch Name" value={payoutDetails.branchName} size={12} />
-      </div>
-    </div>
-  </>
-);
-
-// --- MAIN PROFILE PAGE COMPONENT (Concised Personal Section) ---
-
-const ProfilePage = ({ userData = mockProfileData }) => {
   const [activeTab, setActiveTab] = useState('policy');
-  const [profileData, setProfileData] = useState(userData);
-  const [showModal, setShowModal] = useState(false);
+  const [profileData, setProfileData] = useState(mockProfileData);
+
+  // visibility states
+  const [showCoreModal, setShowCoreModal] = useState(false);
+  const [showAddressKycModal, setShowAddressKycModal] = useState(false);
   const [showNomineeModal, setShowNomineeModal] = useState(false);
   const [showAddBeneficiaryModal, setShowAddBeneficiaryModal] = useState(false);
   const [showPayoutModal, setShowPayoutModal] = useState(false);
 
-  // Forms using react-hook-form
-  const coreForm = useForm({
-    defaultValues: {
-      fullName: getFullName(userData.personal.name),
-      dateOfBirth: userData.personal.dateOfBirth,
-      mobileNo: userData.personal.mobileNo,
-      altMobileNo: userData.personal.altMobileNo,
-      maritalStatus: userData.personal.maritalStatus,
-      roomNo: userData.personal.address?.roomNo || '',
-      street: userData.personal.address?.street || '',
-      city: userData.personal.address?.city || '',
-      state: userData.personal.address?.state || '',
-      zipCode: userData.personal.address?.zipCode || '',
-      idType: userData.personal.kyc?.idType || '',
-      idNumber: userData.personal.kyc?.idNumber || '',
-      fullNameAsPerId: userData.personal.kyc?.fullNameAsPerId || '',
+  // Forms Initialization
+  const coreForm = useForm();
+  const addressKycForm = useForm();
+  const nomineeForm = useForm();
+  const beneficiaryForm = useForm();
+  const payoutForm = useForm();
+
+  // Helper to sync form values with state (Crucial for async fetches)
+  const syncForms = useCallback((data) => {
+    if (!data?.personal) return;
+    coreForm.reset({
+      fullName: getFullName(data.personal.name),
+      dateOfBirth: data.personal.dateOfBirth,
+      mobileNo: data.personal.mobileNo,
+      altMobileNo: data.personal.altMobileNo,
+      maritalStatus: data.personal.maritalStatus,
+      photo: data.personal.photo || '',
+    });
+    addressKycForm.reset({
+      roomNo: data.personal.address?.roomNo || '',
+      street: data.personal.address?.street || '',
+      city: data.personal.address?.city || '',
+      state: data.personal.address?.state || '',
+      zipCode: data.personal.address?.zipCode || '',
+      idType: data.personal.kyc?.idType || '',
+      idNumber: data.personal.kyc?.idNumber || '',
+      fullNameAsPerId: data.personal.kyc?.fullNameAsPerId || '',
+    });
+    nomineeForm.reset(data.nominee || {});
+    payoutForm.reset(data.payout || {});
+  }, [coreForm, addressKycForm, nomineeForm, payoutForm]);
+
+
+  // Fetch Logic
+  useEffect(() => {
+    if (user) {
+      setProfileData(user);
+      syncForms(user);
+    } else {
+      setProfileData(mockProfileData);
+      syncForms(mockProfileData);
     }
-  });
+  }, [user, syncForms]);
 
-  const nomineeForm = useForm({
-    defaultValues: userData.nominee || {}
-  });
+  if (!profileData) {
+    return (
+      <div className="d-flex justify-content-center py-5">
+        <Spinner animation="border" variant="primary" />
+      </div>
+    );
+  }
 
-  const beneficiaryForm = useForm({
-    defaultValues: { name: '', relation: '', contactNo: '', dob: '', gender: '', address: '' }
-  });
+  const personal = profileData?.personal || {};
+  const account = profileData?.account || {};
+  const nominee = profileData?.nominee || {};
+  const beneficiaries = profileData?.beneficiaries || [];
+  const payout = profileData?.payout || {};
+  const policy = profileData?.registeredPolicies || [];
 
-  const payoutForm = useForm({
-    defaultValues: userData.payout || {}
-  });
+  const fullName = getFullName(personal?.name);
+  const address = personal?.address || {};
+  const kyc = personal?.kyc || {};
 
-  const { personal, account, nominee, payout, policy, beneficiaries } = profileData;
-  const fullName = getFullName(personal.name);
 
-  // on submit handlers
+  // Submit Handlers
   const onCoreSubmit = (data) => {
-    const nameParts = data.fullName.trim().split(' ');
+    const nameParts = data.fullName.trim().split(/\s+/);
     const firstName = nameParts[0] || '';
-    const middleName = nameParts.slice(1, -1).join(' ') || '';
-    const lastName = nameParts[nameParts.length - 1] || '';
+    const lastName = nameParts.length > 1 ? nameParts.pop() : '';
+    const middleName = nameParts.slice(1).join(' ');
 
     setProfileData(prev => ({
       ...prev,
@@ -222,25 +113,29 @@ const ProfilePage = ({ userData = mockProfileData }) => {
         mobileNo: data.mobileNo,
         altMobileNo: data.altMobileNo,
         maritalStatus: data.maritalStatus,
-        address: {
-          roomNo: data.roomNo,
-          street: data.street,
-          city: data.city,
-          state: data.state,
-          zipCode: data.zipCode,
-        },
-        kyc: {
-          idType: data.idType,
-          idNumber: data.idNumber,
-          fullNameAsPerId: data.fullNameAsPerId,
-        },
+        photo: data.photo,
       },
     }));
-    setShowModal(false);
+    toast("Profile updated", { icon: '👤' });
+    setShowCoreModal(false);
+  };
+
+  const onAddressKycSubmit = (data) => {
+    setProfileData(prev => ({
+      ...prev,
+      personal: {
+        ...prev.personal,
+        address: { roomNo: data.roomNo, street: data.street, city: data.city, state: data.state, zipCode: data.zipCode },
+        kyc: { idType: data.idType, idNumber: data.idNumber, fullNameAsPerId: data.fullNameAsPerId },
+      },
+    }));
+    toast("Profile updated", { icon: '👤' });
+    setShowAddressKycModal(false);
   };
 
   const onNomineeSubmit = (data) => {
     setProfileData(prev => ({ ...prev, nominee: data }));
+    toast("Profile updated", { icon: '👤' });
     setShowNomineeModal(false);
   };
 
@@ -250,18 +145,25 @@ const ProfilePage = ({ userData = mockProfileData }) => {
       beneficiaries: [...(prev.beneficiaries || []), data],
     }));
     beneficiaryForm.reset();
+    toast("Profile updated", { icon: '👤' });
     setShowAddBeneficiaryModal(false);
   };
 
   const onPayoutSubmit = (data) => {
     setProfileData(prev => ({ ...prev, payout: data }));
+    toast("Profile updated", { icon: '👤' });
     setShowPayoutModal(false);
   };
 
   // cancel modal handlers
-  const handleCancelModal = () => {
+  const handleCancelCoreModal = () => {
     coreForm.reset();
-    setShowModal(false);
+    setShowCoreModal(false);
+  };
+
+  const handleCancelAddressKycModal = () => {
+    addressKycForm.reset();
+    setShowAddressKycModal(false);
   };
 
   const handleCancelNomineeModal = () => {
@@ -279,14 +181,15 @@ const ProfilePage = ({ userData = mockProfileData }) => {
     setShowPayoutModal(false);
   };
 
+
+  // tab data
   const tabs = [
     { id: 'policy', label: 'Policy Details', component: <PolicyTab policyList={policy || []} /> },
     { id: 'nominee', label: 'Nominee / Beneficiary', component: <NomineeBeneficiaryTab nomineeDetails={nominee} beneficiaryList={beneficiaries || []} setShowNomineeModal={setShowNomineeModal} setShowAddBeneficiaryModal={setShowAddBeneficiaryModal} /> },
     { id: 'payout', label: 'Payout Information', component: <PayoutTab payoutDetails={payout || {}} setShowPayoutModal={setShowPayoutModal} /> },
   ];
 
-  const address = personal.address || {};
-  const kyc = personal.kyc || {};
+
 
   return (
     <div className="container py-5">
@@ -299,7 +202,7 @@ const ProfilePage = ({ userData = mockProfileData }) => {
           <div className="card shadow h-100">
             <div className="card-body text-center d-flex flex-column align-items-center">
               <img
-                src={profileData.profileImageUrl}
+                src={profileData.personal?.photo || "https://tse4.mm.bing.net/th/id/OIP.JQSmNUGmNLqQ6-LQCumXmAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3"}
                 alt="Profile Avatar"
                 className="rounded-circle mx-auto mb-3 border "
                 style={{ width: '120px', height: '120px', objectFit: 'cover' }}
@@ -332,7 +235,7 @@ const ProfilePage = ({ userData = mockProfileData }) => {
               </div>
 
               {/* Edit Button */}
-              <button className="btn btn-sm btn-outline-primary mt-4" onClick={() => setShowModal(true)}>Edit Core Info</button>
+              <button className="btn btn-sm btn-outline-primary mt-4" onClick={() => setShowCoreModal(true)}>Edit Core Info</button>
             </div>
           </div>
         </div>
@@ -342,7 +245,7 @@ const ProfilePage = ({ userData = mockProfileData }) => {
           <div className="card shadow shadow h-100 p-4">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="mb-0 text-primary">Address &amp; KYC Information</h5>
-              <button className="btn btn-sm btn-outline-secondary" onClick={() => setShowModal(true)}>Edit</button>
+              <button className="btn btn-sm btn-outline-secondary" onClick={() => setShowAddressKycModal(true)}>Edit</button>
             </div>
 
             {/* Address */}
@@ -383,7 +286,6 @@ const ProfilePage = ({ userData = mockProfileData }) => {
           </ul>
         </div>
 
-        {/* Add standard border-top to card-body if necessary, though nav-tabs should handle it */}
         <div className=" card-body p-4 border-top">
           <div className="tab-content">
             {tabs.map((tab) => (
@@ -399,14 +301,13 @@ const ProfilePage = ({ userData = mockProfileData }) => {
         </div>
       </div>
 
-      {/* Modal for editing Core Info, Address and KYC */}
-      <Modal show={showModal} onHide={handleCancelModal} style={{ width: '100%', maxHeight: '100vh' }}>
+      {/* Modal for editing Core Info */}
+      <Modal show={showCoreModal} onHide={handleCancelCoreModal}>
         <Modal.Header closeButton>
-          <Modal.Title>Edit Core Info, Address & KYC Information</Modal.Title>
+          <Modal.Title>Edit Core Information</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Form onSubmit={coreForm.handleSubmit(onCoreSubmit)}>
-            <h6>Core Information</h6>
             <div className="row">
               <div className="col-md-6 mb-3">
                 <Form.Label>Full Name</Form.Label>
@@ -428,52 +329,98 @@ const ProfilePage = ({ userData = mockProfileData }) => {
                 <Form.Label>Marital Status</Form.Label>
                 <Form.Control type="text" {...coreForm.register('maritalStatus')} />
               </div>
+              <div className="col-md-12 mb-3">
+                <Form.Label>Profile Photo URL</Form.Label>
+                <Form.Control type="url" placeholder="Enter image URL or leave blank for default" {...coreForm.register('photo')} />
+                <Form.Text className="text-muted">
+                  Enter a URL to an image or leave blank to use the default avatar.
+                </Form.Text>
+              </div>
+              <div className="col-md-12 mb-3">
+                <Form.Label>Or Select Photo File</Form.Label>
+                <Form.Control
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onload = (e) => {
+                        coreForm.setValue('photo', e.target.result);
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                />
+                <Form.Text className="text-muted">
+                  Select an image file to upload (this will override the URL above).
+                </Form.Text>
+              </div>
             </div>
-            <h6 className="mt-4">Address</h6>
+          </Form>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={handleCancelCoreModal}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={coreForm.handleSubmit(onCoreSubmit)}>
+            Save Changes
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Modal for editing Address & KYC */}
+      <Modal show={showAddressKycModal} onHide={handleCancelAddressKycModal}>
+        <Modal.Header closeButton>
+          <Modal.Title>Edit Address & KYC Information</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <Form onSubmit={addressKycForm.handleSubmit(onAddressKycSubmit)}>
+            <h6>Address</h6>
             <div className="row">
               <div className="col-md-6 mb-3">
                 <Form.Label>Flat/Room No</Form.Label>
-                <Form.Control type="text" {...coreForm.register('roomNo')} />
+                <Form.Control type="text" {...addressKycForm.register('roomNo')} />
               </div>
               <div className="col-md-6 mb-3">
                 <Form.Label>Street/Locality</Form.Label>
-                <Form.Control type="text" {...coreForm.register('street')} />
+                <Form.Control type="text" {...addressKycForm.register('street')} />
               </div>
               <div className="col-md-6 mb-3">
                 <Form.Label>City</Form.Label>
-                <Form.Control type="text" {...coreForm.register('city')} />
+                <Form.Control type="text" {...addressKycForm.register('city')} />
               </div>
               <div className="col-md-6 mb-3">
                 <Form.Label>State</Form.Label>
-                <Form.Control type="text" {...coreForm.register('state')} />
+                <Form.Control type="text" {...addressKycForm.register('state')} />
               </div>
               <div className="col-md-6 mb-3">
                 <Form.Label>ZIP Code</Form.Label>
-                <Form.Control type="text" {...coreForm.register('zipCode')} />
+                <Form.Control type="text" {...addressKycForm.register('zipCode')} />
               </div>
             </div>
             <h6 className="mt-4">KYC Information</h6>
             <div className="row">
               <div className="col-md-6 mb-3">
                 <Form.Label>ID Type</Form.Label>
-                <Form.Control type="text" {...coreForm.register('idType')} />
+                <Form.Control type="text" {...addressKycForm.register('idType')} />
               </div>
               <div className="col-md-6 mb-3">
                 <Form.Label>ID Number</Form.Label>
-                <Form.Control type="text" {...coreForm.register('idNumber')} />
+                <Form.Control type="text" {...addressKycForm.register('idNumber')} />
               </div>
               <div className="col-md-12 mb-3">
                 <Form.Label>Name (as per ID)</Form.Label>
-                <Form.Control type="text" {...coreForm.register('fullNameAsPerId')} />
+                <Form.Control type="text" {...addressKycForm.register('fullNameAsPerId')} />
               </div>
             </div>
           </Form>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={handleCancelModal}>
+          <Button variant="secondary" onClick={handleCancelAddressKycModal}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={coreForm.handleSubmit(onCoreSubmit)}>
+          <Button variant="primary" onClick={addressKycForm.handleSubmit(onAddressKycSubmit)}>
             Save Changes
           </Button>
         </Modal.Footer>

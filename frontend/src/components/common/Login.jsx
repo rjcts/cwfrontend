@@ -9,8 +9,14 @@ import {
   Alert,
   InputGroup,
 } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext.jsx";
 
 export default function Login() {
+
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -49,6 +55,13 @@ export default function Login() {
   const isFormValid = () =>
     !validateEmail(email) && !validatePassword(password);
 
+  const sanitizeUser = (user) => {
+    // remove password and confirmPassword from user.account
+    const { account, ...rest } = user;
+    const { password, confirmPassword, ...sanitizedAccount } = account || {};
+    return { ...rest, account: sanitizedAccount };
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -63,25 +76,40 @@ export default function Login() {
     }
 
     try {
-      const response = await fetch(
-        `http://localhost:5000/users?email=${email.trim()}&password=${password.trim()}`
-      );
-      const data = await response.json();
+      const response = await fetch("http://localhost:5000/users");
+      const allUsers = await response.json();
 
-      if (data.length > 0) {
-        const foundUser = data[0];
+      const foundUser = allUsers.find(
+        (user) => {
+          if (!user || !user.account) return false;
+          const isEmailMatch = user.account.emailId?.toLowerCase() === email.trim().toLowerCase();
+          const isPasswordMatch = user.account.password === password.trim();
+
+          return isEmailMatch && isPasswordMatch;
+        }
+      );
+
+      // console.log("foundUser:", foundUser);
+
+
+
+      if (foundUser) {
         setFormError("");
+        
+        login( sanitizeUser(foundUser) );
         if (foundUser.role === "admin") {
-          window.location.href = "/admin";
+          navigate("/admin");
         } else {
-          window.location.href = "/policyholder";
+          navigate("/policyholder");
         }
       } else {
         setFormError("Invalid credentials. Please try again.");
       }
     } catch (err) {
+      console.log(err)
       setFormError("Server error. Please try again later.");
     }
+
   };
 
   return (
@@ -97,7 +125,7 @@ export default function Login() {
         </h1>
         <p className="text-muted mb-0">Claims processing system</p>
       </div>
-      
+
       <Row className="w-100 justify-content-center">
         <Col xs={12} md={6} lg={4}>
           <Card className="shadow-sm">

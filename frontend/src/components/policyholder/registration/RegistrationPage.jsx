@@ -96,7 +96,8 @@ const RegistrationPage = () => {
   ];
 
   const onFinalSubmit = async (data) => {
-    console.log("FINAL FORM DATA:", data);
+    let dataWithRole = { ...data, role: "user" };
+    console.log("FINAL FORM DATA:", dataWithRole );
     // TODO: submit data to API
 
     const response = await fetch('http://localhost:5000/users', {
@@ -104,7 +105,7 @@ const RegistrationPage = () => {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataWithRole),
     });
 
     if (!response.ok) {
