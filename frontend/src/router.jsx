@@ -22,6 +22,7 @@ import PolicyholderDashboard from "./components/admin/policyholder/PolicyholderD
 import PolicyDashboard from "./components/admin/policy/PolicyDashboard.jsx";
 import ClaimsDashboard from "./components/admin/claims/ClaimsDashboard.jsx";
 import PayoutDashboard from "./components/admin/payouts/PayoutDashboard.jsx";
+import ErrorPage from "./components/common/ErrorPage.jsx";
 
 
 
@@ -94,6 +95,10 @@ const router = createBrowserRouter([
     {
         path: "/transactions/:transactionId",
         element: <TransactionOverview />
+    },
+    {
+        path: "*",
+        element: <ErrorPage />
     }
 ]);
 
