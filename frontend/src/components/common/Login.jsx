@@ -78,7 +78,7 @@ export default function Login() {
     try {
       const response = await fetch("http://localhost:5000/users");
       const allUsers = await response.json();
-
+      
       const foundUser = allUsers.find(
         (user) => {
           if (!user || !user.account) return false;

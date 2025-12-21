@@ -97,7 +97,7 @@ const RegistrationPage = () => {
 
   const onFinalSubmit = async (data) => {
     let dataWithRole = { ...data, role: "user" };
-    console.log("FINAL FORM DATA:", dataWithRole );
+    // console.log("FINAL FORM DATA:", dataWithRole );
     // TODO: submit data to API
 
     const response = await fetch('http://localhost:5000/users', {
@@ -114,8 +114,6 @@ const RegistrationPage = () => {
 
     const newUser = await response.json();
     console.log('User registered successfully! Data:', newUser);
-
-    localStorage.setItem('currentUserId', newUser.id);
     
     navigate('/'); 
   };

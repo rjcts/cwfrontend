@@ -33,6 +33,7 @@ const AccountSetup = () => {
               onBlur: async () => { await trigger("account.emailId"); },
             })}
           />
+         
           <div className="invalid-feedback">
             {errors.account?.emailId?.message}
           </div>

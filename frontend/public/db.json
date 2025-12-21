@@ -3,15 +3,19 @@
     {
       "id": "1",
       "name": "Admin",
-      "email": "admin@gmail.com",
-      "password": "Admin123!",
+      "account": {
+        "emailId": "admin@gmail.com",
+        "password": "Admin123!"
+      },
       "role": "admin"
     },
     {
       "id": "2",
       "name": "User",
-      "email": "user@gmail.com",
-      "password": "User123@",
+      "account" : {
+        "emailId": "user@gmail.com",
+        "password": "User123@"
+      },
       "role": "user"
     },
     {
