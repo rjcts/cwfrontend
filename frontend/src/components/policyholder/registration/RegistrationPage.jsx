@@ -98,7 +98,6 @@ const RegistrationPage = () => {
   const onFinalSubmit = async (data) => {
     let dataWithRole = { ...data, role: "user" };
     // console.log("FINAL FORM DATA:", dataWithRole );
-    // TODO: submit data to API
 
     const response = await fetch('http://localhost:5000/users', {
       method: 'POST',

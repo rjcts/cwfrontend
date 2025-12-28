@@ -12,7 +12,7 @@
     {
       "id": "2",
       "name": "User",
-      "account" : {
+      "account": {
         "emailId": "user@gmail.com",
         "password": "User123@"
       },
@@ -79,7 +79,10 @@
           "address": "12-13-13-13-13"
         }
       ],
-      "registeredPolicies": ["HLT-2024-0001", "HLT-GLD-7782"],
+      "registeredPolicies": [
+        "HLT-2024-0001",
+        "HLT-GLD-7782"
+      ],
       "claims": [
         {
           "claimId": "CLM-0001",
@@ -159,7 +162,9 @@
           "address": "Flat 402, Block B, KPHB Phase 3, Hyderabad"
         }
       ],
-      "registeredPolicies": ["HLT-SLV-1102"],
+      "registeredPolicies": [
+        "HLT-SLV-1102"
+      ],
       "claims": [
         {
           "claimId": "CLM-H-9921",
@@ -239,7 +244,10 @@
           "address": "Villa 12, Green Meadows, Bengaluru"
         }
       ],
-      "registeredPolicies": ["HLT-FAM-5541", "HLT-PRO-9901"],
+      "registeredPolicies": [
+        "HLT-FAM-5541",
+        "HLT-PRO-9901"
+      ],
       "claims": [
         {
           "claimId": "CLM-77823",
@@ -258,6 +266,104 @@
         "branchName": "Sarjapur Road",
         "otp": "verified_sms"
       }
+    },
+    {
+      "id": "d3ec",
+      "account": {
+        "emailId": "amit@gmail.com",
+        "password": "Amit@123",
+        "emailVerified": false,
+        "termsAccepted": true,
+        "confirmPassword": "Amit@123"
+      },
+      "personal": {
+        "name": {
+          "firstName": "Amit",
+          "middleName": "Kumar ",
+          "lastName": "Verma"
+        },
+        "dateOfBirth": "1988-11-02",
+        "gender": "male",
+        "maritalStatus": "married",
+        "mobileNo": "9988776655",
+        "altMobileNo": "",
+        "address": {
+          "roomNo": "H.No 45",
+          "street": "Model Town",
+          "city": "Ludhiana",
+          "state": "Punjab",
+          "zipCode": "141002"
+        },
+        "kyc": {
+          "idType": "",
+          "idNumber": "",
+          "fullNameAsPerId": ""
+        }
+      },
+      "nominee": {
+        "name": "Kiran Verma",
+        "relation": "Mother",
+        "gender": "female",
+        "dob": "1962-05-14",
+        "maritalStatus": "",
+        "contactNo": "9876543210",
+        "address": "H.No 45, Model Town, Ludhiana, Punjab, 141002",
+        "bankDetails": {
+          "accountHolderName": "",
+          "bankName": "",
+          "accountNumber": "",
+          "ifscCode": "",
+          "branchName": ""
+        }
+      },
+      "beneficiaries": [
+        {
+          "name": "Anjali Verma",
+          "relation": "daughter",
+          "contactNo": "9123123123",
+          "dob": "2018-09-20",
+          "gender": "female",
+          "address": "H.No 45, Model Town, Ludhiana"
+        }
+      ],
+      "policy": [
+        {
+          "id": "POL-001",
+          "policyNumber": "HLT-2024-0001",
+          "policyType": "Health",
+          "coverageAmount": "₹10,00,000",
+          "waitingPeriod": "30 days",
+          "premium": "₹1,200/month",
+          "startDate": "2025-01-01",
+          "endDate": "2026-01-01",
+          "summary": "Comprehensive health coverage including hospitalization, day-care, and OPD benefits."
+        },
+        {
+          "id": "POL-002",
+          "policyNumber": "LIF-2023-0456",
+          "policyType": "Life",
+          "coverageAmount": "₹50,00,000",
+          "waitingPeriod": "15 days",
+          "premium": "₹2,000/month",
+          "startDate": "2025-03-15",
+          "endDate": "2035-03-15",
+          "summary": "Term life insurance with accidental death rider and tax benefits."
+        }
+      ],
+      "payout": {
+        "accountHolderName": "Amit Kumar Verma",
+        "bankName": "Axis Bank",
+        "accountNumber": "912010098765432",
+        "ifscCode": "UTIB0000041",
+        "branchName": "Feroze Gandhi Market",
+        "otp": ""
+      },
+      "kyc": {
+        "idType": "pan",
+        "idNumber": "ZXYAB1234F",
+        "fullNameAsPerId": "Amit Kumar Verma"
+      },
+      "role": "user"
     }
   ],
   "allPolicies": [

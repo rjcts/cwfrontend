@@ -23,6 +23,8 @@ import PolicyDashboard from "./components/admin/policy/PolicyDashboard.jsx";
 import ClaimsDashboard from "./components/admin/claims/ClaimsDashboard.jsx";
 import PayoutDashboard from "./components/admin/payouts/PayoutDashboard.jsx";
 import ErrorPage from "./components/common/ErrorPage.jsx";
+import ApplyClaimDashboard from "./components/policyholder/claim-submission/ApplyClaimDashboard.jsx";
+
 
 
 
@@ -71,6 +73,10 @@ const router = createBrowserRouter([
                 path: "notifications",
                 element: <NotificationList />
             },
+            {
+                path: "claim/new/:policyId",
+                element: <ApplyClaimDashboard />
+            }
         ]
     },
     {

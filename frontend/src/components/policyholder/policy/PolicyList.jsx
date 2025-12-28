@@ -11,7 +11,7 @@ const PolicyList = () => {
   // Mock data - Replace with API call
   const [policies] = useState([
     {
-      id: 'POL-2025-001',
+      id: 'POL-001',
       name: 'Comprehensive Health Plan',
       status: 'Active',
       coverage: 'Premium Individual Plan',
@@ -20,7 +20,7 @@ const PolicyList = () => {
       endDate: '12/31/2025'
     },
     {
-      id: 'POL-2025-002',
+      id: 'POL-002',
       name: 'Family Coverage Plus',
       status: 'Active',
       coverage: 'Family Health Plan',
@@ -62,7 +62,7 @@ const PolicyList = () => {
   });
 
   const handleApplyClaim = (policyId) => {
-    navigate('/claim-submission', { state: { policyId } });
+    navigate("/policyholder/claim/new/" + policyId);
   };
 
   const handleViewPolicy = (policyId) => {

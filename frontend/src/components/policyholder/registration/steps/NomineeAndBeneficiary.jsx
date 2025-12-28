@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { useFormContext, useFieldArray, useForm } from "react-hook-form"; // Added useForm
+import { useFormContext, useFieldArray, useForm } from "react-hook-form";
 
 // --- Helper Component for Beneficiary Modal ---
-const BeneficiaryModal = ({ closeModal, appendBeneficiary, hasPersonalAddress, copyPersonalAddress }) => {
-  const { register, handleSubmit, formState: { errors }, } = useForm({
+const BeneficiaryModal = ({ closeModal, appendBeneficiary, hasPersonalAddress, formattedPersonalAddress }) => {
+  const { register, handleSubmit, setValue, trigger, formState: { errors }, } = useForm({
     defaultValues: {
       name: "",
       relation: "",
@@ -14,7 +14,18 @@ const BeneficiaryModal = ({ closeModal, appendBeneficiary, hasPersonalAddress, c
     },
   });
 
-  const onSubmit = (data) => { 
+  const handleCopy = async () => {
+    if (formattedPersonalAddress) {
+      setValue("address", formattedPersonalAddress, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true
+      });
+      await trigger("address");
+    }
+  };
+
+  const onSubmit = (data) => {
     appendBeneficiary(data);
     closeModal();
   };
@@ -110,7 +121,7 @@ const BeneficiaryModal = ({ closeModal, appendBeneficiary, hasPersonalAddress, c
                     </select>
                     <div className="invalid-feedback">{errors.gender?.message}</div>
                   </div>
-                  
+
                   {/* Address (required + copy button) */}
                   <div className="col-12">
                     <div className="d-flex justify-content-between align-items-center mb-2">
@@ -118,7 +129,7 @@ const BeneficiaryModal = ({ closeModal, appendBeneficiary, hasPersonalAddress, c
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-primary"
-                        onClick={copyPersonalAddress}
+                        onClick={handleCopy}
                         disabled={!hasPersonalAddress}
                         title={hasPersonalAddress ? "Copy personal address" : "Fill personal address first"}
                       >
@@ -167,10 +178,10 @@ const NomineeAndBeneficiary = () => {
   const { register, formState: { errors }, trigger, getValues, setValue, control } = useFormContext();
 
   // ---- Beneficiaries field array (top-level: beneficiaries[]) ----
-  const { 
-    fields: beneficiaryFields, 
-    append: appendBeneficiary, 
-    remove: removeBeneficiary 
+  const {
+    fields: beneficiaryFields,
+    append: appendBeneficiary,
+    remove: removeBeneficiary
   } = useFieldArray({ control, name: "beneficiaries", });
 
   // ---- Modal state for adding a beneficiary ----
@@ -206,6 +217,7 @@ const NomineeAndBeneficiary = () => {
   };
 
 
+
   return (
     <section className="py-4 mx-auto" style={{ maxWidth: "900px" }}>
       {/* ======================= Nominee Details ======================= */}
@@ -234,9 +246,8 @@ const NomineeAndBeneficiary = () => {
             <input
               type="text"
               id="nomineeRelation"
-              className={`form-control ${
-                errors.nominee?.relation ? "is-invalid" : ""
-              }`}
+              className={`form-control ${errors.nominee?.relation ? "is-invalid" : ""
+                }`}
               {...register("nominee.relation", {
                 required: "Relation is required",
                 onBlur: () => trigger("nominee.relation"),
@@ -255,9 +266,8 @@ const NomineeAndBeneficiary = () => {
             <input
               type="tel"
               id="nomineeContact"
-              className={`form-control ${
-                errors.nominee?.contactNo ? "is-invalid" : ""
-              }`}
+              className={`form-control ${errors.nominee?.contactNo ? "is-invalid" : ""
+                }`}
               {...register("nominee.contactNo", {
                 required: "Contact number is required",
                 pattern: {
@@ -402,11 +412,12 @@ const NomineeAndBeneficiary = () => {
       </div>
 
       {/* ======================= Modal (Refactored) ======================= */}
-      { showModal && (
-        <BeneficiaryModal closeModal={closeModal} 
+      {showModal && (
+        <BeneficiaryModal closeModal={closeModal}
           appendBeneficiary={appendBeneficiary}
           hasPersonalAddress={hasPersonalAddress}
-         />
+          formattedPersonalAddress={formatPersonalAddress(getValues("personal.address"))}
+        />
       )}
     </section>
   );

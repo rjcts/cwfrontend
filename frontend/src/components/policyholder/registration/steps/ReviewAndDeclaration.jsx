@@ -202,15 +202,15 @@ const ReviewAndDeclaration = () => {
           <div className="bg-light rounded p-3">
             <div className="d-flex justify-content-between">
               <span className="text-muted">ID Type</span>
-              <span>{data?.personal.kyc?.idType || "-"}</span>
+              <span>{data?.kyc?.idType || "-"}</span>
             </div>
             <div className="d-flex justify-content-between">
               <span className="text-muted">ID Number</span>
-              <span>{data?.personal.kyc?.idNumber || "-"}</span>
+              <span>{data?.kyc?.idNumber || "-"}</span>
             </div>
             <div className="d-flex justify-content-between">
               <span className="text-muted">Full Name (as per ID)</span>
-              <span>{data?.personal.kyc?.fullNameAsPerId || "-"}</span>
+              <span>{data?.kyc?.fullNameAsPerId || "-"}</span>
             </div>
           </div>
         </div>
