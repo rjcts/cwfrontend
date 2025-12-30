@@ -1,5 +1,6 @@
 import React from 'react';
 import { useFormContext } from "react-hook-form";
+import { useNavigate } from 'react-router-dom';
 
 const ExpensesSettlement = ({ bank }) => {
 
@@ -8,6 +9,13 @@ const ExpensesSettlement = ({ bank }) => {
   const pre = watch("expenses.preHosp") || 0;
   const hosp = watch("expenses.hospBill") || 0;
   const post = watch("expenses.postHosp") || 0;
+
+  const navigate = useNavigate();
+
+  const handleChangeAccountNumber = () => {
+      alert("you can update payout details at profile page.");
+      navigate("/policyholder/profile")
+  }
 
   return (
     <div className="container-fluid px-0">
@@ -81,7 +89,7 @@ const ExpensesSettlement = ({ bank }) => {
                   </span>
                 </div>
                 <div className="align-self-end">
-                  <button className="btn btn-sm btn-outline-primary rounded-pill px-3">
+                  <button onClick={handleChangeAccountNumber} className="btn btn-sm btn-outline-primary rounded-pill px-3">
                     <i className="bi bi-pencil-square me-1"></i> Change
                   </button>
                 </div>

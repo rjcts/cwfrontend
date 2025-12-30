@@ -21,9 +21,12 @@ import AdminHomepage from "./components/admin/AdminHomepage.jsx";
 import PolicyholderDashboard from "./components/admin/policyholder/PolicyholderDashboard.jsx";
 import PolicyDashboard from "./components/admin/policy/PolicyDashboard.jsx";
 import ClaimsDashboard from "./components/admin/claims/ClaimsDashboard.jsx";
+import ClaimApprovalWorkflow from "./components/admin/claims/ClaimApprovalWorkflow.jsx";
 import PayoutDashboard from "./components/admin/payouts/PayoutDashboard.jsx";
 import ErrorPage from "./components/common/ErrorPage.jsx";
 import ApplyClaimDashboard from "./components/policyholder/claim-submission/ApplyClaimDashboard.jsx";
+import AdminClaimOverview from "./components/admin/claims/AdminClaimOverview.jsx";
+import AdminPolicyholderOverview from "./components/admin/policyholder/AdminPolicyholderOverview.jsx";
 
 
 
@@ -85,8 +88,11 @@ const router = createBrowserRouter([
         children: [
             { index: true, element: <AdminDashboard /> },
             { path: "policyholder", element: <PolicyholderDashboard /> },
+            { path: "policyholder/:policyholderId", element:<AdminPolicyholderOverview />},
             { path: "policy", element: <PolicyDashboard /> },
             { path: "claims", element: <ClaimsDashboard /> },
+            { path: "claims/:claimId", element: <AdminClaimOverview />},
+            { path: "claims/:claimId/approve", element: <ClaimApprovalWorkflow /> },
             { path: "payouts", element: <PayoutDashboard /> }
         ]
     },
