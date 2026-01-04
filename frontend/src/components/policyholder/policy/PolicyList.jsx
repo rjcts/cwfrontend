@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Container, Row, Col, Form, Button, Card, Badge } from 'react-bootstrap';
+import { Container, Row, Col, Form, Button, Card, Badge, Spinner } from 'react-bootstrap';
 import { FileEarmarkMedical } from 'react-bootstrap-icons';
+import {useAuth} from "../../../contexts/AuthContext";
+import axios from "axios"
 
 const PolicyList = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
 
+  const {user} = useAuth();
+
   // Mock data - Replace with API call
-  const [policies] = useState([
+  const mockPolicies =[
     {
       id: 'POL-001',
       name: 'Comprehensive Health Plan',
@@ -46,7 +50,39 @@ const PolicyList = () => {
       startDate: '03/01/2025',
       endDate: '02/28/2026'
     }
-  ]);
+  ];
+
+  
+  const [policies, setPolicies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  useEffect(() => {
+    const fetchPolicies = async () => {
+      try {
+        setLoading(true);
+        const response = await axios.get('http://localhost:5000/allPolicies');
+        const allPolicies = response.data;
+        
+        if (user && user.registeredPolicies) {
+          const userSpecificPolicies = allPolicies.filter(p => 
+            user.registeredPolicies.includes(p.policyNumber)
+          );
+          console.log( userSpecificPolicies )
+          setPolicies(userSpecificPolicies);
+        } else {
+          setPolicies(allPolicies);
+        }
+      } catch (error) {
+        console.error("Error fetching policy details:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchPolicies();
+  }, [user]);
+  
+  useEffect( ()=> console.log(user.registeredPolicies, policies) )
 
   // Filter logic
   const filteredPolicies = policies.filter(policy => {
@@ -81,13 +117,21 @@ const PolicyList = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center vh-100">
+        <Spinner animation="border" variant="primary" />
+      </div>
+    );
+  }
+
   return (
     <>
       <style>{`\n/* POLICIES COMPONENT INLINE STYLES */\n.policies-container { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); min-height: 100vh; }\n.policies-header { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }\n.policies-header h2 { color: #0056b3; font-size: 28px; margin-bottom: 20px; }\n.search-input, .filter-select { border: 2px solid #e0e0e0; padding: 10px 15px; font-size: 14px; border-radius: 6px; transition: all 0.3s ease; }\n.search-input:focus, .filter-select:focus { border-color: #0056b3; box-shadow: 0 0 0 0.2rem rgba(0,86,179,0.25); outline: none; }\n.btn-add-policy { background: linear-gradient(135deg,#0056b3,#004494); border: none; font-weight: 600; padding: 10px 20px; border-radius: 6px; }\n.policy-card { border-radius:12px; overflow:hidden; transition: all 0.3s ease; background: white; border:1px solid #e8e8e8 !important; position: relative; }\n.policy-card::before { content: ''; position: absolute; top:0; left:0; width:4px; height:100%; background: linear-gradient(180deg,#0056b3,#28a745); }\n.policy-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,86,179,0.15) !important; }\n.policy-id { color:#0056b3; font-size:18px; }\n.detail-label { font-size:11px; color:#999; font-weight:600; text-transform:uppercase; }\n.detail-value { font-size:14px; color:#333; font-weight:500; }\n.btn-apply-claim { background: linear-gradient(135deg,#28a745,#1f7a32); border: none; font-weight:600; }\n.btn-view-policy { border:2px solid #0056b3; color:#0056b3; padding:8px 12px; }\n.empty-state { padding:60px 20px; background:white; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }\n@media (max-width:768px){ .policies-header{padding:15px;} .policies-header h2{font-size:22px;} .policy-id{font-size:16px;} .btn-add-policy{width:100% !important;} }\n`}</style>
       <Container fluid className="policies-container py-4">
       {/* Header Section */}
       <div className="policies-header mb-4">
-        <h2 className="fw-bold text-dark mb-3">Active Policies</h2>
+        <h2 className="fw-semibold text-dark mb-3">Active Policies</h2>
 
         {/* Search and Filter Bar */}
         <Row className="g-3 mb-4">
@@ -135,12 +179,12 @@ const PolicyList = () => {
           filteredPolicies.map((policy) => (
             <Col key={policy.id} lg={6} className="mb-3">
               <Card className="policy-card h-100 border-0 shadow-sm hover-shadow">
-                <Card.Body className="p-4">
+                <Card.Body className="p-">
                   {/* Policy ID and Status */}
                   <div className="d-flex justify-content-between align-items-start mb-3">
                     <div>
                       <h5 className="policy-id mb-2 fw-bold">{policy.id}</h5>
-                      <p className="policy-name text-muted small mb-0">{policy.name}</p>
+                      <p className="policy-name text-muted small mb-0">{policy.policyName}</p>
                     </div>
                     {getStatusBadge(policy.status)}
                   </div>
@@ -149,8 +193,8 @@ const PolicyList = () => {
                   <div className="policy-details mb-3 pb-3 border-bottom">
                     <Row className="g-2">
                       <Col xs={6}>
-                        <p className="detail-label mb-1">Coverage Type</p>
-                        <p className="detail-value">{policy.coverage}</p>
+                        <p className="detail-label mb-1">Coverage Amount</p>
+                        <p className="detail-value">{policy.coverageAmount}</p>
                       </Col>
                       <Col xs={6}>
                         <p className="detail-label mb-1">Premium</p>
@@ -201,7 +245,7 @@ const PolicyList = () => {
                   : 'No policies match the selected filters'}
               </p>
               <Button variant="primary" onClick={handleAddPolicy}>
-                Add Your First Policy
+                + Add Your First Policy
               </Button>
             </div>
           </Col>

@@ -1,26 +1,72 @@
 import React, { useMemo, useState } from "react";
 import { useFormContext, useFieldArray, useForm } from "react-hook-form";
 
-// --- Helper Component for Beneficiary Modal ---
+// --- UPDATED ACTION STYLE ---
+const actionButtonStyle = {
+  fontSize: '0.65rem',
+  fontWeight: '700',
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+  color: '#2563eb', // Professional Blue
+  backgroundColor: '#eff6ff', // Very light blue background
+  padding: '4px 10px',
+  borderRadius: '4px',
+  border: 'none',
+  cursor: 'pointer',
+  transition: 'all 0.2s ease',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4px'
+};
+
+const labelStyle = {
+  fontSize: '0.7rem',
+  fontWeight: '600',
+  color: '#6b7280',
+  textTransform: 'uppercase',
+  letterSpacing: '0.025em',
+  marginBottom: '4px',
+  display: 'block'
+};
+
+const getInputStyle = (error) => ({
+  padding: '10px 0',
+  borderTop: '0',
+  borderLeft: '0',
+  borderRight: '0',
+  borderRadius: '0',
+  fontSize: '0.95rem',
+  boxShadow: 'none',
+  borderBottom: error ? '2px solid #dc3545' : '1px solid #e5e7eb',
+  backgroundColor: 'transparent',
+  transition: 'border-color 0.2s ease'
+});
+
+const SectionHeading = ({ title, actionLabel, onAction }) => (
+  <div className="d-flex justify-content-between align-items-end mt-5 mb-3">
+    <h5 className="fw-light m-0" style={{ letterSpacing: "-0.5px", color: "#111827" }}>
+      {title}
+    </h5>
+    {actionLabel && (
+      <button type="button" onClick={onAction} style={actionButtonStyle}>
+        {actionLabel}
+      </button>
+    )}
+  </div>
+);
+
+const ErrorMessage = ({ error }) => {
+  if (!error) return null;
+  return <span style={{ fontSize: '0.75rem', color: '#dc3545', marginTop: '4px', display: 'block' }}>{error.message}</span>;
+};
+
+// --- Beneficiary Modal Component ---
 const BeneficiaryModal = ({ closeModal, appendBeneficiary, hasPersonalAddress, formattedPersonalAddress }) => {
-  const { register, handleSubmit, setValue, trigger, formState: { errors }, } = useForm({
-    defaultValues: {
-      name: "",
-      relation: "",
-      contactNo: "",
-      dob: "",
-      gender: "",
-      address: "",
-    },
-  });
+  const { register, handleSubmit, setValue, trigger, formState: { errors } } = useForm();
 
   const handleCopy = async () => {
     if (formattedPersonalAddress) {
-      setValue("address", formattedPersonalAddress, {
-        shouldDirty: true,
-        shouldTouch: true,
-        shouldValidate: true
-      });
+      setValue("address", formattedPersonalAddress, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
       await trigger("address");
     }
   };
@@ -32,394 +78,212 @@ const BeneficiaryModal = ({ closeModal, appendBeneficiary, hasPersonalAddress, f
 
   return (
     <>
-      <div className="modal fade show" style={{ display: "block" }} aria-modal="true" role="dialog">
+      <div className="modal fade show d-block" tabIndex="-1" role="dialog">
         <div className="modal-dialog modal-lg modal-dialog-centered">
-          <div className="modal-content">
+          <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '12px' }}>
             <form onSubmit={handleSubmit(onSubmit)}>
-              <div className="modal-header">
-                <h5 className="modal-title">Add Beneficiary</h5>
-                <button
-                  type="button"
-                  className="btn-close"
-                  aria-label="Close"
-                  onClick={closeModal}
-                ></button>
+              <div className="modal-header border-0 px-4 pt-4 pb-0">
+                <h5 className="fw-light m-0">Add Beneficiary</h5>
+                <button type="button" className="btn-close shadow-none" onClick={closeModal}></button>
               </div>
-
-              <div className="modal-body">
-                <div className="row g-3">
-                  {/* Name (required) */}
-                  <div className="col-12 col-md-6">
-                    <label className="form-label">Name</label>
-                    <input
-                      type="text"
-                      className={`form-control ${errors.name ? "is-invalid" : ""}`}
-                      {...register("name", {
-                        required: "Name is required",
-                      })}
-                    />
-                    <div className="invalid-feedback">{errors.name?.message}</div>
+              <div className="modal-body px-4 py-4">
+                <div className="row g-4">
+                  <div className="col-md-6">
+                    <label style={labelStyle}>Full Name</label>
+                    <input {...register("name", { required: "Name is required" })} className="form-control" style={getInputStyle(errors.name)} />
+                    <ErrorMessage error={errors.name} />
                   </div>
-
-                  {/* Relation (required) */}
-                  <div className="col-12 col-md-6">
-                    <label className="form-label">Relation</label>
-                    <input
-                      type="text"
-                      className={`form-control ${errors.relation ? "is-invalid" : ""}`}
-                      {...register("relation", {
-                        required: "Relation is required",
-                      })}
-                    />
-                    <div className="invalid-feedback">{errors.relation?.message}</div>
+                  <div className="col-md-6">
+                    <label style={labelStyle}>Relation</label>
+                    <input {...register("relation", { required: "Relation is required" })} className="form-control" style={getInputStyle(errors.relation)} />
+                    <ErrorMessage error={errors.relation} />
                   </div>
-
-                  {/* Contact No (required + pattern) */}
-                  <div className="col-12 col-md-6">
-                    <label className="form-label">Contact No</label>
-                    <input
-                      type="tel"
-                      className={`form-control ${errors.contactNo ? "is-invalid" : ""}`}
-                      placeholder="10-digit mobile number"
-                      {...register("contactNo", {
-                        required: "Contact number is required",
-                        pattern: {
-                          value: /^[6-9]\d{9}$/,
-                          message: "Enter a valid 10-digit Indian mobile number",
-                        },
-                      })}
-                    />
-                    <div className="invalid-feedback">{errors.contactNo?.message}</div>
+                  <div className="col-md-4">
+                    <label style={labelStyle}>Contact No</label>
+                    <input type="tel" {...register("contactNo", { required: "Required", pattern: { value: /^[6-9]\d{9}$/, message: "Invalid mobile number" } })} className="form-control" style={getInputStyle(errors.contactNo)} />
+                    <ErrorMessage error={errors.contactNo} />
                   </div>
-
-                  {/* Date of Birth (required) */}
-                  <div className="col-12 col-md-6">
-                    <label className="form-label">Date of Birth</label>
-                    <input
-                      type="date"
-                      className={`form-control ${errors.dob ? "is-invalid" : ""}`}
-                      {...register("dob", {
-                        required: "Date of birth is required",
-                      })}
-                    />
-                    <div className="invalid-feedback">{errors.dob?.message}</div>
+                  <div className="col-md-4">
+                    <label style={labelStyle}>Date of Birth</label>
+                    <input type="date" {...register("dob", { required: "Required" })} className="form-control" style={getInputStyle(errors.dob)} />
+                    <ErrorMessage error={errors.dob} />
                   </div>
-
-                  {/* Gender (required) */}
-                  <div className="col-12 col-md-6">
-                    <label className="form-label">Gender</label>
-                    <select
-                      className={`form-select ${errors.gender ? "is-invalid" : ""}`}
-                      {...register("gender", {
-                        required: "Gender is required",
-                      })}
-                    >
+                  <div className="col-md-4">
+                    <label style={labelStyle}>Gender</label>
+                    <select className="form-select" style={getInputStyle(errors.gender)} {...register("gender", { required: "Required" })}>
                       <option value="">Select</option>
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other</option>
                     </select>
-                    <div className="invalid-feedback">{errors.gender?.message}</div>
                   </div>
-
-                  {/* Address (required + copy button) */}
-                  <div className="col-12">
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                      <label htmlFor="address" className="form-label mb-0">Address</label>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-primary"
-                        onClick={handleCopy}
-                        disabled={!hasPersonalAddress}
-                        title={hasPersonalAddress ? "Copy personal address" : "Fill personal address first"}
+                  <div className="col-12 mt-4">
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <label style={labelStyle}>Residential Address</label>
+                      <button 
+                        type="button" 
+                        onClick={handleCopy} 
+                        disabled={!hasPersonalAddress} 
+                        style={actionButtonStyle}
                       >
-                        Same as Personal Address
+                        <span>⎘</span> Same as Personal Address
                       </button>
                     </div>
-                    <textarea
-                      rows={3}
-                      className={`form-control ${errors.address ? "is-invalid" : ""}`}
-                      placeholder="House/Street, City, State, ZIP"
-                      {...register("address", {
-                        required: "Address is required",
-                      })}
-                    ></textarea>
-                    <div className="invalid-feedback">{errors.address?.message}</div>
+                    <textarea {...register("address", { required: "Address required" })} rows={2} className="form-control" style={getInputStyle(errors.address)} />
+                    <ErrorMessage error={errors.address} />
                   </div>
                 </div>
               </div>
-
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary"
-                  onClick={closeModal}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  Save Beneficiary
-                </button>
+              <div className="modal-footer border-0 px-4 pb-4">
+                <button type="button" className="btn btn-light rounded-pill px-4 btn-sm fw-medium" onClick={closeModal}>Cancel</button>
+                <button type="submit" className="btn btn-dark rounded-pill px-4 btn-sm fw-medium shadow-sm">Save Beneficiary</button>
               </div>
             </form>
           </div>
         </div>
       </div>
-      {/* Backdrop */}
       <div className="modal-backdrop fade show"></div>
     </>
   );
 };
 
-
 // --- Main Component ---
 const NomineeAndBeneficiary = () => {
-
   const { register, formState: { errors }, trigger, getValues, setValue, control } = useFormContext();
+  const { fields: beneficiaryFields, append: appendBeneficiary, remove: removeBeneficiary } = useFieldArray({ control, name: "beneficiaries" });
 
-  // ---- Beneficiaries field array (top-level: beneficiaries[]) ----
-  const {
-    fields: beneficiaryFields,
-    append: appendBeneficiary,
-    remove: removeBeneficiary
-  } = useFieldArray({ control, name: "beneficiaries", });
-
-  // ---- Modal state for adding a beneficiary ----
   const [showModal, setShowModal] = useState(false);
-  const openModal = () => setShowModal(true);
-  const closeModal = () => setShowModal(false);
 
-  // ---- Nominee helpers (copy personal address) ----
   const formatPersonalAddress = (address) => {
     if (!address) return "";
-    const parts = [
-      address.roomNo,
-      address.street,
-      address.city,
-      address.state,
-      address.zipCode,
-    ];
+    const parts = [address.street, address.city, address.zipCode];
     return parts.filter((p) => p && p.trim() !== "").join(", ");
   };
 
   const hasPersonalAddress = useMemo(() => {
     const addr = getValues("personal.address");
-    if (!addr) return false;
-    const { roomNo, street, city, state, zipCode } = addr;
-    return [roomNo, street, city, state, zipCode].some(Boolean);
+    return addr && (addr.street || addr.city);
   }, [getValues]);
 
-  const copyPersonalAddressToNominee = async () => {
+  const copyAddressToNominee = async () => {
     const personalAddr = getValues("personal.address");
-    const composed = formatPersonalAddress(personalAddr);
-    setValue("nominee.address", composed, { shouldDirty: true, shouldTouch: true });
+    setValue("nominee.address", formatPersonalAddress(personalAddr), { shouldDirty: true, shouldTouch: true, shouldValidate: true });
     await trigger("nominee.address");
   };
 
-
-
   return (
-    <section className="py-4 mx-auto" style={{ maxWidth: "900px" }}>
-      {/* ======================= Nominee Details ======================= */}
-      <div>
-        <h1 className="h5 text-center fw-semibold mb-3 pb-2 border-bottom"> Nominee Details </h1>
-
-        <div className="row g-3">
-          {/* Nominee Name (required) */}
-          <div className="col-12 col-md-4">
-            <label htmlFor="nomineeName" className="form-label"> Nominee Name </label>
-            <input type="text" id="nomineeName"
-              className={`form-control ${errors.nominee?.name ? "is-invalid" : ""}`}
-              {...register("nominee.name", {
-                required: "Nominee name is required",
-                onBlur: () => trigger("nominee.name"), // async not needed here
-              })}
-            />
-            <div className="invalid-feedback">{errors.nominee?.name?.message}</div>
-          </div>
-
-          {/* Relation (required) */}
-          <div className="col-12 col-md-4">
-            <label htmlFor="nomineeRelation" className="form-label">
-              Relation
-            </label>
-            <input
-              type="text"
-              id="nomineeRelation"
-              className={`form-control ${errors.nominee?.relation ? "is-invalid" : ""
-                }`}
-              {...register("nominee.relation", {
-                required: "Relation is required",
-                onBlur: () => trigger("nominee.relation"),
-              })}
-            />
-            <div className="invalid-feedback">
-              {errors.nominee?.relation?.message}
-            </div>
-          </div>
-
-          {/* Contact No (required + pattern) */}
-          <div className="col-12 col-md-4">
-            <label htmlFor="nomineeContact" className="form-label">
-              Contact No
-            </label>
-            <input
-              type="tel"
-              id="nomineeContact"
-              className={`form-control ${errors.nominee?.contactNo ? "is-invalid" : ""
-                }`}
-              {...register("nominee.contactNo", {
-                required: "Contact number is required",
-                pattern: {
-                  value: /^[6-9]\d{9}$/,
-                  message: "Enter a valid 10-digit Indian mobile number",
-                },
-                onBlur: () => trigger("nominee.contactNo"),
-              })}
-            />
-            <div className="invalid-feedback">
-              {errors.nominee?.contactNo?.message}
-            </div>
-          </div>
-        </div>
-
-        <div className="row g-2">
-          {/* DOB (required) */}
-          <div className="col-12 col-md-4 mt-3">
-            <label htmlFor="nomineeDOB" className="form-label">
-              Date of Birth
-            </label>
-            <input
-              type="date"
-              id="nomineeDOB"
-              className={`form-control ${errors.nominee?.dob ? "is-invalid" : ""}`}
-              {...register("nominee.dob", {
-                required: "Date of birth is required",
-                onBlur: () => trigger("nominee.dob"),
-              })}
-            />
-            <div className="invalid-feedback">{errors.nominee?.dob?.message}</div>
-          </div>
-
-          {/* Gender (required) */}
-          <div className="col-12 col-md-4 mt-3">
-            <label htmlFor="nomineeGender" className="form-label">
-              Gender
-            </label>
-            <select
-              id="nomineeGender"
-              className={`form-select ${errors.nominee?.gender ? "is-invalid" : ""}`}
-              {...register("nominee.gender", {
-                required: "Gender is required",
-                onBlur: () => trigger("nominee.gender"),
-              })}
-            >
-              <option value="">Select</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-              <option value="other">Other</option>
-            </select>
-            <div className="invalid-feedback">
-              {errors.nominee?.gender?.message}
-            </div>
-          </div>
-        </div>
-
-        {/* Address (required + copy button) */}
-        <div className="col-12 mt-3">
-          <div className="d-flex justify-content-between align-items-center mb-2">
-            <label htmlFor="nomineeAddress" className="form-label mb-0">
-              Nominee Address
-            </label>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-primary"
-              onClick={copyPersonalAddressToNominee}
-              disabled={!hasPersonalAddress}
-              title={
-                hasPersonalAddress
-                  ? "Copy personal address"
-                  : "Fill personal address first"
-              }
-            >
-              Same as Personal Address
-            </button>
-          </div>
-          <textarea
-            id="nomineeAddress"
-            className={`form-control ${errors.nominee?.address ? "is-invalid" : ""}`}
-            rows={3}
-            {...register("nominee.address", {
-              required: "Address is required",
-              onBlur: () => trigger("nominee.address"),
-            })}
-          ></textarea>
-          <div className="invalid-feedback">
-            {errors.nominee?.address?.message}
-          </div>
-        </div>
+    <div className="py-5" style={{ maxWidth: "1000px", margin: "0 auto", fontFamily: "Inter, sans-serif" }}>
+      
+      <div className="mb-5 px-3 text-center">
+        <h2 className="fw-light m-0" style={{ letterSpacing: "-1px" }}>Nominee & Beneficiaries</h2>
+        <p className="text-muted small">Update designation for account succession and benefits.</p>
       </div>
 
-      {/* ======================= Beneficiaries ======================= */}
-      <div className="mt-5">
-        <h1 className="h5 text-center fw-semibold mb-3 pb-2 border-bottom"> Beneficiary Details </h1>
-        <h2 className="h6 mb-3 pt-2 pb-2 d-flex justify-content-between align-items-center">
-          <span>Beneficiaries</span>
-          <button type="button" className="btn btn-sm btn-primary" onClick={openModal}>
-            + Add Beneficiary
-          </button>
-        </h2>
+      <form noValidate className="px-3">
+        {/* Nominee Identity Section */}
+        <SectionHeading title="Primary Nominee" />
+        <div className="row g-5 mb-4">
+          <div className="col-12 col-md-4">
+            <label style={labelStyle}>Full Name</label>
+            <input className="form-control" style={getInputStyle(errors.nominee?.name)} {...register("nominee.name", { required: "Required" })} />
+            <ErrorMessage error={errors.nominee?.name} />
+          </div>
+          <div className="col-12 col-md-4">
+            <label style={labelStyle}>Relation</label>
+            <input className="form-control" style={getInputStyle(errors.nominee?.relation)} {...register("nominee.relation", { required: "Required" })} />
+            <ErrorMessage error={errors.nominee?.relation} />
+          </div>
+          <div className="col-12 col-md-4">
+            <label style={labelStyle}>Contact No</label>
+            <input type="tel" className="form-control" style={getInputStyle(errors.nominee?.contactNo)} {...register("nominee.contactNo", { required: "Required" })} />
+            <ErrorMessage error={errors.nominee?.contactNo} />
+          </div>
+        </div>
 
-        {/* Cards list */}
-        {beneficiaryFields.length === 0 ? (
-          <p className="text-muted">No beneficiaries added yet.</p>
-        ) : (
-          <div className="row g-3">
-            {beneficiaryFields.map((item, idx) => (
-              <div className="col-12" key={item.id}>
-                <div className="card shadow-sm">
-                  <div className="card-body d-flex justify-content-between align-items-start">
-                    <div>
-                      <h5 className="card-title mb-1">
-                        {item.name || <em>Unnamed</em>}
-                      </h5>
-                      <p className="card-text mb-1 text-muted">
-                        Relation: {item.relation || "-"} &nbsp;|&nbsp;
-                        Gender: {item.gender || "-"} &nbsp;|&nbsp;
-                        DOB: {item.dob || "-"}  &nbsp;|&nbsp;
-                        Contact: {item.contactNo || "-"}
-                      </p>
-                      <p className="card-text text-muted">
-                        Address: {item.address || "-"}
-                      </p>
-                    </div>
-                    <div className="ms-3">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-danger"
-                        onClick={() => removeBeneficiary(idx)}
-                        title="Remove beneficiary"
+        {/* Nominee Secondary Section */}
+        <div className="row g-5 mb-4 align-items-end">
+          <div className="col-12 col-md-4">
+            <label style={labelStyle}>Date of Birth</label>
+            <input type="date" className="form-control" style={getInputStyle(errors.nominee?.dob)} {...register("nominee.dob", { required: "Required" })} />
+            <ErrorMessage error={errors.nominee?.dob} />
+          </div>
+          <div className="col-12 col-md-8">
+            <div className="d-flex justify-content-between align-items-center mb-1">
+              <label style={labelStyle}>Residential Address</label>
+              <button 
+                type="button" 
+                onClick={copyAddressToNominee} 
+                disabled={!hasPersonalAddress} 
+                style={actionButtonStyle}
+              >
+                <span>⎘</span> Same as Personal Address
+              </button>
+            </div>
+            <input className="form-control" style={getInputStyle(errors.nominee?.address)} {...register("nominee.address", { required: "Required" })} />
+            <ErrorMessage error={errors.nominee?.address} />
+          </div>
+        </div>
+
+        {/* Beneficiaries Section */}
+        <SectionHeading 
+          title="Beneficiaries" 
+          actionLabel="+ Add Beneficiary" 
+          onAction={() => setShowModal(true)} 
+        />
+
+        <div className="table-responsive">
+          <table className="table table-borderless align-middle" style={{ fontSize: '0.85rem' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid #000000' }}>
+                <th className="ps-0 text-muted" style={{ fontSize: '0.7rem', fontWeight: '600', textTransform: 'uppercase' }}>Identity</th>
+                <th className="text-muted" style={{ fontSize: '0.7rem', fontWeight: '600', textTransform: 'uppercase' }}>Relation</th>
+                <th className="text-muted" style={{ fontSize: '0.7rem', fontWeight: '600', textTransform: 'uppercase' }}>Contact</th>
+                <th className="text-end pe-0 text-muted" style={{ fontSize: '0.7rem', fontWeight: '600', textTransform: 'uppercase' }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {beneficiaryFields.length === 0 ? (
+                <tr><td colSpan="4" className="text-muted py-5 ps-0 text-center border-bottom">No beneficiaries found.</td></tr>
+              ) : (
+                beneficiaryFields.map((item, idx) => (
+                  <tr key={item.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                    <td className="ps-0 py-3">
+                      <div className="fw-medium" style={{ color: '#111827' }}>{item.name}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#9ca3af' }}>{item.address}</div>
+                    </td>
+                    <td className="text-muted">{item.relation}</td>
+                    <td className="text-muted">{item.contactNo}</td>
+                    <td className="text-end pe-0">
+                      <button 
+                        type="button" 
+                        onClick={() => removeBeneficiary(idx)} 
+                        style={{ fontSize: '0.6rem', border: 'none', background: 'none', color: '#ef4444', fontWeight: '700', textTransform: 'uppercase' }}
                       >
                         Remove
                       </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </form>
 
-      {/* ======================= Modal (Refactored) ======================= */}
       {showModal && (
-        <BeneficiaryModal closeModal={closeModal}
+        <BeneficiaryModal 
+          closeModal={() => setShowModal(false)}
           appendBeneficiary={appendBeneficiary}
           hasPersonalAddress={hasPersonalAddress}
           formattedPersonalAddress={formatPersonalAddress(getValues("personal.address"))}
         />
       )}
-    </section>
+
+      <style>{`
+        button:hover { opacity: 0.8; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+      `}</style>
+    </div>
   );
 };
 

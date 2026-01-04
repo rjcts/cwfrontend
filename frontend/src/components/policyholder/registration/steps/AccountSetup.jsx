@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 
@@ -12,18 +11,59 @@ const AccountSetup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  // --- Style Toolkit (Reverted to Bottom-Border Only) ---
+  const labelStyle = { 
+    fontSize: '0.7rem', 
+    fontWeight: '600', 
+    color: '#6b7280', 
+    textTransform: 'uppercase',
+    letterSpacing: '0.025em',
+    display: 'block',
+    marginBottom: '0'
+  };
+
+  const getInputStyle = (error) => ({ 
+    padding: '10px 0', 
+    borderTop: '0', 
+    borderLeft: '0', 
+    borderRight: '0', 
+    borderRadius: '0', 
+    fontSize: '0.95rem',
+    boxShadow: 'none',
+    backgroundColor: 'transparent',
+    borderBottom: error ? '2px solid #dc3545' : '1px solid #e5e7eb',
+    transition: 'border-color 0.2s ease'
+  });
+
+  const errorTextStyle = {
+    fontSize: '0.75rem',
+    color: '#dc3545',
+    marginTop: '4px',
+    display: 'block'
+  };
+
+  const ErrorMessage = ({ error }) => {
+    if (!error) return null;
+    return <span style={errorTextStyle}>{error.message}</span>;
+  };
+
   return (
-    <section className="py-4">
-      <h1 className="h5 fw-semibold mb-3 text-center">Account Setup</h1>
+    <div className="container-fluid py-5" style={{ width: "90%", margin: "0 auto", fontFamily: "Inter, sans-serif" }}>
+      
+      {/* Header */}
+      <div className="mb-5 text-center">
+        <h2 className="fw-light m-0" style={{ letterSpacing: "-1px" }}>Account Setup</h2>
+        <p className="text-muted small">Configure your login credentials.</p>
+      </div>
 
       <form className="mx-auto" style={{ maxWidth: "500px" }} noValidate>
         {/* Email */}
-        <div className="mb-3">
-          <label htmlFor="emailId" className="form-label">Email ID</label>
+        <div className="mb-4">
+          <label style={labelStyle}>Email ID</label>
           <input
             type="email"
-            id="emailId"
-            className={`form-control ${errors.account?.emailId ? "is-invalid" : ""}`}
+            className="form-control"
+            style={getInputStyle(errors.account?.emailId)}
             {...register("account.emailId", {
               required: "Email is required",
               pattern: {
@@ -31,28 +71,23 @@ const AccountSetup = () => {
                 message: "Please enter a valid email address",
               },
               onBlur: async () => { await trigger("account.emailId"); },
-            })}
+            }) }
           />
-         
-          <div className="invalid-feedback">
-            {errors.account?.emailId?.message}
-          </div>
+          <ErrorMessage error={errors.account?.emailId} />
         </div>
 
         {/* Password */}
-        <div className="mb-3">
-          <label htmlFor="password" className="form-label">Password</label>
-
-          <div className="input-group">
+        <div className="mb-4">
+          <label style={labelStyle}>Password</label>
+          <div className="position-relative">
             <input
-              id="password"
               type={showPassword ? "text" : "password"}
-              className={`form-control ${errors.account?.password ? "is-invalid" : ""}`}
+              className="form-control"
+              style={getInputStyle(errors.account?.password)}
               {...register("account.password", {
                 required: "Password is required",
-                minLength: { value: 6, message: "Password must be at least 6 characters" },
+                minLength: { value: 6, message: "At least 6 characters" },
                 pattern: {
-                  // at least one lowercase, one uppercase, one digit, one symbol, min length 6
                   value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/,
                   message: "Must include uppercase, lowercase, number, and symbol",
                 },
@@ -61,63 +96,49 @@ const AccountSetup = () => {
             />
             <button
               type="button"
-              className="btn btn-outline-secondary"
-              style={{ border: "1px solid #ced4da", borderLeft: "none" }}
+              className="btn btn-sm position-absolute end-0 top-50 translate-middle-y border-0"
+              style={{ padding: '0 5px', color: '#6b7280' }}
               onClick={() => setShowPassword(s => !s)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              aria-pressed={showPassword}
             >
               <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
             </button>
           </div>
-
-          {/* Show feedback under the group */}
-          <div className="invalid-feedback d-block">
-            {errors.account?.password?.message}
-          </div>
+          <ErrorMessage error={errors.account?.password} />
         </div>
 
         {/* Confirm Password */}
-        <div className="mb-3">
-          <label htmlFor="confirmPassword" className="form-label">Confirm Password</label>
-
-          <div className="input-group">
+        <div className="mb-4">
+          <label style={labelStyle}>Confirm Password</label>
+          <div className="position-relative">
             <input
-              id="confirmPassword"
               type={showConfirm ? "text" : "password"}
-              className={`form-control ${errors.account?.confirmPassword ? "is-invalid" : ""}`}
+              className="form-control"
+              style={getInputStyle(errors.account?.confirmPassword)}
               {...register("account.confirmPassword", {
-                required: "Please confirm your password",
+                required: "Please confirm password",
                 validate: (val) => val === password || "Passwords do not match",
                 onBlur: async () => { await trigger("account.confirmPassword"); },
               })}
             />
             <button
               type="button"
-              className="btn btn-outline-secondary"
-              style={{ border: "1px solid #ced4da", borderLeft: "none" }}
+              className="btn btn-sm position-absolute end-0 top-50 translate-middle-y border-0"
+              style={{ padding: '0 5px', color: '#6b7280' }}
               onClick={() => setShowConfirm(s => !s)}
-              aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
-              aria-pressed={showConfirm}
             >
               <i className={`bi ${showConfirm ? "bi-eye-slash" : "bi-eye"}`}></i>
             </button>
           </div>
-
-          <div className="invalid-feedback d-block">
-            {errors.account?.confirmPassword?.message}
-          </div>
+          <ErrorMessage error={errors.account?.confirmPassword} />
         </div>
       </form>
 
-
-      <div className="text-center mt-4">
+      <div className="text-center mt-5">
         <small className="text-muted">
-          Already have an account? <a href="/">Login</a>
+          Already have an account? <a href="/" className="text-decoration-none fw-bold" style={{ color: "#111827" }}>Login</a>
         </small>
       </div>
-
-    </section>
+    </div>
   );
 };
 

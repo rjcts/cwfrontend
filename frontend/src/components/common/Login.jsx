@@ -1,32 +1,51 @@
 import React, { useState } from "react";
-import {
-  Container,
-  Row,
-  Col,
-  Form,
-  Button,
-  Card,
-  Alert,
-  InputGroup,
-} from "react-bootstrap";
+import { Container, Row, Col, Form, Button, Alert } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 
 export default function Login() {
-
   const navigate = useNavigate();
   const { login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
-  // Field-level errors
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [formError, setFormError] = useState("");
 
-  // Email validation
+  // --- Style Toolkit (Previous Styling) ---
+  const labelStyle = { 
+    fontSize: '0.7rem', 
+    fontWeight: '600', 
+    color: '#6b7280', 
+    textTransform: 'uppercase',
+    letterSpacing: '0.025em',
+    display: 'block',
+    marginBottom: '0'
+  };
+
+  const getInputStyle = (error) => ({ 
+    padding: '10px 0', 
+    borderTop: '0', 
+    borderLeft: '0', 
+    borderRight: '0', 
+    borderRadius: '0', 
+    fontSize: '0.95rem',
+    boxShadow: 'none',
+    backgroundColor: 'transparent',
+    borderBottom: error ? '2px solid #dc3545' : '1px solid #e5e7eb',
+    transition: 'border-color 0.2s ease',
+    width: '100%'
+  });
+
+  const errorTextStyle = {
+    fontSize: '0.75rem',
+    color: '#dc3545',
+    marginTop: '4px',
+    display: 'block'
+  };
+
   const validateEmail = (value) => {
     const trimmed = value.trim();
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,28 +54,18 @@ export default function Login() {
     return "";
   };
 
-  // Strong password validation
   const validatePassword = (value) => {
     const trimmed = value.trim();
     if (!trimmed) return "Password is required.";
-
-    const strongPattern =
-      /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])[A-Za-z\d!@#$%^&*]{8,}$/;
-
-    if (!strongPattern.test(trimmed)) {
-      return "Password must be at least 8 characters, include 1 uppercase, 1 number, and 1 special symbol.";
-    }
     return "";
   };
 
   const handleEmailBlur = () => setEmailError(validateEmail(email));
   const handlePasswordBlur = () => setPasswordError(validatePassword(password));
 
-  const isFormValid = () =>
-    !validateEmail(email) && !validatePassword(password);
+  const isFormValid = () => !validateEmail(email) && !validatePassword(password);
 
   const sanitizeUser = (user) => {
-    // remove password and confirmPassword from user.account
     const { account, ...rest } = user;
     const { password, confirmPassword, ...sanitizedAccount } = account || {};
     return { ...rest, account: sanitizedAccount };
@@ -64,173 +73,123 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     const eErr = validateEmail(email);
     const pErr = validatePassword(password);
     setEmailError(eErr);
     setPasswordError(pErr);
 
     if (eErr || pErr) {
-      setFormError("Please fix the errors above and try again.");
+      setFormError("Please fix the errors above.");
       return;
     }
 
     try {
       const response = await fetch("http://localhost:5000/users");
       const allUsers = await response.json();
-      
-      const foundUser = allUsers.find(
-        (user) => {
-          if (!user || !user.account) return false;
-          const isEmailMatch = user.account.emailId?.toLowerCase() === email.trim().toLowerCase();
-          const isPasswordMatch = user.account.password === password.trim();
-
-          return isEmailMatch && isPasswordMatch;
-        }
-      );
-
-      // console.log("foundUser:", foundUser);
-
-
+      const foundUser = allUsers.find((user) => {
+        if (!user || !user.account) return false;
+        return user.account.emailId?.toLowerCase() === email.trim().toLowerCase() && 
+               user.account.password === password.trim();
+      });
 
       if (foundUser) {
         setFormError("");
-        
-        login( sanitizeUser(foundUser) );
-        if (foundUser.role === "admin") {
-          navigate("/admin");
-        } else {
-          navigate("/policyholder");
-        }
+        login(sanitizeUser(foundUser));
+        navigate(foundUser.role === "admin" ? "/admin" : "/policyholder");
       } else {
-        setFormError("Invalid credentials. Please try again.");
+        setFormError("Invalid credentials.");
       }
     } catch (err) {
-      console.log(err)
       setFormError("Server error. Please try again later.");
     }
-
   };
 
   return (
-    <Container
-      fluid
-      className="d-flex flex-column align-items-center justify-content-center min-vh-100 bg-light"
-    >
-      {/* Brand title */}
-      {/* <h1 className="text-center fw-bold mb-4">ClaimWise</h1> */}
-      <div className="text-center mb-4">
+    <Container fluid className=" d-flex flex-column align-items-center justify-content-center min-vh-100 bg-white">
+      {/* Brand title - Unchanged */}
+      <div className="text-center mb-5">
         <h1 className="h4 mb-1">
           <span className="fw-semibold text-success">Claim</span>Wise
         </h1>
         <p className="text-muted mb-0">Claims processing system</p>
       </div>
 
-      <Row className="w-100 justify-content-center">
-        <Col xs={12} md={6} lg={4}>
-          <Card className="shadow-sm">
-            <Card.Body>
-              <h2 className="text-center fw-bold mb-4">Login</h2>
+      <Row className="w-100 justify-content-center ">
+        {/* Adjusted width to 90% for mobile, max-width for desktop */}
+        <Col xs={11} md={6} lg={4} style={{ maxWidth: "450px" }} className="border rounded shadow-xs">
+          <div className="p-4">
+            <h2 className="fw-light mb-5 text-center" style={{ letterSpacing: "-1px" }}>Login</h2>
 
-              <Form onSubmit={handleSubmit} noValidate aria-label="Login Form">
-                {/* Email */}
-                <Form.Group className="mb-3" controlId="email">
-                  <Form.Label>Email</Form.Label>
+            <Form onSubmit={handleSubmit} noValidate>
+              {/* Email */}
+              <Form.Group className="mb-4">
+                <Form.Label style={labelStyle}>Email ID</Form.Label>
+                <Form.Control
+                  type="email"
+                  value={email}
+                  style={getInputStyle(emailError)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError(validateEmail(e.target.value));
+                  }}
+                  onBlur={handleEmailBlur}
+                  autoComplete="off"
+                />
+                {emailError && <span style={errorTextStyle}>{emailError}</span>}
+              </Form.Group>
+
+              {/* Password */}
+              <Form.Group className="mb-4">
+                <Form.Label style={labelStyle}>Password</Form.Label>
+                <div className="position-relative">
                   <Form.Control
-                    type="email"
-                    value={email}
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    style={getInputStyle(passwordError)}
                     onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (emailError) setEmailError(validateEmail(e.target.value));
+                      setPassword(e.target.value);
+                      if (passwordError) setPasswordError(validatePassword(e.target.value));
                     }}
-                    onBlur={handleEmailBlur}
-                    isInvalid={!!emailError}
-                    autoComplete="off"
-                    required
+                    onBlur={handlePasswordBlur}
+                    autoComplete="current-password"
                   />
-                  <Form.Control.Feedback type="invalid">
-                    {emailError}
-                  </Form.Control.Feedback>
-                </Form.Group>
+                  <button
+                    type="button"
+                    className="btn btn-sm position-absolute end-0 top-50 translate-middle-y border-0 shadow-none"
+                    style={{ color: '#6b7280' }}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
+                  </button>
+                </div>
+                {passwordError && <span style={errorTextStyle}>{passwordError}</span>}
+              </Form.Group>
 
-                {/* Password with inline Show/Hide */}
-                <Form.Group className="mb-3" controlId="password">
-                  <Form.Label>Password</Form.Label>
-                  <div className="input-group">
-                    <Form.Control
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        if (passwordError)
-                          setPasswordError(validatePassword(e.target.value));
-                      }}
-                      onBlur={handlePasswordBlur}
-                      isInvalid={!!passwordError}
-                      autoComplete="new-password"
-                      required
-                      style={{ paddingRight: "4rem" }} // space for button
-                    />
-                    <Button
-                      variant="link"
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="border text-primary fw-semibold"
-                      style={{ textDecoration: "none" }}
-                    >
-                      <i className={`bi ${showPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
-                    </Button>
-                    <Form.Control.Feedback type="invalid">
-                      {passwordError}
-                    </Form.Control.Feedback>
-                  </div>
-                </Form.Group>
-
-                {/* Submit */}
-                <Button
-                  type="submit"
-                  className="w-100"
-                  variant={isFormValid() ? "primary" : "secondary"}
-                  disabled={!isFormValid()}
-                >
-                  Login
-                </Button>
-              </Form>
-
-              {/* Form-level error */}
               {formError && (
-                <Alert
-                  variant="danger"
-                  className="mt-3"
-                  role="alert"
-                  aria-live="polite"
-                >
+                <Alert variant="danger" className="py-2 small border-0 bg-transparent text-danger p-0 mb-3">
                   {formError}
                 </Alert>
               )}
 
-              {/* Forgot + Remember */}
-              <div className="d-flex justify-content-between align-items-center mt-3">
-                <a href="/forgot-password" className="text-primary">
-                  Forgot Password?
-                </a>
-                <Form.Check
-                  type="checkbox"
-                  label="Remember Me"
-                  className="text-muted"
-                />
-              </div>
+              <Button
+                type="submit"
+                className="w-100 mt-3 rounded-pill py-2 fw-bold"
+                variant={isFormValid() ? "dark" : "secondary"}
+                disabled={!isFormValid()}
+              >
+                Sign In
+              </Button>
+            </Form>
 
-              {/* Registration */}
-              <div className="text-center mt-3">
-                <span className="text-muted">Don’t have an account?</span>{" "}
-                <a href="/register" className="fw-semibold text-primary">
-                  Create one
-                </a>
-              </div>
-            </Card.Body>
-          </Card>
+            <div className="d-flex justify-content-between align-items-center mt-4 px-1">
+               <a href="/register" className="small text-decoration-none fw-bold text-dark">
+                Create Account
+              </a>
+              <a href="/forgot-password" size="sm" className="small text-muted text-decoration-none">
+                Forgot Password?
+              </a>
+            </div>
+          </div>
         </Col>
       </Row>
     </Container>

@@ -5,7 +5,7 @@ const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('submission');
   return (
     <main className="bg-light min-vh-100 w-100 p-4 py-5">
-      <h1 className="text-center text-primary fs-3 fw-bold mb-4">
+      <h1 className="text-center text-primary fs-3 fw-semibold mb-4">
         Policyholder Dashboard
       </h1>
 
