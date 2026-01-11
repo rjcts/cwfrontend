@@ -19,30 +19,53 @@ const ClaimsDashboard = () => {
   };
 
   useEffect(() => {
-    const sampleClaims = [
-      { claimId: 'CLM-0001', policyholder: 'John Doe', claimAmount: '₹50,000', status: 'Pending', dateOfClaim: '10 May, 2024' },
-      { claimId: 'CLM-H-9921', policyholder: 'Rajesh Sharma', claimAmount: '₹75,000', status: 'Approved', dateOfClaim: '12 Nov, 2024' },
-      { claimId: 'CLM-77823', policyholder: 'Ananya Iyer', claimAmount: '₹1,20,000', status: 'Approved', dateOfClaim: '05 Sep, 2024' },
-      { claimId: 'CLM-44567', policyholder: 'Priya Patel', claimAmount: '₹30,000', status: 'Rejected', dateOfClaim: '18 Oct, 2024' },
-      { claimId: 'CLM-88901', policyholder: 'Amit Kumar', claimAmount: '₹95,000', status: 'Pending', dateOfClaim: '12 Dec, 2024' },
-      { claimId: 'CLM-22334', policyholder: 'Suresh Kumar', claimAmount: '₹45,000', status: 'Approved', dateOfClaim: '28 Nov, 2024' },
-    ];
-    setClaims(sampleClaims);
+    const fetchClaims = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/allClaims');
+        const data = await response.json();
+        setClaims(data);
+      } catch (error) {
+        console.error('Error fetching claims:', error);
+      }
+    };
+
+    fetchClaims();
   }, []);
 
   const getStatusStyle = (status) => {
     const styles = {
       Pending: { color: '#ffffff', bg: '#f59e0b' },
-      Approved: { color: '#ffffff', bg: '#10b981' },
+      'In Progress': { color: '#ffffff', bg: '#3b82f6' },
+      Success: { color: '#ffffff', bg: '#10b981' },
       Rejected: { color: '#ffffff', bg: '#ef4444' },
     };
     return styles[status] || { color: '#ffffff', bg: '#6b7280' };
   };
 
+  // Format currency
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
+
+  // Format date
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', { 
+      day: '2-digit', 
+      month: 'short', 
+      year: 'numeric' 
+    });
+  };
+
   const filteredClaims = claims.filter(c =>
     (statusFilter === 'All' || c.status === statusFilter) &&
     (c.claimId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.policyholder.toLowerCase().includes(searchTerm.toLowerCase()))
+      c.patientName.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const totalPages = Math.ceil(filteredClaims.length / itemsPerPage);
@@ -52,13 +75,13 @@ const ClaimsDashboard = () => {
     <div style={{ backgroundColor: COLORS.bg, minHeight: '100vh', padding: '3rem 1rem' }}>
       <Container style={{ maxWidth: '1000px' }}>
 
-        {/* Minimal Header */}
+        
         <div className="mb-5">
           <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: COLORS.textMain, letterSpacing: '-0.02em' }}>Claims Management</h1>
           <p style={{ color: COLORS.textMuted, fontSize: '0.85rem' }}>Overview of all active and historical claims</p>
         </div>
 
-        {/* Minimal Search & Filter (No Card) */}
+       
         <div className="d-flex justify-content-between align-items-center mb-4 pb-2" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
           <div className="d-flex align-items-center flex-grow-1">
             <i className="fas fa-search text-muted me-2" style={{ fontSize: '0.9rem' }}></i>
@@ -90,7 +113,7 @@ const ClaimsDashboard = () => {
             >
               <option value="All">All Statuses</option>
               <option value="Pending">Pending</option>
-              <option value="Approved">Approved</option>
+              <option value="Success">Success</option>
               <option value="Rejected">Rejected</option>
             </Form.Select>
           </div>
@@ -114,10 +137,12 @@ const ClaimsDashboard = () => {
                   <tr key={claim.claimId} style={{ verticalAlign: 'middle', borderBottom: `1px solid #f9fafb` }}>
                     <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.9rem' }}>{claim.claimId}</td>
                     <td style={{ padding: '1rem' }}>
-                      <div style={{ color: COLORS.textMain, fontWeight: '500', fontSize: '0.85rem' }}>{claim.policyholder}</div>
-                      <div style={{ color: COLORS.textMuted, fontSize: '0.75rem' }}>{claim.dateOfClaim}</div>
+                      <div style={{ color: COLORS.textMain, fontWeight: '500', fontSize: '0.85rem' }}>{claim.patientName}</div>
+                      <div style={{ color: COLORS.textMuted, fontSize: '0.75rem' }}>{formatDate(claim.hospitalDetails?.admissionDate)}</div>
                     </td>
-                    <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.85rem' }}>{claim.claimAmount}</td>
+                    <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.85rem' }}>
+                      {formatCurrency(claim.billing?.totalBillAmount || 0)}
+                    </td>
                     <td style={{ padding: '1rem' }}>
                       <span style={{
                         backgroundColor: getStatusStyle(claim.status).bg,

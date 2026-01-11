@@ -116,7 +116,7 @@ export default function Login() {
 
       <Row className="w-100 justify-content-center ">
         {/* Adjusted width to 90% for mobile, max-width for desktop */}
-        <Col xs={11} md={6} lg={4} style={{ maxWidth: "450px" }} className="border rounded shadow-xs">
+        <Col xs={11} md={6} lg={4} style={{ maxWidth: "450px" }} className="border rounded shadow-sm">
           <div className="p-4">
             <h2 className="fw-light mb-5 text-center" style={{ letterSpacing: "-1px" }}>Login</h2>
 

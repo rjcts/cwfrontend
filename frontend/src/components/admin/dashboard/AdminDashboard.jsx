@@ -1,7 +1,20 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Table, Button } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
+  const [stats, setStats] = useState({
+    totalClaims: 0,
+    pendingClaims: 0,
+    approvedClaims: 0,
+    rejectedClaims: 0,
+    totalPayout: 0
+  });
+  const [recentClaims, setRecentClaims] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  
   const COLORS = {
     bg: '#f9fafb',
     border: '#e5e7eb',
@@ -13,20 +26,73 @@ const AdminDashboard = () => {
     danger: '#ef4444'
   };
 
-  const stats = {
-    totalClaims: 150,
-    pendingClaims: 45,
-    approvedClaims: 98,
-    rejectedClaims: 7,
-    totalPayout: '₹24,50,000'
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        // Fetch all claims
+        const claimsResponse = await fetch('http://localhost:5000/allClaims');
+        const claimsData = await claimsResponse.json();
+        
+        // Calculate statistics
+        const totalClaims = claimsData.length;
+        const pendingClaims = claimsData.filter(c => c.status === 'Pending').length;
+        const approvedClaims = claimsData.filter(c => c.status === 'Success' || c.status === 'Approved').length;
+        const rejectedClaims = claimsData.filter(c => c.status === 'Rejected').length;
+        
+        // Calculate total payout (sum of approved amounts)
+        const totalPayout = claimsData
+          .filter(c => c.status === 'Success' || c.status === 'Approved')
+          .reduce((sum, claim) => sum + (claim.billing?.approvedAmount || 0), 0);
+        
+        setStats({
+          totalClaims,
+          pendingClaims,
+          approvedClaims,
+          rejectedClaims,
+          totalPayout
+        });
+        
+        // Get recent claims (last 5, sorted by admission date)
+        const sortedClaims = [...claimsData]
+          .sort((a, b) => {
+            const dateA = new Date(a.hospitalDetails?.admissionDate || 0);
+            const dateB = new Date(b.hospitalDetails?.admissionDate || 0);
+            return dateB - dateA;
+          })
+          .slice(0, 5);
+        
+        setRecentClaims(sortedClaims);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+        setError('Failed to load dashboard data');
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount);
   };
 
-  const recentClaims = [
-    { id: 'CLM001', holder: 'John Doe', amount: '₹5,000', status: 'Pending', date: 'Oct 01, 2025' },
-    { id: 'CLM002', holder: 'Jane Smith', amount: '₹12,000', status: 'Approved', date: 'Oct 02, 2025' },
-    { id: 'CLM003', holder: 'Bob Johnson', amount: '₹8,000', status: 'Under Review', date: 'Oct 03, 2025' },
-    { id: 'CLM004', holder: 'Alice Brown', amount: '₹3,000', status: 'Rejected', date: 'Oct 04, 2025' }
-  ];
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', { 
+      day: '2-digit', 
+      month: 'short', 
+      year: 'numeric' 
+    });
+  };
 
   const StatBox = ({ label, value, color }) => (
     <div style={{ 
@@ -69,110 +135,157 @@ const AdminDashboard = () => {
             <p style={{ color: COLORS.textMuted, fontSize: '0.85rem', margin: '4px 0 0' }}>Real-time claim processing and payout metrics</p>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '0.7rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>Current Month Payout</div>
-            <div style={{ fontSize: '1.5rem', fontWeight: '700', color: COLORS.success }}>{stats.totalPayout}</div>
+            <div style={{ fontSize: '0.7rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>Total Approved Payout</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: '700', color: COLORS.success }}>
+              {loading ? '...' : formatCurrency(stats.totalPayout)}
+            </div>
           </div>
         </div>
 
-        {/* Stats Grid */}
-        <Row className="g-3">
-          <Col md={3}><StatBox label="Total Claims" value={stats.totalClaims} /></Col>
-          <Col md={3}><StatBox label="Pending Review" value={stats.pendingClaims} color={COLORS.warning} /></Col>
-          <Col md={3}><StatBox label="Approved" value={stats.approvedClaims} color={COLORS.success} /></Col>
-          <Col md={3}><StatBox label="Flagged/Rejected" value={stats.rejectedClaims} color={COLORS.danger} /></Col>
-        </Row>
+        {/* Loading State */}
+        {loading ? (
+          <div className="text-center p-5">
+            <div className="spinner-border text-primary" role="status">
+              <span className="visually-hidden">Loading...</span>
+            </div>
+            <p className="mt-3" style={{ color: COLORS.textMuted }}>Loading dashboard...</p>
+          </div>
+        ) : error ? (
+          <div className="text-center p-5">
+            <i className="bi bi-exclamation-triangle-fill text-warning" style={{ fontSize: '3rem' }}></i>
+            <p className="mt-3" style={{ color: COLORS.textMain }}>{error}</p>
+          </div>
+        ) : (
+          <>
+            {/* Stats Grid */}
+            <Row className="g-3">
+              <Col md={3}><StatBox label="Total Claims" value={stats.totalClaims} /></Col>
+              <Col md={3}><StatBox label="Pending Review" value={stats.pendingClaims} color={COLORS.warning} /></Col>
+              <Col md={3}><StatBox label="Approved" value={stats.approvedClaims} color={COLORS.success} /></Col>
+              <Col md={3}><StatBox label="Flagged/Rejected" value={stats.rejectedClaims} color={COLORS.danger} /></Col>
+            </Row>
 
         <Row className="mt-2">
-          {/* Recent Claims Table */}
-          <Col md={8}>
-            <SectionHeading title="Queue: Recent Claims" />
-            <div style={{ backgroundColor: '#fff', borderRadius: '12px', border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
-              <Table hover responsive style={{ margin: 0, fontSize: '0.9rem' }}>
-                <thead style={{ backgroundColor: '#fcfcfd' }}>
-                  <tr>
-                    <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600' }}>ID</th>
-                    <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600' }}>Policyholder</th>
-                    <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600' }}>Status</th>
-                    <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600', textAlign: 'right' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentClaims.map((claim) => (
-                    <tr key={claim.id}>
-                      <td style={{ padding: '16px', fontWeight: '600' }}>{claim.id}</td>
-                      <td style={{ padding: '16px' }}>
-                        <div style={{ fontWeight: '500' }}>{claim.holder}</div>
-                        <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>{claim.date} • {claim.amount}</div>
-                      </td>
-                      <td style={{ padding: '16px', verticalAlign: 'middle' }}>
-                        <span style={{ 
-                          fontSize: '0.65rem', 
-                          fontWeight: '700', 
-                          textTransform: 'uppercase',
-                          color: claim.status === 'Approved' ? COLORS.success : claim.status === 'Rejected' ? COLORS.danger : COLORS.warning
-                        }}>
-                          ● {claim.status}
-                        </span>
-                      </td>
-                      <td style={{ padding: '16px', textAlign: 'right', verticalAlign: 'middle' }}>
-                        <Button variant="link" size="sm" style={{ color: COLORS.primary, textDecoration: 'none', fontWeight: '600' }}>
-                          Review →
-                        </Button>
-                      </td>
+            {/* Recent Claims Table */}
+            <Col md={8}>
+              <SectionHeading title="Queue: Recent Claims" />
+              <div style={{ backgroundColor: '#fff', borderRadius: '12px', border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
+                <Table hover responsive style={{ margin: 0, fontSize: '0.9rem' }}>
+                  <thead style={{ backgroundColor: '#fcfcfd' }}>
+                    <tr>
+                      <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600' }}>ID</th>
+                      <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600' }}>Policyholder</th>
+                      <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600' }}>Status</th>
+                      <th style={{ padding: '16px', color: COLORS.textMuted, fontWeight: '600', textAlign: 'right' }}>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          </Col>
-
-          {/* Quick Actions Sidebar */}
-          <Col md={4}>
-            <SectionHeading title="Operations" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <Button style={{ 
-                backgroundColor: COLORS.primary, 
-                border: 'none', 
-                padding: '14px', 
-                fontWeight: '600', 
-                borderRadius: '8px',
-                textAlign: 'left',
-                fontSize: '0.85rem'
-              }}>
-                Process Approval Queue
-              </Button>
-              <Button variant="outline-secondary" style={{ 
-                padding: '14px', 
-                fontWeight: '600', 
-                borderRadius: '8px',
-                textAlign: 'left',
-                fontSize: '0.85rem',
-                backgroundColor: '#fff',
-                borderColor: COLORS.border,
-                color: COLORS.textMain
-              }}>
-                Generate Rejection Letters
-              </Button>
-              <div style={{ 
-                marginTop: '10px',
-                padding: '20px', 
-                backgroundColor: '#fff', 
-                border: `1px dashed ${COLORS.border}`, 
-                borderRadius: '8px' 
-              }}>
-                <div style={{ fontSize: '0.7rem', fontWeight: '700', color: COLORS.danger, textTransform: 'uppercase', marginBottom: '4px' }}>
-                  Fraud Alert
-                </div>
-                <div style={{ fontSize: '0.85rem', color: COLORS.textMuted }}>
-                  3 claims flagged by AI for inconsistent hospital billing.
-                </div>
-                <Button variant="link" className="p-0 mt-2" style={{ color: COLORS.danger, fontSize: '0.8rem', fontWeight: '700', textDecoration: 'none' }}>
-                  Investigate Flags
-                </Button>
+                  </thead>
+                  <tbody>
+                    {recentClaims.length > 0 ? (
+                      recentClaims.map((claim) => (
+                        <tr key={claim.claimId}>
+                          <td style={{ padding: '16px', fontWeight: '600' }}>{claim.claimId}</td>
+                          <td style={{ padding: '16px' }}>
+                            <div style={{ fontWeight: '500' }}>{claim.patientName}</div>
+                            <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>
+                              {formatDate(claim.hospitalDetails?.admissionDate)} • {formatCurrency(claim.billing?.claimedAmount || 0)}
+                            </div>
+                          </td>
+                          <td style={{ padding: '16px', verticalAlign: 'middle' }}>
+                            <span style={{ 
+                              fontSize: '0.65rem', 
+                              fontWeight: '700', 
+                              textTransform: 'uppercase',
+                              color: claim.status === 'Success' || claim.status === 'Approved' ? COLORS.success : 
+                                     claim.status === 'Rejected' ? COLORS.danger : COLORS.warning
+                            }}>
+                              ● {claim.status}
+                            </span>
+                          </td>
+                          <td style={{ padding: '16px', textAlign: 'right', verticalAlign: 'middle' }}>
+                            <Button 
+                              variant="link" 
+                              size="sm" 
+                              style={{ color: COLORS.primary, textDecoration: 'none', fontWeight: '600' }}
+                              onClick={() => navigate(`/admin/claims/${claim.claimId}`)}
+                            >
+                              Review →
+                            </Button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="4" style={{ padding: '3rem', textAlign: 'center', color: COLORS.textMuted }}>
+                          No recent claims
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </Table>
               </div>
-            </div>
-          </Col>
-        </Row>
+              </Col>
+
+            {/* Quick Actions Sidebar */}
+            <Col md={4}>
+              <SectionHeading title="Operations" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <Button 
+                  style={{ 
+                    backgroundColor: COLORS.primary, 
+                    border: 'none', 
+                    padding: '14px', 
+                    fontWeight: '600', 
+                    borderRadius: '8px',
+                    textAlign: 'left',
+                    fontSize: '0.85rem'
+                  }}
+                  onClick={() => navigate('/admin/claims')}
+                >
+                  Process Approval Queue
+                </Button>
+                <Button 
+                  variant="outline-secondary" 
+                  style={{ 
+                    padding: '14px', 
+                    fontWeight: '600', 
+                    borderRadius: '8px',
+                    textAlign: 'left',
+                    fontSize: '0.85rem',
+                    backgroundColor: '#fff',
+                    borderColor: COLORS.border,
+                    color: COLORS.textMain
+                  }}
+                  onClick={() => navigate('/admin/payouts')}
+                >
+                  Manage Payouts
+                </Button>
+                <div style={{ 
+                  marginTop: '10px',
+                  padding: '20px', 
+                  backgroundColor: '#fff', 
+                  border: `1px dashed ${COLORS.border}`, 
+                  borderRadius: '8px' 
+                }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: '700', color: COLORS.danger, textTransform: 'uppercase', marginBottom: '4px' }}>
+                    System Alert
+                  </div>
+                  <div style={{ fontSize: '0.85rem', color: COLORS.textMuted }}>
+                    {stats.pendingClaims} {stats.pendingClaims === 1 ? 'claim' : 'claims'} pending review
+                  </div>
+                  <Button 
+                    variant="link" 
+                    className="p-0 mt-2" 
+                    style={{ color: COLORS.danger, fontSize: '0.8rem', fontWeight: '700', textDecoration: 'none' }}
+                    onClick={() => navigate('/admin/claims')}
+                  >
+                    Review Claims
+                  </Button>
+                </div>
+              </div>
+            </Col>
+          </Row>
+          </>
+        )}
       </Container>
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useForm, FormProvider } from "react-hook-form";
 
 import PatientIdentity from './steps/PatientIdentity.jsx';
@@ -12,7 +12,8 @@ import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { generateClaimId } from '../../../utils/generators.js';
 
 const ApplyClaimDashboard = () => {
-  const { policyId } = useParams();
+  const { policyNumber } = useParams();
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [policy, setPolicy] = useState();
   const claimId = useMemo(() => generateClaimId(), []);
@@ -21,22 +22,32 @@ const ApplyClaimDashboard = () => {
   const methods = useForm({
     defaultValues: {
       claimId: claimId,
+      policyholderId: user?.id || '',
+      policyNumber: policyNumber || '',
+      selectedPatients: [],
+      status: 'Pending',
       hospitalDetails: {
-        hospitalName: '',
+        name: '',
         city: '',
+        doctorName: '',
         admissionDate: '',
-        dischargeDate: '',
-        reason: '',
-        treatmentType: 'medical',
-        roomType: 'General Ward',
-        doctorName: ''
+        dischargeDate: ''
       },
-      expenses: {
-        preHosp: 0,
-        hospBill: 0,
-        postHosp: 0
+      treatmentDetails: {
+        diagnosis: '',
+        treatmentType: 'In-patient',
+        procedurePerformed: '',
+        isCritical: false,
+        stayType: 'General Ward'
       },
-      documents: []
+      billing: {
+        totalBillAmount: 0,
+        roomRentPerDay: 0,
+        claimedAmount: 0,
+        approvedAmount: 0,
+        transactionId: ''
+      },
+      attachedDocuments: []
     }
   });
 
@@ -45,16 +56,37 @@ const ApplyClaimDashboard = () => {
   useEffect(() => {
     const getPolicyDetails = async () => {
       try {
-        const res = await fetch("http://localhost:5000/allPolicies");
-        const allPolicies = await res.json();
-        const foundPolicy = allPolicies.find(p => p.id === policyId);
-        if (foundPolicy) setPolicy(foundPolicy);
+        // First, try to find the policy in user's registered policies
+        const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policyNumber);
+        
+        if (userPolicy) {
+          // If found in user's policies, fetch additional details from allPolicies if needed
+          const res = await fetch(`http://localhost:5000/allPolicies?policyNumber=${policyNumber}`);
+          const allPoliciesData = await res.json();
+          const policyDetails = allPoliciesData[0];
+          
+          // Merge user's policy data with allPolicies details
+          setPolicy({
+            ...userPolicy,
+            policyName: policyDetails?.policyName || userPolicy.policyName,
+            coverageAmount: policyDetails?.coverageAmount || userPolicy.totalSumInsured,
+            policyType: policyDetails?.policyType || userPolicy.policyType,
+            roomRentLimit: policyDetails?.roomRentLimit,
+            coPayPercentage: policyDetails?.coPayPercentage,
+            waitingPeriodDays: policyDetails?.waitingPeriodDays,
+          });
+        } else {
+          console.error("Policy not found in user's registered policies");
+        }
       } catch (err) {
         console.error("Error fetching policy:", err);
       }
     };
-    getPolicyDetails();
-  }, [policyId]);
+    
+    if (user && policyNumber) {
+      getPolicyDetails();
+    }
+  }, [policyNumber, user]);
 
   const steps = [
     "Patient Identity",
@@ -64,16 +96,53 @@ const ApplyClaimDashboard = () => {
     "Review and Submit"
   ];
 
-  const onFinalSubmit = (data) => {
-    console.log("Final Claim Submission Data:", data);
-    alert("Claim Submitted Successfully!");
+  const onFinalSubmit = async (data) => {
+    try {
+      // Format the claim data to match allClaims structure
+      const claimData = {
+        claimId: data.claimId,
+        policyholderId: data.policyholderId,
+        policyNumber: data.policyNumber,
+        patientName: data.selectedPatients && data.selectedPatients.length > 0 
+          ? data.selectedPatients[0].name 
+          : '',
+        status: data.status || 'Pending',
+        hospitalDetails: data.hospitalDetails,
+        treatmentDetails: data.treatmentDetails,
+        billing: data.billing,
+        attachedDocuments: data.attachedDocuments
+      };
+
+      console.log("Final Claim Submission Data:", claimData);
+      
+      // Submit to backend
+      const response = await fetch('http://localhost:5000/allClaims', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(claimData)
+      });
+
+      if (response.ok) {
+        alert("Claim Submitted Successfully!");
+        // Navigate back to claims list or dashboard
+        navigate('/policyholder/claims/'+claimId);
+      } else {
+        throw new Error('Failed to submit claim');
+      }
+    } catch (error) {
+      console.error("Error submitting claim:", error);
+      alert("Failed to submit claim. Please try again.");
+    }
   };
 
   const nextStep = async () => {
-    
+    window.scrollTo(0,0);
     let isValid = true;
-    if (currentStep === 1) isValid = await trigger("hospitalDetails");
-    if (currentStep === 2) isValid = await trigger("expenses");
+    if (currentStep === 0) isValid = await trigger("selectedPatients");
+    // if (currentStep === 1) isValid = await trigger("hospitalDetails");
+    // if (currentStep === 2) isValid = await trigger("expenses");
 
     if (isValid && currentStep < steps.length - 1) {
       window.scrollTo(0, 0);
@@ -95,7 +164,7 @@ const ApplyClaimDashboard = () => {
     switch (step) {
       case 0: return <PatientIdentity user={user} policy={policy} />;
       case 1: return <HospitalizationDetails />;
-      case 2: return <ExpensesSettlement bank={user?.payout} />;
+      case 2: return <ExpensesSettlement bank={user?.payoutDetails} />;
       case 3: return <DocumentUpload />;
       default: return <ReviewSubmit user={user} policy={policy} claimId={claimId} formData={watch()} />;
     }

@@ -15,7 +15,7 @@ export default function AppNavbar() {
   };
 
   const handleChangePassword = () => {
-    navigate("/admin/change-password");
+    navigate("/admin/settings/change-password");
   };
 
   const handleSignOut = () => {
@@ -29,8 +29,8 @@ export default function AppNavbar() {
 
   const menuItems = [
     { label: "Home", path: "/admin" },
-    { label: "Policyholder", path: "/admin/policyholder" },
-    { label: "Policy", path: "/admin/policy" },
+    { label: "Policyholder", path: "/admin/policyholders" },
+    { label: "Policy", path: "/admin/policies" },
     { label: "Claims", path: "/admin/claims" },
     { label: "Payouts", path: "/admin/payouts" },
   ];

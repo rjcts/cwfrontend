@@ -20,17 +20,22 @@ const Footer = () => {
                             <h5 className="fw-bold mb-2 text-white">Quick Links</h5>
                             <ul className="list-unstyled mb-0">
                                 <li className="mb-1">
-                                    <Nav.Link as={Link} to="/" className="p-0 text-white">
+                                    <Nav.Link as={Link} to="/policyholder?tab=policies" className="p-0 text-white">
                                         Home
                                     </Nav.Link>
                                 </li>
                                 <li className="mb-1">
-                                    <Nav.Link as={Link} to="/claims" className="p-0 text-white">
+                                    <Nav.Link as={Link} to="/policyholder?tab=claims" className="p-0 text-white">
                                         Claims
                                     </Nav.Link>
                                 </li>
                                 <li className="mb-1">
-                                    <Nav.Link as={Link} to="/profile" className="p-0 text-white">
+                                    <Nav.Link as={Link} to="/policyholder?tab=transactions" className="p-0 text-white">
+                                        Transactions
+                                    </Nav.Link>
+                                </li>
+                                <li className="mb-1">
+                                    <Nav.Link as={Link} to="/policyholder/profile" className="p-0 text-white">
                                         Profile
                                     </Nav.Link>
                                 </li>

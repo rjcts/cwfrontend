@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 const PayoutDashboard = () => {
   const navigate = useNavigate();
   const [payouts, setPayouts] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -13,6 +14,8 @@ const PayoutDashboard = () => {
   const [paymentProgress, setPaymentProgress] = useState(0);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const COLORS = {
     bg: '#f9fafb',
@@ -23,17 +26,75 @@ const PayoutDashboard = () => {
   };
 
   useEffect(() => {
-    const mockPayouts = [
-      { id: 'PYT-001', claimId: 'CLM-0001', policyholder: 'John Doe', amount: '₹50,000', status: 'Pending', date: '2024-05-15', bankDetails: { accountNumber: '****1234', bankName: 'State Bank of India' } },
-      { id: 'PYT-002', claimId: 'CLM-H-9921', policyholder: 'Rajesh Sharma', amount: '₹75,000', status: 'Processing', date: '2024-11-15', bankDetails: { accountNumber: '****5678', bankName: 'HDFC Bank' } },
-    ];
-    setPayouts(mockPayouts);
+    const fetchPayouts = async () => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        // Fetch all transactions
+        const transactionsResponse = await fetch('http://localhost:5000/allTransactions');
+        const transactionsData = await transactionsResponse.json();
+        
+        // Fetch all claims to get claim details
+        const claimsResponse = await fetch('http://localhost:5000/allClaims');
+        const claimsData = await claimsResponse.json();
+        
+        // Fetch all users to get policyholder names
+        const usersResponse = await fetch('http://localhost:5000/users');
+        const usersData = await usersResponse.json();
+        
+        // Map transactions to payout format
+        const payoutsData = transactionsData.map((transaction) => {
+          const claim = claimsData.find(c => c.claimId === transaction.claimId);
+          const user = usersData.find(u => u.id === transaction.policyholderId);
+          
+          return {
+            id: transaction.transactionId,
+            claimId: transaction.claimId,
+            policyholder: claim?.patientName || 'Unknown',
+            amount: transaction.amount,
+            status: transaction.status === 'success' ? 'Completed' : 
+                   transaction.status === 'rejected' ? 'Rejected' : 'Pending',
+            date: transaction.paymentDetails?.processedDate 
+              ? new Date(transaction.paymentDetails.processedDate).toISOString().split('T')[0]
+              : new Date().toISOString().split('T')[0],
+            bankDetails: {
+              accountNumber: user?.payoutDetails?.accountNumber 
+                ? `****${user.payoutDetails.accountNumber.slice(-4)}` 
+                : '****0000',
+              bankName: transaction.paymentDetails?.bankName || user?.payoutDetails?.bankName || 'Not Available',
+              method: transaction.paymentDetails?.method || 'N/A',
+              utrNumber: transaction.paymentDetails?.utrNumber || 'N/A'
+            },
+            transactionId: transaction.transactionId,
+            failureReason: transaction.failureReason
+          };
+        });
+        
+        setPayouts(payoutsData);
+        setTransactions(transactionsData);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching payouts:', error);
+        setError('Failed to load payouts');
+        setLoading(false);
+      }
+    };
+
+    fetchPayouts();
   }, []);
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
 
   const getStatusStyle = (status) => {
     const styles = {
       Pending: { color: '#ffffff', bg: '#f59e0b' },
-      Processing: { color: '#ffffff', bg: '#3b82f6' },
       Completed: { color: '#ffffff', bg: '#10b981' },
       Rejected: { color: '#ffffff', bg: '#ef4444' },
     };
@@ -49,18 +110,112 @@ const PayoutDashboard = () => {
   const processPayment = async () => {
     setPaymentProcessing(true);
     setPaymentProgress(0);
+    
     const progressInterval = setInterval(() => {
-      setPaymentProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(progressInterval);
+      setPaymentProgress(prev => prev + 10);
+    }, 500);
+
+    try {
+      // Find the transaction in the database
+      const transactionResponse = await fetch(`http://localhost:5000/allTransactions?transactionId=${selectedPayout.id}`);
+      const transactionData = await transactionResponse.json();
+      
+      if (transactionData && transactionData.length > 0) {
+        const transaction = transactionData[0];
+        
+        // Update transaction to completed
+        const updatedTransaction = {
+          ...transaction,
+          status: 'success',
+          paymentDetails: {
+            ...transaction.paymentDetails,
+            processedDate: new Date().toISOString()
+          }
+        };
+        
+        // Update in database
+        await fetch(`http://localhost:5000/allTransactions/${transaction.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updatedTransaction)
+        });
+        
+        clearInterval(progressInterval);
+        setPaymentProgress(100);
+        
+        // Update local state
+        setPayouts(prev => prev.map(p => 
+          p.id === selectedPayout.id 
+            ? { ...p, status: 'Completed', date: new Date().toISOString().split('T')[0] } 
+            : p
+        ));
+        
+        setTimeout(() => {
           setPaymentProcessing(false);
           setShowPaymentModal(false);
-          setPayouts(prev => prev.map(p => p.id === selectedPayout.id ? { ...p, status: 'Completed' } : p));
-          return 100;
-        }
-        return prev + 10;
-      });
-    }, 500); // Accelerated for demo
+          setPaymentProgress(0);
+        }, 1000);
+      }
+    } catch (error) {
+      console.error('Error processing payment:', error);
+      clearInterval(progressInterval);
+      setPaymentProcessing(false);
+      alert('Failed to process payment. Please try again.');
+    }
+  };
+
+  const rejectPayment = async () => {
+    if (!rejectReason.trim()) {
+      alert('Please provide a reason for rejection');
+      return;
+    }
+
+    try {
+      // Find the transaction in the database
+      const transactionResponse = await fetch(`http://localhost:5000/allTransactions?transactionId=${selectedPayout.id}`);
+      const transactionData = await transactionResponse.json();
+      
+      if (transactionData && transactionData.length > 0) {
+        const transaction = transactionData[0];
+        
+        // Update transaction to rejected
+        const updatedTransaction = {
+          ...transaction,
+          status: 'rejected',
+          failureReason: rejectReason,
+          paymentDetails: {
+            ...transaction.paymentDetails,
+            processedDate: new Date().toISOString(),
+            utrNumber: null
+          }
+        };
+        
+        // Update in database
+        await fetch(`http://localhost:5000/allTransactions/${transaction.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updatedTransaction)
+        });
+        
+        // Update local state
+        setPayouts(prev => prev.map(p => 
+          p.id === selectedPayout.id 
+            ? { ...p, status: 'Rejected', failureReason: rejectReason } 
+            : p
+        ));
+        
+        setShowRejectModal(false);
+        setRejectReason('');
+        setSelectedPayout(null);
+      }
+    } catch (error) {
+      console.error('Error rejecting payment:', error);
+      alert('Failed to reject payment. Please try again.');
+    }
   };
 
   return (
@@ -70,7 +225,9 @@ const PayoutDashboard = () => {
         {/* Minimal Header */}
         <div className="mb-5">
           <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: COLORS.textMain, letterSpacing: '-0.02em' }}>Payout Dashboard</h1>
-          <p style={{ color: COLORS.textMuted, fontSize: '0.85rem' }}>Manage and verify insurance fund disbursements</p>
+          <p style={{ color: COLORS.textMuted, fontSize: '0.85rem' }}>
+            Manage and verify insurance fund disbursements • {filteredPayouts.length} of {payouts.length} {payouts.length === 1 ? 'payout' : 'payouts'}
+          </p>
         </div>
 
         {/* Minimal Search & Filter */}
@@ -90,21 +247,36 @@ const PayoutDashboard = () => {
             >
               <option value="All">All Statuses</option>
               <option value="Pending">Pending</option>
-              <option value="Processing">Processing</option>
-              <option value="Completed">Completed</option>
+              <option value="Success">Success</option>
               <option value="Rejected">Rejected</option>
             </Form.Select>
           </div>
         </div>
 
-        {/* Minimal Table */}
-        <div style={{ backgroundColor: '#fff', borderRadius: '8px', border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
+        {/* Loading State */}
+        {loading ? (
+          <div className="text-center p-5">
+            <div className="spinner-border text-primary" role="status">
+              <span className="visually-hidden">Loading...</span>
+            </div>
+            <p className="mt-3" style={{ color: COLORS.textMuted }}>Loading payouts...</p>
+          </div>
+        ) : error ? (
+          <div className="text-center p-5">
+            <i className="bi bi-exclamation-triangle-fill text-warning" style={{ fontSize: '3rem' }}></i>
+            <p className="mt-3" style={{ color: COLORS.textMain }}>{error}</p>
+          </div>
+        ) : (
+          /* Minimal Table */
+          <div style={{ backgroundColor: '#fff', borderRadius: '8px', border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
           <Table responsive hover className="mb-0">
             <thead>
               <tr style={{ borderBottom: `1px solid ${COLORS.border}` }}>
-                <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>PAYOUT ID</th>
+                <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>TRANSACTION ID</th>
                 <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>RECIPIENT</th>
+                <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>CLAIM ID</th>
                 <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>AMOUNT</th>
+                <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>METHOD</th>
                 <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>STATUS</th>
                 <th style={{ padding: '1rem', textAlign: 'right' }}></th>
               </tr>
@@ -113,12 +285,42 @@ const PayoutDashboard = () => {
               {filteredPayouts.length > 0 ? (
                 filteredPayouts.map((payout) => (
                   <tr key={payout.id} style={{ verticalAlign: 'middle', borderBottom: `1px solid #f9fafb` }}>
-                    <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.9rem' }}>{payout.id}</td>
+                    <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.85rem' }}>
+                      <div>{payout.id}</div>
+                      {payout.bankDetails?.utrNumber && payout.bankDetails.utrNumber !== 'N/A' && (
+                        <div style={{ fontSize: '0.7rem', color: COLORS.textMuted }}>
+                          UTR: {payout.bankDetails.utrNumber}
+                        </div>
+                      )}
+                    </td>
                     <td style={{ padding: '1rem' }}>
                       <div style={{ color: COLORS.textMain, fontWeight: '500', fontSize: '0.85rem' }}>{payout.policyholder}</div>
-                      <div style={{ color: COLORS.textMuted, fontSize: '0.75rem' }}>{payout.date}</div>
+                      <div style={{ color: COLORS.textMuted, fontSize: '0.75rem' }}>
+                        {payout.bankDetails?.bankName || 'N/A'}
+                      </div>
                     </td>
-                    <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.85rem' }}>{payout.amount}</td>
+                    <td style={{ padding: '1rem' }}>
+                      <Button 
+                        variant="link" 
+                        className="p-0" 
+                        style={{ color: COLORS.primary, textDecoration: 'none', fontSize: '0.8rem', fontWeight: '600' }}
+                        onClick={() => navigate(`/admin/claims/${payout.claimId}`)}
+                      >
+                        {payout.claimId}
+                      </Button>
+                    </td>
+                    <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.85rem' }}>{formatCurrency(payout.amount)}</td>
+                    <td style={{ padding: '1rem' }}>
+                      <span style={{ 
+                        fontSize: '0.75rem', 
+                        color: COLORS.textMain,
+                        backgroundColor: '#f3f4f6',
+                        padding: '2px 8px',
+                        borderRadius: '4px'
+                      }}>
+                        {payout.bankDetails?.method || 'N/A'}
+                      </span>
+                    </td>
                     <td style={{ padding: '1rem' }}>
                       <span style={{ 
                         backgroundColor: getStatusStyle(payout.status).bg, 
@@ -132,6 +334,11 @@ const PayoutDashboard = () => {
                       }}>
                         {payout.status}
                       </span>
+                      {/* {payout.failureReason && (
+                        <div style={{ fontSize: '0.7rem', color: '#ef4444', marginTop: '4px' }}>
+                          {payout.failureReason}
+                        </div>
+                      )} */}
                     </td>
                     <td style={{ padding: '1rem', textAlign: 'right' }}>
                       <div className="d-flex justify-content-end gap-3">
@@ -141,7 +348,14 @@ const PayoutDashboard = () => {
                             <Button variant="link" className="p-0" onClick={() => { setSelectedPayout(payout); setShowRejectModal(true); }} style={{ color: COLORS.textMuted, textDecoration: 'none', fontSize: '0.8rem', fontWeight: '500' }}>REJECT</Button>
                           </>
                         ) : (
-                          <Button variant="link" className="p-0" style={{ color: COLORS.textMuted, textDecoration: 'none', fontSize: '0.8rem', fontWeight: '500' }}>DETAILS</Button>
+                          <Button 
+                            variant="link" 
+                            className="p-0" 
+                            style={{ color: COLORS.textMuted, textDecoration: 'none', fontSize: '0.8rem', fontWeight: '500' }}
+                            onClick={() => navigate(`/admin/claims/${payout.claimId}`)}
+                          >
+                            VIEW CLAIM
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -149,12 +363,13 @@ const PayoutDashboard = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" style={{ padding: '3rem', textAlign: 'center', color: COLORS.textMuted, fontSize: '0.9rem' }}>No payouts found</td>
+                  <td colSpan="7" style={{ padding: '3rem', textAlign: 'center', color: COLORS.textMuted, fontSize: '0.9rem' }}>No transactions found</td>
                 </tr>
               )}
             </tbody>
           </Table>
         </div>
+        )}
       </Container>
 
       {/* Modals styled to match minimal theme */}
@@ -179,6 +394,57 @@ const PayoutDashboard = () => {
               </div>
             </div>
           )}
+        </Modal.Body>
+      </Modal>
+
+      {/* Reject Payment Modal */}
+      <Modal show={showRejectModal} onHide={() => setShowRejectModal(false)} centered>
+        <Modal.Body className="p-4">
+          <h5 className="fw-bold mb-3">Reject Payment</h5>
+          <div style={{ fontSize: '0.9rem' }}>
+            <p>You are about to reject the payment for <strong>{selectedPayout?.policyholder}</strong></p>
+            <div className="p-3 rounded mb-3" style={{ backgroundColor: '#fef2f2', border: `1px solid #fecaca` }}>
+              <div style={{ fontSize: '0.85rem', color: '#991b1b' }}>
+                <strong>Transaction ID:</strong> {selectedPayout?.id}
+              </div>
+              <div style={{ fontSize: '0.85rem', color: '#991b1b' }}>
+                <strong>Amount:</strong> {formatCurrency(selectedPayout?.amount || 0)}
+              </div>
+            </div>
+            <Form.Group className="mb-3">
+              <Form.Label style={{ fontSize: '0.85rem', fontWeight: '600', color: COLORS.textMain }}>
+                Reason for Rejection <span style={{ color: '#ef4444' }}>*</span>
+              </Form.Label>
+              <Form.Control 
+                as="textarea" 
+                rows={3}
+                placeholder="Enter the reason for rejecting this payment..."
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                style={{ fontSize: '0.9rem' }}
+              />
+            </Form.Group>
+            <div className="d-flex gap-2 justify-content-end">
+              <Button 
+                variant="link" 
+                onClick={() => {
+                  setShowRejectModal(false);
+                  setRejectReason('');
+                  setSelectedPayout(null);
+                }} 
+                style={{ color: COLORS.textMuted, textDecoration: 'none' }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={rejectPayment} 
+                style={{ backgroundColor: '#ef4444', border: 'none', padding: '0.4rem 1.2rem' }}
+                disabled={!rejectReason.trim()}
+              >
+                Confirm Rejection
+              </Button>
+            </div>
+          </div>
         </Modal.Body>
       </Modal>
     </div>

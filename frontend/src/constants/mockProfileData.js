@@ -18,7 +18,28 @@ export const mockProfileData = {
     { name: "Billy Doe", relation: "Son", contactNo: "+1-555-4445555", dob: "2010-11-01", gender: "Male", address: "Same as Primary" },
     { name: "Sarah Doe", relation: "Daughter", contactNo: "+1-555-6667777", dob: "2012-07-25", gender: "Female", address: "Same as Primary" },
   ],
-  registeredPolicies : ["HLT-PRO-9901"],
+  registeredPolicies: [{
+
+    "policyNumber": "HLT-FAM-5541",
+    "policyName": "Family Floater Plus",
+    "status": "Active",
+    "sumInsuredType": "Floater",
+    "totalSumInsured": 1500000,
+    "remainingBalance": 1500000,
+    "validity": {
+      "startDate": "2024-01-01",
+      "endDate": "2024-12-31"
+    },
+    "insuredMembers": [
+      {
+        "memberId": "BEN-002",
+        "name": "Laxmi Iyer",
+        "relationship": "Mother",
+        "dob": "1970-08-15"
+      }
+    ]
+
+  }],
   payout: {
     accountHolderName: "John A. Doe", bankName: "First National Bank", accountNumber: "9876543210",
     ifscCode: "FNBK0001234", branchName: "Anytown Branch",

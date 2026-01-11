@@ -15,7 +15,7 @@ const AccountSetup = () => {
   const labelStyle = { 
     fontSize: '0.7rem', 
     fontWeight: '600', 
-    color: '#6b7280', 
+    color: '#111827', 
     textTransform: 'uppercase',
     letterSpacing: '0.025em',
     display: 'block',
@@ -34,6 +34,19 @@ const AccountSetup = () => {
     borderBottom: error ? '2px solid #dc3545' : '1px solid #e5e7eb',
     transition: 'border-color 0.2s ease'
   });
+
+  const placeholderStyle = `
+    ::placeholder {
+      color: #9ca3af !important;
+      opacity: 1;
+    }
+    :-ms-input-placeholder {
+      color: #9ca3af !important;
+    }
+    ::-ms-input-placeholder {
+      color: #9ca3af !important;
+    }
+  `;
 
   const errorTextStyle = {
     fontSize: '0.75rem',
@@ -57,6 +70,7 @@ const AccountSetup = () => {
       </div>
 
       <form className="mx-auto" style={{ maxWidth: "500px" }} noValidate>
+        <style>{placeholderStyle}</style>
         {/* Email */}
         <div className="mb-4">
           <label style={labelStyle}>Email ID</label>
@@ -64,6 +78,7 @@ const AccountSetup = () => {
             type="email"
             className="form-control"
             style={getInputStyle(errors.account?.emailId)}
+            placeholder="Enter your email address"
             {...register("account.emailId", {
               required: "Email is required",
               pattern: {
@@ -84,6 +99,7 @@ const AccountSetup = () => {
               type={showPassword ? "text" : "password"}
               className="form-control"
               style={getInputStyle(errors.account?.password)}
+              placeholder="Create a strong password"
               {...register("account.password", {
                 required: "Password is required",
                 minLength: { value: 6, message: "At least 6 characters" },
@@ -114,6 +130,7 @@ const AccountSetup = () => {
               type={showConfirm ? "text" : "password"}
               className="form-control"
               style={getInputStyle(errors.account?.confirmPassword)}
+              placeholder="Re-enter your password"
               {...register("account.confirmPassword", {
                 required: "Please confirm password",
                 validate: (val) => val === password || "Passwords do not match",

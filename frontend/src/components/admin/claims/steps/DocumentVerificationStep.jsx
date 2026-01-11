@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Form } from 'react-bootstrap';
 
-const DocumentVerificationStep = ({ documentsForm, onNext, onPrevious, onReportFraud }) => {
+const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, onReportFraud }) => {
   const COLORS = {
     border: '#e5e7eb',
     textMain: '#111827',
@@ -10,14 +10,24 @@ const DocumentVerificationStep = ({ documentsForm, onNext, onPrevious, onReportF
     danger: '#dc2626',
   };
 
-  // Static documents for the "Complete" look
-  const staticDocs = [
-    { name: "Discharge_Summary.pdf", type: "Medical Report", size: "1.2 MB", date: "15 May 2024" },
-    { name: "Hospital_Final_Bill.pdf", type: "Invoice", size: "2.4 MB", date: "15 May 2024" },
-    { name: "Diagnostic_Lab_Reports.pdf", type: "Medical Report", size: "4.1 MB", date: "14 May 2024" },
-    { name: "Pharmacy_Receipts.zip", type: "Bills", size: "850 KB", date: "16 May 2024" },
-    { name: "Government_ID_Proof.jpg", type: "KYC", size: "500 KB", date: "10 May 2024" }
-  ];
+  const formatFileSize = (bytes) => {
+    if (!bytes) return 'N/A';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', { 
+      day: '2-digit', 
+      month: 'short', 
+      year: 'numeric' 
+    });
+  };
+
+  const documents = claim?.attachedDocuments || [];
 
   const DocumentRow = ({ doc }) => (
     <div style={{ 
@@ -62,15 +72,32 @@ const DocumentVerificationStep = ({ documentsForm, onNext, onPrevious, onReportF
 
   return (
     <div>
-      <Form onSubmit={documentsForm.handleSubmit((data) => onNext('documents', 'review', data))}>
+      <Form onSubmit={documentsForm.handleSubmit(onNext)}>
         
         {/* Document List */}
         <SmallHeading title="Submitted Documents" />
-        <div className="mb-4">
-          {staticDocs.map((doc, index) => (
-            <DocumentRow key={index} doc={doc} />
-          ))}
-        </div>
+        {documents.length > 0 ? (
+          <div className="mb-4">
+            {documents.map((doc, index) => (
+              <DocumentRow key={index} doc={{
+                name: doc.name,
+                type: doc.type,
+                size: formatFileSize(doc.size),
+                date: formatDate(doc.uploadedDate)
+              }} />
+            ))}
+          </div>
+        ) : (
+          <div className="mb-4" style={{ 
+            padding: '2rem', 
+            textAlign: 'center', 
+            backgroundColor: '#f9fafb', 
+            borderRadius: '8px',
+            border: `1px dashed ${COLORS.border}`
+          }}>
+            <p style={{ color: COLORS.textMuted, margin: 0 }}>No documents uploaded</p>
+          </div>
+        )}
 
         {/* Manual Checklist */}
         <div className="mt-5 mb-5" style={{ 

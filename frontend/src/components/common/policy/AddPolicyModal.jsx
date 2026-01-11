@@ -1,25 +1,239 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Button, Card, Form, Row, Col, InputGroup } from 'react-bootstrap';
 import { toast } from "react-hot-toast";
+import { useAuth } from '../../../contexts/AuthContext';
+import { getFullName } from '../../../utils/formatters';
 
 const AddPolicyModal = ({ show, handleClose, onAdd }) => {
+  const { user } = useAuth();
   const [allPolicies, setAllPolicies] = useState([]);
+  const [preExistingDiseases, setPreExistingDiseases] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showConfigModal, setShowConfigModal] = useState(false);
+  const [currentPolicyDetails, setCurrentPolicyDetails] = useState(null);
+  const [insuredMembers, setInsuredMembers] = useState([]);
+  const [selfDetails, setSelfDetails] = useState({
+    name: "",
+    dob: "",
+    preExistingDiseases: []
+  });
+  const [policyStartDate, setPolicyStartDate] = useState("");
+  const [policyEndDate, setPolicyEndDate] = useState("");
 
   useEffect(() => {
     if (show) {
       const fetchAll = async () => {
         try {
-          const res = await fetch('http://localhost:5000/allPolicies');
-          const data = await res.json();
-          setAllPolicies(data);
-        } catch (err) {
+          const [policiesRes, diseasesRes] = await Promise.all([
+            fetch('http://localhost:5000/allPolicies'),
+            fetch('http://localhost:5000/preExistingDiseases')
+          ]);
+          const policiesData = await policiesRes.json();
+          const diseasesData = await diseasesRes.json();
+          setAllPolicies(policiesData);
+          setPreExistingDiseases(diseasesData);
+        } catch {
           toast.error("Failed to load policies.");
         }
       };
       fetchAll();
     }
   }, [show]);
+
+  const fetchPolicyDetails = async (policyNumber) => {
+    try {
+      const res = await fetch(`http://localhost:5000/allPolicies?policyNumber=${policyNumber}`);
+      const data = await res.json();
+      if (data && data.length > 0) {
+        return data[0];
+      } else {
+        toast.error("Policy not found");
+        return null;
+      }
+    } catch {
+      toast.error("Failed to fetch policy details");
+      return null;
+    }
+  };
+
+  const handleSelectPolicy = async (policy) => {
+    // Fetch full policy details
+    const policyDetails = await fetchPolicyDetails(policy.policyNumber);
+    if (!policyDetails) return;
+
+    setCurrentPolicyDetails(policyDetails);
+    
+    // Auto-populate self details from logged-in user for both Individual and Floater
+    if (user?.personal) {
+      const fullName = getFullName(user.personal.name);
+      const dob = user.personal.dateOfBirth || user.personal.dob || "";
+      
+      setSelfDetails({
+        name: fullName,
+        dob: dob,
+        preExistingDiseases: []
+      });
+    } else {
+      setSelfDetails({
+        name: "",
+        dob: "",
+        preExistingDiseases: []
+      });
+    }
+    
+    setShowConfigModal(true);
+  };
+
+  const handleSavePolicy = () => {
+    if (!currentPolicyDetails) return;
+
+    // Validate validity dates
+    if (!policyStartDate || !policyEndDate) {
+      toast.error("Please enter both start and end dates for policy validity");
+      return;
+    }
+
+    // Validate date range
+    if (new Date(policyStartDate) >= new Date(policyEndDate)) {
+      toast.error("End date must be after start date");
+      return;
+    }
+
+    // Validate pre-existing diseases for self
+    if (selfDetails.preExistingDiseases.length === 0) {
+      toast.error("Please select pre-existing diseases (select 'None' if not applicable)");
+      return;
+    }
+
+    const policyData = {
+      policyNumber: currentPolicyDetails.policyNumber,
+      policyName: currentPolicyDetails.policyName,
+      policyType: currentPolicyDetails.policyType,
+      status: "Active",
+      totalSumInsured: currentPolicyDetails.coverageAmount,
+      remainingBalance: currentPolicyDetails.coverageAmount,
+      validity: {
+        startDate: policyStartDate,
+        endDate: policyEndDate
+      }
+    };
+
+    // Create insured members array with self as first member
+    const allInsuredMembers = [
+      {
+        memberId: 0,
+        name: selfDetails.name,
+        relationship: "Self",
+        dob: selfDetails.dob,
+        preExistingDiseases: selfDetails.preExistingDiseases
+      }
+    ];
+
+    // For floater, validate and add family members
+    if (currentPolicyDetails.policyType === "Floater") {
+      if (insuredMembers.length === 0) {
+        toast.error("Floater policy requires at least one family member besides yourself");
+        return;
+      }
+
+      // Validate all member fields are filled
+      for (let i = 0; i < insuredMembers.length; i++) {
+        const member = insuredMembers[i];
+        if (!member.name || !member.relationship || !member.dob) {
+          toast.error(`Please complete all fields for Family Member ${i + 1}`);
+          return;
+        }
+        if (!member.preExistingDiseases || member.preExistingDiseases.length === 0) {
+          toast.error(`Please select pre-existing diseases for Family Member ${i + 1}`);
+          return;
+        }
+      }
+
+      // Add family members to insured members
+      insuredMembers.forEach((member, idx) => {
+        allInsuredMembers.push({
+          memberId: idx + 1,
+          name: member.name,
+          relationship: member.relationship,
+          dob: member.dob,
+          preExistingDiseases: member.preExistingDiseases
+        });
+      });
+    }
+
+    policyData.insuredMembers = allInsuredMembers;
+
+    // Call the onAdd callback with configured policy data
+    onAdd(policyData);
+    
+    toast.success(`${currentPolicyDetails.policyName} added successfully!`);
+    
+    // Reset state
+    setShowConfigModal(false);
+    setCurrentPolicyDetails(null);
+    setInsuredMembers([]);
+    setSelfDetails({ name: "", dob: "", preExistingDiseases: [] });
+    setPolicyStartDate("");
+    setPolicyEndDate("");
+    handleClose();
+  };
+
+  const addInsuredMember = () => {
+    if (!currentPolicyDetails) return;
+    
+    // Max members should account for self + family members
+    const maxFamilyMembers = currentPolicyDetails.maxInsuredMembers - 1; // -1 for self
+    
+    if (insuredMembers.length >= maxFamilyMembers) {
+      toast.error(`Maximum ${maxFamilyMembers} family members allowed (plus yourself)`);
+      return;
+    }
+
+    setInsuredMembers([...insuredMembers, { name: "", relationship: "", dob: "", preExistingDiseases: [] }]);
+  };
+
+  const removeInsuredMember = (index) => {
+    setInsuredMembers(insuredMembers.filter((_, idx) => idx !== index));
+  };
+
+  const updateInsuredMember = (index, field, value) => {
+    const updated = [...insuredMembers];
+    updated[index][field] = value;
+    setInsuredMembers(updated);
+  };
+
+  const handleCloseConfigModal = () => {
+    setShowConfigModal(false);
+    setCurrentPolicyDetails(null);
+    setInsuredMembers([]);
+    setSelfDetails({ name: "", dob: "", preExistingDiseases: [] });
+    setPolicyStartDate("");
+    setPolicyEndDate("");
+  };
+
+  // Shared Minimal Styles
+  const labelStyle = { 
+    fontSize: '0.7rem', 
+    fontWeight: '600', 
+    color: '#6b7280', 
+    textTransform: 'uppercase',
+    letterSpacing: '0.025em',
+    marginBottom: '4px',
+    display: 'block'
+  };
+
+  const getInputStyle = (error) => ({
+    padding: '10px 0',
+    borderTop: '0',
+    borderLeft: '0',
+    borderRight: '0',
+    borderRadius: '0',
+    fontSize: '0.95rem',
+    boxShadow: 'none',
+    borderBottom: error ? '2px solid #dc3545' : '1px solid #e5e7eb',
+    backgroundColor: 'transparent',
+    transition: 'border-color 0.2s ease'
+  });
 
   // Search logic remains encapsulated here
   const filteredPolicies = allPolicies.filter(p =>
@@ -28,11 +242,13 @@ const AddPolicyModal = ({ show, handleClose, onAdd }) => {
   );
 
   return (
-    <Modal show={show} onHide={handleClose} size="lg" scrollable>
+    <>
+    <Modal show={show && !showConfigModal} onHide={handleClose} size="lg" scrollable>
       <Modal.Header closeButton className="bg-light">
-        <Modal.Title>Explore Health Policies</Modal.Title>
+        <Modal.Title>Select a Health Policy</Modal.Title>
       </Modal.Header>
       <Modal.Body className="bg-light">
+        
         
         <InputGroup className="mb-4 shadow-sm">
           <InputGroup.Text id="search-icon">🔍</InputGroup.Text>
@@ -62,8 +278,8 @@ const AddPolicyModal = ({ show, handleClose, onAdd }) => {
                         <span>Premium:</span> <strong>{p.premium}</strong>
                       </div>
                     </div>
-                    <Button variant="primary" size="sm" className="w-100" onClick={() => onAdd(p)}>
-                      Add
+                    <Button variant="primary" size="sm" className="w-100" onClick={() => handleSelectPolicy(p)}>
+                      Select
                     </Button>
                   </Card.Body>
                 </Card>
@@ -77,9 +293,273 @@ const AddPolicyModal = ({ show, handleClose, onAdd }) => {
         </Row>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="secondary" onClick={handleClose}>Done</Button>
+        <Button variant="secondary" onClick={handleClose}>Cancel</Button>
       </Modal.Footer>
     </Modal>
+
+    {/* Policy Configuration Modal - Shows based on policy type */}
+    {showConfigModal && currentPolicyDetails && (
+      <Modal show={showConfigModal} onHide={handleCloseConfigModal} size="lg" scrollable backdrop="static">
+        <Modal.Header closeButton>
+          <Modal.Title>
+            Configure Policy: {currentPolicyDetails.policyName}
+            <span className="badge bg-info text-dark ms-2" style={{ fontSize: '0.75rem' }}>
+              {currentPolicyDetails.policyType}
+            </span>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <div className="mb-4 p-3 bg-light rounded">
+            <p className="text-muted small mb-1">Policy Number: <strong>{currentPolicyDetails.policyNumber}</strong></p>
+            <p className="text-muted small mb-1">Policy Type: <strong>{currentPolicyDetails.policyType}</strong></p>
+            <p className="text-muted small mb-0">Coverage Amount: <strong>₹{currentPolicyDetails.coverageAmount?.toLocaleString()}</strong></p>
+          </div>
+
+          {/* Validity Dates - Show for both Individual and Floater */}
+          <h6 className="mb-3">Policy Validity Period</h6>
+          <div className="row g-3 mb-4">
+            <div className="col-md-6">
+              <label style={labelStyle}>Start Date <span className="text-danger">*</span></label>
+              <input 
+                type="date"
+                className="form-control"
+                style={getInputStyle()}
+                value={policyStartDate}
+                onChange={(e) => setPolicyStartDate(e.target.value)}
+                required
+              />
+            </div>
+            <div className="col-md-6">
+              <label style={labelStyle}>End Date <span className="text-danger">*</span></label>
+              <input 
+                type="date"
+                className="form-control"
+                style={getInputStyle()}
+                value={policyEndDate}
+                onChange={(e) => setPolicyEndDate(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          {/* Self Details Section */}
+          <h6 className="mb-3">Your Details (Auto-populated)</h6>
+          <div className="border rounded p-3 mb-4" style={{ backgroundColor: '#e9ecef' }}>
+            <div className="row g-3">
+              <div className="col-md-6">
+                <label style={labelStyle}>Full Name <span className="text-danger">*</span></label>
+                <input 
+                  type="text"
+                  className="form-control"
+                  style={getInputStyle()}
+                  value={selfDetails.name}
+                  disabled
+                  required
+                />
+                <small className="text-muted">Auto-populated from your profile</small>
+              </div>
+              <div className="col-md-6">
+                <label style={labelStyle}>Date of Birth <span className="text-danger">*</span></label>
+                <input 
+                  type="date"
+                  className="form-control"
+                  style={getInputStyle()}
+                  value={selfDetails.dob}
+                  disabled
+                  required
+                />
+                <small className="text-muted">Auto-populated from your profile</small>
+              </div>
+              <div className="col-md-12">
+                <label style={labelStyle}>Pre-Existing Diseases <span className="text-danger">*</span></label>
+                <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto', backgroundColor: 'white' }}>
+                  {preExistingDiseases.map((disease) => (
+                    <div key={disease.id} className="form-check mb-2">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id={`self-disease-${disease.id}`}
+                        checked={selfDetails.preExistingDiseases.includes(disease.name)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            // If "None" is selected, clear all others
+                            if (disease.name === "None") {
+                              setSelfDetails({...selfDetails, preExistingDiseases: ["None"]});
+                            } else {
+                              // Remove "None" if another disease is selected
+                              const filtered = selfDetails.preExistingDiseases.filter(d => d !== "None");
+                              setSelfDetails({...selfDetails, preExistingDiseases: [...filtered, disease.name]});
+                            }
+                          } else {
+                            setSelfDetails({
+                              ...selfDetails, 
+                              preExistingDiseases: selfDetails.preExistingDiseases.filter(d => d !== disease.name)
+                            });
+                          }
+                        }}
+                      />
+                      <label className="form-check-label" htmlFor={`self-disease-${disease.id}`}>
+                        {disease.name}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+                {selfDetails.preExistingDiseases.length > 0 && (
+                  <small className="text-muted mt-2 d-block">
+                    Selected: {selfDetails.preExistingDiseases.join(', ')}
+                  </small>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Individual Policy - Simple confirmation message */}
+          
+
+          {/* Insured Members - Only for Floater */}
+          {currentPolicyDetails.policyType === "Floater" && (
+            <>
+              
+              
+              <h6 className="mb-3">
+                Family Members 
+                <span className="badge bg-secondary ms-2" style={{ fontSize: '0.7rem' }}>
+                  {insuredMembers.length} / {currentPolicyDetails.maxInsuredMembers - 1}
+                </span>
+              </h6>
+              
+              {insuredMembers.map((member, idx) => (
+                <div key={idx} className="border rounded p-3 mb-3">
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <strong>Family Member {idx + 1}</strong>
+                    <button 
+                      type="button"
+                      className="btn btn-sm btn-outline-danger"
+                      onClick={() => removeInsuredMember(idx)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  
+                  <div className="row g-3">
+                    <div className="col-md-4">
+                      <label style={labelStyle}>Full Name <span className="text-danger">*</span></label>
+                      <input 
+                        type="text"
+                        className="form-control"
+                        style={getInputStyle()}
+                        value={member.name}
+                        onChange={(e) => updateInsuredMember(idx, 'name', e.target.value)}
+                        placeholder="Enter full name"
+                        required
+                      />
+                    </div>
+                    <div className="col-md-4">
+                      <label style={labelStyle}>Relationship <span className="text-danger">*</span></label>
+                      <select
+                        className="form-control"
+                        style={getInputStyle()}
+                        value={member.relationship}
+                        onChange={(e) => updateInsuredMember(idx, 'relationship', e.target.value)}
+                        required
+                      >
+                        <option value="">Select relationship</option>
+                        <option value="Spouse">Spouse</option>
+                        <option value="Son">Son</option>
+                        <option value="Daughter">Daughter</option>
+                        <option value="Father">Father</option>
+                        <option value="Mother">Mother</option>
+                        <option value="Brother">Brother</option>
+                        <option value="Sister">Sister</option>
+                      </select>
+                    </div>
+                    <div className="col-md-4">
+                      <label style={labelStyle}>Date of Birth <span className="text-danger">*</span></label>
+                      <input 
+                        type="date"
+                        className="form-control"
+                        style={getInputStyle()}
+                        value={member.dob}
+                        onChange={(e) => updateInsuredMember(idx, 'dob', e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="col-md-12">
+                      <label style={labelStyle}>Pre-Existing Diseases <span className="text-danger">*</span></label>
+                      <div className="border rounded p-3" style={{ maxHeight: '150px', overflowY: 'auto', backgroundColor: 'white' }}>
+                        {preExistingDiseases.map((disease) => (
+                          <div key={disease.id} className="form-check mb-2">
+                            <input
+                              className="form-check-input"
+                              type="checkbox"
+                              id={`member-${idx}-disease-${disease.id}`}
+                              checked={member.preExistingDiseases?.includes(disease.name) || false}
+                              onChange={(e) => {
+                                const currentDiseases = member.preExistingDiseases || [];
+                                if (e.target.checked) {
+                                  // If "None" is selected, clear all others
+                                  if (disease.name === "None") {
+                                    updateInsuredMember(idx, 'preExistingDiseases', ["None"]);
+                                  } else {
+                                    // Remove "None" if another disease is selected
+                                    const filtered = currentDiseases.filter(d => d !== "None");
+                                    updateInsuredMember(idx, 'preExistingDiseases', [...filtered, disease.name]);
+                                  }
+                                } else {
+                                  updateInsuredMember(
+                                    idx, 
+                                    'preExistingDiseases', 
+                                    currentDiseases.filter(d => d !== disease.name)
+                                  );
+                                }
+                              }}
+                            />
+                            <label className="form-check-label" htmlFor={`member-${idx}-disease-${disease.id}`}>
+                              {disease.name}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                      {member.preExistingDiseases && member.preExistingDiseases.length > 0 && (
+                        <small className="text-muted mt-2 d-block">
+                          Selected: {member.preExistingDiseases.join(', ')}
+                        </small>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {insuredMembers.length < (currentPolicyDetails.maxInsuredMembers - 1) && (
+                <button 
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={addInsuredMember}
+                >
+                  <i className="bi bi-plus-circle me-1"></i> Add Family Member
+                </button>
+              )}
+
+              {insuredMembers.length === 0 && (
+                <div className="text-center text-muted py-3" style={{ fontSize: '0.9rem' }}>
+                  <i className="bi bi-people me-2"></i>
+                  No family members added yet. Click "Add Family Member" to begin.
+                </div>
+              )}
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={handleCloseConfigModal}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSavePolicy}>
+            Save Policy
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    )}
+    </>
   );
 };
 

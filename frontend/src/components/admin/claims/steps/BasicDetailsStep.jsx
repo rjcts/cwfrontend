@@ -1,12 +1,53 @@
 import React from 'react';
 import { Button, Form } from 'react-bootstrap';
 
-const BasicDetailsStep = ({ basicForm, onNext, onBack }) => {
+const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBack }) => {
   const COLORS = {
     border: '#e5e7eb',
     textMain: '#111827',
     textMuted: '#6b7280',
     primary: '#4f46e5',
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', { 
+      day: '2-digit', 
+      month: 'short', 
+      year: 'numeric' 
+    });
+  };
+
+  const getFullName = (nameObj) => {
+    if (!nameObj) return 'N/A';
+    if (typeof nameObj === 'string') return nameObj;
+    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+  };
+
+  const getAddress = (addressObj) => {
+    if (!addressObj) return 'N/A';
+    return `${addressObj.roomNo || ''}, ${addressObj.street || ''}, ${addressObj.city || ''}, ${addressObj.state || ''} ${addressObj.zipCode || ''}`.trim();
+  };
+
+  const calculateAge = (dob) => {
+    if (!dob) return 'N/A';
+    const birthDate = new Date(dob);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    return age;
   };
 
   // Reusable component for clean, linear data rows
@@ -43,41 +84,59 @@ const BasicDetailsStep = ({ basicForm, onNext, onBack }) => {
 
   return (
     <div>
-      <Form onSubmit={basicForm.handleSubmit((data) => onNext('basic', 'rules', data))}>
+      <Form onSubmit={basicForm.handleSubmit(onNext)}>
         
         {/* Policy Details */}
         <SmallHeading title="Policy Details" />
         <div className="mb-4">
-          <InfoRow label="Policy Number" value="POL-7722-X9" />
-          <InfoRow label="Policy Type" value="Comprehensive Health - Family Floater" />
-          <InfoRow label="Sum Insured" value="₹10,00,000" />
+          <InfoRow label="Policy Number" value={claim?.policyNumber || 'N/A'} />
+          <InfoRow label="Policy Type" value={policy?.policyType || 'N/A'} />
+          <InfoRow label="Sum Insured" value={policy ? formatCurrency(policy.coverageAmount) : 'N/A'} />
+          <InfoRow label="Co-Pay" value={policy ? `${policy.coPayPercentage}%` : 'N/A'} />
+          <InfoRow label="Room Rent Limit" value={policy ? formatCurrency(policy.roomRentLimit) + '/day' : 'N/A'} />
         </div>
 
         {/* Policyholder Details */}
         <SmallHeading title="Policyholder Details" />
         <div className="mb-4">
-          <InfoRow label="Full Name" value="John Alexander Doe" />
-          <InfoRow label="Age / Gender" value="42 / Male" />
-          <InfoRow label="Contact Number" value="+91 98765 43210" />
-          <InfoRow label="Residential Address" value="123, Park Avenue, Sector 15, Gurgaon, HR 122001" />
+          <InfoRow label="Full Name" value={policyholder ? getFullName(policyholder.personal?.name) : 'N/A'} />
+          <InfoRow label="Age / Gender" value={
+            policyholder 
+              ? `${calculateAge(policyholder.personal?.dateOfBirth)} / ${policyholder.personal?.gender || 'N/A'}`
+              : 'N/A'
+          } />
+          <InfoRow label="Contact Number" value={policyholder?.personal?.mobileNo || 'N/A'} />
+          <InfoRow label="Email" value={policyholder?.account?.emailId || 'N/A'} />
+          <InfoRow label="Residential Address" value={policyholder ? getAddress(policyholder.personal?.address) : 'N/A'} />
         </div>
 
         {/* Hospital Details */}
         <SmallHeading title="Hospital Details" />
         <div className="mb-4">
-          <InfoRow label="Hospital Name" value="City Life Superspeciality Hospital" />
-          <InfoRow label="Hospital ID" value="HOSP-IND-902" />
-          <InfoRow label="Attending Doctor" value="Dr. Sarah D'Souza" />
+          <InfoRow label="Hospital Name" value={claim?.hospitalDetails?.name || 'N/A'} />
+          <InfoRow label="City" value={claim?.hospitalDetails?.city || 'N/A'} />
+          <InfoRow label="Attending Doctor" value={claim?.hospitalDetails?.doctorName || 'N/A'} />
         </div>
 
         {/* Treatment Details */}
         <SmallHeading title="Treatment Details" />
         <div className="mb-4">
-          <InfoRow label="Diagnosis" value="Acute Myocardial Infarction" />
-          <InfoRow label="Treatment" value="Emergency Angioplasty and Stenting" />
-          <InfoRow label="Admission Date" value="10 May 2024" />
-          <InfoRow label="Discharge Date" value="14 May 2024" />
-          <InfoRow label="Requested Amount" value="₹2,45,000" />
+          <InfoRow label="Patient Name" value={claim?.patientName || 'N/A'} />
+          <InfoRow label="Diagnosis" value={claim?.treatmentDetails?.diagnosis || 'N/A'} />
+          <InfoRow label="Treatment Type" value={claim?.treatmentDetails?.treatmentType || 'N/A'} />
+          <InfoRow label="Procedure Performed" value={claim?.treatmentDetails?.procedurePerformed || 'N/A'} />
+          <InfoRow label="Stay Type" value={claim?.treatmentDetails?.stayType || 'N/A'} />
+          <InfoRow label="Critical Case" value={claim?.treatmentDetails?.isCritical ? 'Yes' : 'No'} />
+          <InfoRow label="Admission Date" value={formatDate(claim?.hospitalDetails?.admissionDate)} />
+          <InfoRow label="Discharge Date" value={formatDate(claim?.hospitalDetails?.dischargeDate)} />
+        </div>
+
+        {/* Billing Details */}
+        <SmallHeading title="Billing Details" />
+        <div className="mb-4">
+          <InfoRow label="Total Bill Amount" value={claim ? formatCurrency(claim.billing?.totalBillAmount) : 'N/A'} />
+          <InfoRow label="Room Rent Per Day" value={claim ? formatCurrency(claim.billing?.roomRentPerDay) : 'N/A'} />
+          <InfoRow label="Claimed Amount" value={claim ? formatCurrency(claim.billing?.claimedAmount) : 'N/A'} />
         </div>
 
         {/* Verification Checklist Section */}

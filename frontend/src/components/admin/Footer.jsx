@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Link } from "react-router-dom";
 import { Container, Row, Col, Nav } from "react-bootstrap";
@@ -6,111 +5,56 @@ import { Container, Row, Col, Nav } from "react-bootstrap";
 const Footer = () => {
     const currentYear = new Date().getFullYear();
 
+    // Defined styles for a clean, balanced look
+    const styles = {
+        footer: {
+            backgroundColor: "#2E4A70",
+            color: "#fff",
+            borderTop: "1px solid rgba(255,255,255,0.1)",
+            padding: "30px 0" // Increased vertical padding for better height
+        },
+        brand: {
+            fontSize: "1.1rem",
+            fontWeight: "600",
+            letterSpacing: "0.05em",
+            marginBottom: "5px"
+        },
+        navLink: {
+            fontSize: "0.9rem",
+            color: "rgba(255,255,255,0.8)",
+            textDecoration: "none",
+            marginRight: "25px",
+            transition: "color 0.2s"
+        },
+        metaText: {
+            fontSize: "0.8rem",
+            color: "rgba(255,255,255,0.4)",
+            letterSpacing: "0.02em"
+        }
+    };
+
     return (
-        <footer
-            role="contentinfo"
-            aria-label="Admin Site footer"
-            style={{ backgroundColor: "#2E4A70", color: "#fff", borderTop: "1px solid rgba(255,255,255,0.2)" }}
-        >
-            <Container fluid className="py-4">
-                {/* 3-column grid on md+, single column on mobile */}
-                <Row>
-                    <Col xs={12} md={4} className="mb-3">
-                        <nav aria-label="Admin Quick links">
-                            <h5 className="fw-bold mb-2 text-white">Admin Quick Links</h5>
-                            <ul className="list-unstyled mb-0">
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin" className="p-0 text-white">
-                                        Home
-                                    </Nav.Link>
-                                </li>
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/claims" className="p-0 text-white">
-                                        Claims
-                                    </Nav.Link>
-                                </li>
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/policyholder" className="p-0 text-white">
-                                        Policyholders
-                                    </Nav.Link>
-                                </li>
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/policy" className="p-0 text-white">
-                                        Policies
-                                    </Nav.Link>
-                                </li>
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/payouts" className="p-0 text-white">
-                                        Payouts
-                                    </Nav.Link>
-                                </li>
-                            </ul>
+        <footer style={styles.footer} role="contentinfo">
+            <Container fluid className="px-5">
+                <Row className="align-items-center">
+                    {/* Left: Branding */}
+                    <Col md={4} xs={12} className="mb-3 mb-md-0">
+                        <div style={styles.brand}>ClaimWise <span style={{ fontWeight: "300", opacity: 0.7 }}>Admin</span></div>
+                        <div style={styles.metaText}>Secure Management Portal</div>
+                    </Col>
+
+                    {/* Center/Right: Essential Navigation */}
+                    <Col md={8} xs={12} className="text-md-end">
+                        <nav className="mb-2">
+                            <Link to="/admin" style={styles.navLink}>Dashboard</Link>
+                            <Link to="/admin/claims" style={styles.navLink}>Claims</Link>
+                            <Link to="/admin/policyholders" style={styles.navLink}>Users</Link>
+                            <Link to="/admin/payouts" style={styles.navLink}>Payouts</Link>
                         </nav>
-                    </Col>
-
-                    <Col xs={12} md={4} className="mb-3">
-                        <section aria-label="Admin Help and Contact">
-                            <h5 className="fw-bold mb-2 text-white">Admin Support</h5>
-                            <ul className="list-unstyled mb-0">
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/help" className="p-0 text-white">
-                                        Admin Help Center
-                                    </Nav.Link>
-                                </li>
-                                <li className="mb-1">
-                                    <a href="mailto:admin@claimwise.com" className="text-white">
-                                        admin@claimwise.com
-                                    </a>
-                                </li>
-                                <li className="mb-1">
-                                    <a href="tel:+91-80000-00000" className="text-white">
-                                        +91-80000-00000
-                                    </a>
-                                </li>
-                                <li className="mb-1">
-                                    <strong className="text-white">Admin ID: ADM-001</strong>
-                                </li>
-                                <li className="mb-1">
-                                    <strong className="text-white">Name: Admin User</strong>
-                                </li>
-                            </ul>
-                        </section>
-                    </Col>
-
-                    <Col xs={12} md={4} className="mb-3">
-                        <section aria-label="Admin Legal">
-                            <h5 className="fw-bold mb-2 text-white">Admin Legal</h5>
-                            <ul className="list-unstyled mb-0">
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/privacy" className="p-0 text-white">
-                                        Admin Privacy Policy
-                                    </Nav.Link>
-                                </li>
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/terms" className="p-0 text-white">
-                                        Admin Terms of Use
-                                    </Nav.Link>
-                                </li>
-                                <li className="mb-1">
-                                    <Nav.Link as={Link} to="/admin/logs" className="p-0 text-white">
-                                        System Logs
-                                    </Nav.Link>
-                                </li>
-                            </ul>
-                        </section>
-                    </Col>
-                </Row>
-
-                {/* Divider */}
-                <hr style={{ borderColor: "rgba(255,255,255,0.2)" }} />
-
-                {/* Meta row */}
-                <Row className="align-items-center text-white-50 small">
-                    <Col xs={12} md={6} className="mb-2 mb-md-0">
-                        © {currentYear} ClaimWise Admin Panel. All rights reserved.
-                    </Col>
-                    <Col xs={12} md={6} className="text-md-end">
-                        Build: {import.meta?.env?.VITE_APP_VERSION || "v0.1.0"} | Admin Version
+                        
+                        <div style={styles.metaText} className="mt-3">
+                            © {currentYear} — Build {import.meta?.env?.VITE_APP_VERSION || "v1.0.4"}
+                        </div>
                     </Col>
                 </Row>
             </Container>

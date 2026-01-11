@@ -1,9 +1,14 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Container, Form, Row, Col, Table, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 
 const AdminPolicyholderList = () => {
   const navigate = useNavigate();
+  const [policyholders, setPolicyholders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [policyFilter, setPolicyFilter] = useState('All Policies');
+  const [statusFilter, setStatusFilter] = useState('All Status');
   
   const COLORS = {
     bg: '#f9fafb',
@@ -14,14 +19,107 @@ const AdminPolicyholderList = () => {
     success: '#10b981',
   };
 
-  // Static Policyholder Data
-  const policyholders = [
-    { id: "PH-9920", name: "John Alexander Doe", email: "john.doe@example.com", policy: "Gold Elite Health", premium: "Paid", joined: "12 Jan 2024" },
-    { id: "PH-9921", name: "Sarah Jenkins", email: "s.jenkins@provider.com", policy: "Care Shield Basic", premium: "Due", joined: "05 Feb 2024" },
-    { id: "PH-9922", name: "Michael Vance", email: "m.vance@workmail.com", policy: "Critical Care Pro", premium: "Paid", joined: "20 Mar 2024" },
-    { id: "PH-9923", name: "Elena Rodriguez", email: "elena.rod@gmail.com", policy: "Family Floater Plus", premium: "Paid", joined: "15 Apr 2024" },
-    { id: "PH-9924", name: "David Kim", email: "d.kim@outlook.com", policy: "Silver Saver Medical", premium: "Grace Period", joined: "02 May 2024" },
-  ];
+  useEffect(() => {
+    const fetchPolicyholders = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch('http://localhost:5000/users?role=user');
+        const data = await response.json();
+        
+        // Fetch policy details for each user
+        const usersWithPolicies = await Promise.all(
+          data.map(async (user) => {
+            if (user.registeredPolicies && user.registeredPolicies.length > 0) {
+              // Get the first policy details
+              const policyNumber = user.registeredPolicies[0].policyNumber;
+              const policyResponse = await fetch(`http://localhost:5000/allPolicies?policyNumber=${policyNumber}`);
+              const policyData = await policyResponse.json();
+              
+              return {
+                ...user,
+                primaryPolicy: policyData && policyData.length > 0 ? policyData[0] : null
+              };
+            }
+            return user;
+          })
+        );
+        
+        setPolicyholders(usersWithPolicies);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching policyholders:', error);
+        setLoading(false);
+      }
+    };
+
+    fetchPolicyholders();
+  }, []);
+
+  // Helper functions
+  const getFullName = (nameObj) => {
+    if (!nameObj) return 'N/A';
+    if (typeof nameObj === 'string') return nameObj;
+    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', { 
+      day: '2-digit', 
+      month: 'short', 
+      year: 'numeric' 
+    });
+  };
+
+  const getPremiumStatus = (policies) => {
+    if (!policies || policies.length === 0) return 'N/A';
+    const activePolicy = policies.find(p => p.status === 'Active');
+    if (!activePolicy) return 'Inactive';
+    
+    const endDate = new Date(activePolicy.validity.endDate);
+    const today = new Date();
+    const daysRemaining = Math.floor((endDate - today) / (1000 * 60 * 60 * 24));
+    
+    if (daysRemaining < 0) return 'Expired';
+    if (daysRemaining < 30) return 'Due Soon';
+    return 'Paid';
+  };
+
+  // Filter policyholders
+  const filteredPolicyholders = policyholders.filter(ph => {
+    const fullName = getFullName(ph.personal?.name);
+    const email = ph.account?.emailId || '';
+    const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         ph.id.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesPolicy = policyFilter === 'All Policies' || 
+                         ph.primaryPolicy?.policyName === policyFilter;
+    
+    const premiumStatus = getPremiumStatus(ph.registeredPolicies);
+    const matchesStatus = statusFilter === 'All Status' || premiumStatus === statusFilter;
+    
+    return matchesSearch && matchesPolicy && matchesStatus;
+  });
+
+  // Get unique policy names for filter
+  const uniquePolicies = [...new Set(policyholders.map(ph => ph.primaryPolicy?.policyName).filter(Boolean))];
+
+  if (loading) {
+    return (
+      <div style={{ backgroundColor: COLORS.bg, minHeight: '100vh', padding: '3rem 1rem' }}>
+        <Container style={{ maxWidth: '1100px' }}>
+          <div className="text-center p-5">
+            <div className="spinner-border text-primary" role="status">
+              <span className="visually-hidden">Loading...</span>
+            </div>
+            <p className="mt-3" style={{ color: COLORS.textMuted }}>Loading policyholders...</p>
+          </div>
+        </Container>
+      </div>
+    );
+  }
 
   return (
     <div style={{ backgroundColor: COLORS.bg, minHeight: '100vh', padding: '3rem 1rem' }}>
@@ -46,20 +144,32 @@ const AdminPolicyholderList = () => {
               <Form.Control 
                 placeholder="Search by name, email or ID..." 
                 style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
             </Col>
             <Col md={3}>
-              <Form.Select style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}>
+              <Form.Select 
+                style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}
+                value={policyFilter}
+                onChange={(e) => setPolicyFilter(e.target.value)}
+              >
                 <option>All Policies</option>
-                <option>Gold Elite Health</option>
-                <option>Care Shield Basic</option>
+                {uniquePolicies.map((policy, index) => (
+                  <option key={index}>{policy}</option>
+                ))}
               </Form.Select>
             </Col>
             <Col md={3}>
-              <Form.Select style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}>
-                <option>Payment Status</option>
+              <Form.Select 
+                style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option>All Status</option>
                 <option>Paid</option>
-                <option>Due</option>
+                <option>Due Soon</option>
+                <option>Expired</option>
               </Form.Select>
             </Col>
           </Row>
@@ -84,50 +194,77 @@ const AdminPolicyholderList = () => {
               </tr>
             </thead>
             <tbody>
-              {policyholders.map((ph) => (
-                <tr key={ph.id}>
-                  <td style={{ padding: '16px', verticalAlign: 'middle', color: COLORS.textMuted }}>{ph.id}</td>
-                  <td style={{ padding: '16px', verticalAlign: 'middle' }}>
-                    <div style={{ fontWeight: '600', color: COLORS.textMain }}>{ph.name}</div>
-                    <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>{ph.email}</div>
-                  </td>
-                  <td style={{ padding: '16px', verticalAlign: 'middle', fontWeight: '500' }}>{ph.policy}</td>
-                  <td style={{ padding: '16px', verticalAlign: 'middle' }}>
-                    <span style={{ 
-                      fontSize: '0.7rem', 
-                      fontWeight: '700', 
-                      padding: '4px 10px', 
-                      borderRadius: '4px',
-                      backgroundColor: ph.premium === 'Paid' ? '#ecfdf5' : '#fff1f2',
-                      color: ph.premium === 'Paid' ? COLORS.success : '#e11d48',
-                      textTransform: 'uppercase'
-                    }}>
-                      {ph.premium}
-                    </span>
-                  </td>
-                  <td style={{ padding: '16px', verticalAlign: 'middle', color: COLORS.textMuted }}>{ph.joined}</td>
-                  <td style={{ padding: '16px', verticalAlign: 'middle', textAlign: 'right' }}>
-                    <Button 
-                      variant="link" 
-                      size="sm" 
-                      onClick={() => navigate(`/admin/policyholder/${ph.id}`)}
-                      style={{ color: COLORS.primary, fontWeight: '600', textDecoration: 'none' }}
-                    >
-                      View Profile
-                    </Button>
+              {filteredPolicyholders.length > 0 ? (
+                filteredPolicyholders.map((ph) => {
+                  const premiumStatus = getPremiumStatus(ph.registeredPolicies);
+                  const joinedDate = ph.registeredPolicies && ph.registeredPolicies.length > 0
+                    ? formatDate(ph.registeredPolicies[0].validity.startDate)
+                    : 'N/A';
+                  
+                  return (
+                    <tr key={ph.id}>
+                      <td style={{ padding: '16px', verticalAlign: 'middle', color: COLORS.textMuted }}>{ph.id}</td>
+                      <td style={{ padding: '16px', verticalAlign: 'middle' }}>
+                        <div style={{ fontWeight: '600', color: COLORS.textMain }}>
+                          {getFullName(ph.personal?.name)}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>
+                          {ph.account?.emailId || 'N/A'}
+                        </div>
+                      </td>
+                      <td style={{ padding: '16px', verticalAlign: 'middle', fontWeight: '500' }}>
+                        {ph.primaryPolicy?.policyName || 'No Policy'}
+                      </td>
+                      <td style={{ padding: '16px', verticalAlign: 'middle' }}>
+                        <span style={{ 
+                          fontSize: '0.7rem', 
+                          fontWeight: '700', 
+                          padding: '4px 10px', 
+                          borderRadius: '4px',
+                          backgroundColor: premiumStatus === 'Paid' ? '#ecfdf5' : 
+                                         premiumStatus === 'Due Soon' ? '#fef3c7' :
+                                         premiumStatus === 'Expired' ? '#fee2e2' : '#f3f4f6',
+                          color: premiumStatus === 'Paid' ? COLORS.success : 
+                                premiumStatus === 'Due Soon' ? '#92400e' :
+                                premiumStatus === 'Expired' ? '#991b1b' : COLORS.textMuted,
+                          textTransform: 'uppercase'
+                        }}>
+                          {premiumStatus}
+                        </span>
+                      </td>
+                      <td style={{ padding: '16px', verticalAlign: 'middle', color: COLORS.textMuted }}>
+                        {joinedDate}
+                      </td>
+                      <td style={{ padding: '16px', verticalAlign: 'middle', textAlign: 'right' }}>
+                        <Button 
+                          variant="link" 
+                          size="sm" 
+                          onClick={() => navigate(`/admin/policyholders/${ph.id}`)}
+                          style={{ color: COLORS.primary, fontWeight: '600', textDecoration: 'none' }}
+                        >
+                          View Profile
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan="6" style={{ padding: '3rem', textAlign: 'center', color: COLORS.textMuted }}>
+                    No policyholders found
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </Table>
         </div>
 
         {/* Footer */}
         <div className="d-flex justify-content-between align-items-center mt-3" style={{ fontSize: '0.8rem', color: COLORS.textMuted }}>
-          <div>Showing {policyholders.length} policyholders</div>
+          <div>Showing {filteredPolicyholders.length} of {policyholders.length} policyholders</div>
           <div className="d-flex gap-2">
             <Button variant="outline-secondary" size="sm" disabled>Previous</Button>
-            <Button variant="outline-secondary" size="sm">Next</Button>
+            <Button variant="outline-secondary" size="sm" disabled>Next</Button>
           </div>
         </div>
       </Container>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Form, Row, Col } from 'react-bootstrap';
 
-const FinalReviewStep = ({ claim, reviewForm, onSubmit, onPrevious }) => {
+const FinalReviewStep = ({ claim, policy, approvalData, reviewForm, onSubmit, onPrevious }) => {
   const COLORS = {
     border: '#e5e7eb',
     textMain: '#111827',
@@ -9,6 +9,14 @@ const FinalReviewStep = ({ claim, reviewForm, onSubmit, onPrevious }) => {
     primary: '#4f46e5',
     success: '#10b981',
     bgLight: '#f9fafb'
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount);
   };
 
   const InfoRow = ({ label, value, isSuccess = false }) => (
@@ -53,18 +61,20 @@ const FinalReviewStep = ({ claim, reviewForm, onSubmit, onPrevious }) => {
         {/* Verification Summary */}
         <SmallHeading title="Process Completion Summary" />
         <div className="mb-4">
-          <InfoRow label="Patient & Policy Info" value="Verified" isSuccess />
-          <InfoRow label="Coverage & Rules" value="Validated" isSuccess />
-          <InfoRow label="Supporting Documents" value="Authenticated" isSuccess />
+          <InfoRow label="Patient & Policy Info" value={approvalData.basic ? "Verified" : "Pending"} isSuccess={!!approvalData.basic} />
+          <InfoRow label="Coverage & Rules" value={approvalData.rules ? "Validated" : "Pending"} isSuccess={!!approvalData.rules} />
+          <InfoRow label="Supporting Documents" value={approvalData.documents ? "Authenticated" : "Pending"} isSuccess={!!approvalData.documents} />
         </div>
 
         {/* Claim Recap */}
         <SmallHeading title="Final Claim Recap" />
         <div className="mb-5">
-          <InfoRow label="Claim Reference" value={claim.id} />
-          <InfoRow label="Total Billed Amount" value={claim.amount} />
-          <InfoRow label="Hospital" value="City Life Superspeciality Hospital" />
-          <InfoRow label="Diagnosis" value="Acute Myocardial Infarction" />
+          <InfoRow label="Claim Reference" value={claim?.claimId || 'N/A'} />
+          <InfoRow label="Total Billed Amount" value={claim ? formatCurrency(claim.billing?.totalBillAmount) : 'N/A'} />
+          <InfoRow label="Claimed Amount" value={claim ? formatCurrency(claim.billing?.claimedAmount) : 'N/A'} />
+          <InfoRow label="Hospital" value={claim?.hospitalDetails?.name || 'N/A'} />
+          <InfoRow label="Diagnosis" value={claim?.treatmentDetails?.diagnosis || 'N/A'} />
+          <InfoRow label="Patient Name" value={claim?.patientName || 'N/A'} />
         </div>
 
         {/* Decision Section */}
@@ -103,6 +113,7 @@ const FinalReviewStep = ({ claim, reviewForm, onSubmit, onPrevious }) => {
                 <Form.Control
                   type="number"
                   placeholder="0.00"
+                  defaultValue={claim?.billing?.claimedAmount || 0}
                   style={{ fontSize: '0.9rem', borderColor: COLORS.border }}
                   {...reviewForm.register('approvalAmount', {
                     required: 'Amount is required',
@@ -129,7 +140,7 @@ const FinalReviewStep = ({ claim, reviewForm, onSubmit, onPrevious }) => {
         <div className="d-flex justify-content-between align-items-center mt-5 pt-4" style={{ borderTop: `1px solid ${COLORS.border}` }}>
           <Button 
             variant="link" 
-            onClick={() => onPrevious('documents')}
+            onClick={onPrevious}
             style={{ color: COLORS.textMuted, textDecoration: 'none', fontWeight: '600', fontSize: '0.9rem' }}
           >
             ← Back to Documents

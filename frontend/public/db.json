@@ -10,99 +10,6 @@
       "role": "admin"
     },
     {
-      "id": "2",
-      "name": "User",
-      "account": {
-        "emailId": "user@gmail.com",
-        "password": "User123@"
-      },
-      "role": "user"
-    },
-    {
-      "id": "CW-2025-7842",
-      "role": "user",
-      "account": {
-        "emailId": "john.doe@email.com",
-        "password": "John@123",
-        "emailVerified": false,
-        "termsAccepted": true,
-        "confirmPassword": "John@123"
-      },
-      "personal": {
-        "name": {
-          "firstName": "John",
-          "middleName": "",
-          "lastName": "Doe"
-        },
-        "photo": "https://api.internal-storage.com/profiles/john_doe.jpg",
-        "dateOfBirth": "1990-06-13",
-        "gender": "male",
-        "maritalStatus": "married",
-        "mobileNo": "6781231234",
-        "altMobileNo": "9123123123",
-        "address": {
-          "roomNo": "12-13-14",
-          "street": "Eleven st.",
-          "city": "Gowliguda",
-          "state": "Telangana",
-          "zipCode": "123213"
-        },
-        "kyc": {
-          "idType": "aadhaar",
-          "idNumber": "123123123123",
-          "fullNameAsPerId": "John Doe"
-        }
-      },
-      "nominee": {
-        "name": "Sam Doe",
-        "relation": "Wife",
-        "gender": "female",
-        "dob": "1992-01-28",
-        "maritalStatus": "married",
-        "contactNo": "9123123123",
-        "address": "12-13-14, Eleven st., Gowliguda, Telangana, 123213",
-        "bankDetails": {
-          "accountHolderName": "Sam Doe",
-          "bankName": "SBI",
-          "accountNumber": "9876543210",
-          "ifscCode": "SBIN0001234",
-          "branchName": "Gowliguda"
-        }
-      },
-      "beneficiaries": [
-        {
-          "name": "Johny Doe",
-          "relation": "father",
-          "contactNo": "9123123123",
-          "dob": "1960-12-12",
-          "gender": "male",
-          "address": "12-13-13-13-13"
-        }
-      ],
-      "registeredPolicies": [
-        "HLT-2024-0001",
-        "HLT-GLD-7782"
-      ],
-      "claims": [
-        {
-          "claimId": "CLM-0001",
-          "policyNumber": "HLT-2024-0001",
-          "dateOfClaim": "2024-05-10",
-          "claimAmount": "₹50,000",
-          "status": "Pending",
-          "description": "Hospitalization due to accident"
-        }
-      ],
-      "payout": {
-        "accountHolderName": "John Doe",
-        "bankName": "SBI",
-        "accountNumber": "1234123412",
-        "ifscCode": "SBIN0010020",
-        "branchName": "Erragadda",
-        "otp": "verified"
-      }
-    },
-    {
       "id": "CW-2025-1093",
       "role": "user",
       "account": {
@@ -152,36 +59,79 @@
           "branchName": "Kukatpally Branch"
         }
       },
-      "beneficiaries": [
-        {
-          "name": "Amit Sharma",
-          "relation": "son",
-          "contactNo": "9876543210",
-          "dob": "2015-11-10",
-          "gender": "male",
-          "address": "Flat 402, Block B, KPHB Phase 3, Hyderabad"
-        }
-      ],
       "registeredPolicies": [
-        "HLT-SLV-1102"
+        {
+          "policyNumber": "HLT-PRO-9901",
+          "status": "Active",
+          "totalSumInsured": 5000000,
+          "remainingBalance": 5000000,
+          "validity": {
+            "startDate": "2025-03-15",
+            "endDate": "2026-03-14"
+          },
+          "insuredMembers": [
+            {
+              "memberId": 0,
+              "name": "Rajesh Kumar Sharma",
+              "relationship": "Self",
+              "dob": "1988-05-15",
+              "preExistingDiseases": [
+                "Diabetes (Type 2)"
+              ]
+            },
+            {
+              "memberId": 1,
+              "name": "Priya Sharma",
+              "relationship": "Spouse",
+              "dob": "1992-03-22",
+              "preExistingDiseases": [
+                "None"
+              ]
+            },
+            {
+              "memberId": 2,
+              "name": "Amit Sharma",
+              "relationship": "Son",
+              "dob": "2015-11-10",
+              "preExistingDiseases": [
+                "None"
+              ]
+            }
+          ]
+        },
+        {
+          "policyNumber": "HLT-SLV-1102",
+          "status": "Active",
+          "totalSumInsured": 500000,
+          "remainingBalance": 500000,
+          "validity": {
+            "startDate": "2025-03-15",
+            "endDate": "2026-03-14"
+          },
+          "insuredMembers": [
+            {
+              "memberId": 0,
+              "name": "Rajesh Kumar Sharma",
+              "relationship": "Self",
+              "dob": "1988-05-15",
+              "preExistingDiseases": [
+                "Diabetes (Type 2)"
+              ]
+            }
+          ]
+        }
       ],
       "claims": [
-        {
-          "claimId": "CLM-H-9921",
-          "policyNumber": "HLT-SLV-1102",
-          "dateOfClaim": "2024-11-12",
-          "claimAmount": "₹75,000",
-          "status": "Approved",
-          "description": "Dengue Fever Treatment at Apollo Hospital"
-        }
+        "CLM-H-9921",
+        "CLM-H-1002",
+        "CLM-77825"
       ],
-      "payout": {
+      "payoutDetails": {
+        "bankName": "Axis Bank",
+        "accountNumber": "915010045678901",
         "accountHolderName": "Rajesh Kumar Sharma",
-        "bankName": "ICICI Bank",
-        "accountNumber": "000401567890",
-        "ifscCode": "ICIC0000004",
-        "branchName": "Cyber Towers",
-        "otp": "verified"
+        "ifscCode": "UTIB0000010",
+        "branchName": "KPHB Colony"
       }
     },
     {
@@ -221,188 +171,626 @@
       "nominee": {
         "name": "Srinivas Iyer",
         "relation": "Father",
-        "gender": "male",
-        "dob": "1965-05-20",
-        "maritalStatus": "married",
         "contactNo": "9448012345",
+        "dob": "1965-05-20",
+        "gender": "male",
+        "maritalStatus": "married",
         "address": "Villa 12, Green Meadows, Bengaluru, Karnataka, 560035",
         "bankDetails": {
           "accountHolderName": "Srinivas Iyer",
           "bankName": "Canara Bank",
           "accountNumber": "0123101004567",
-          "ifscCode": "CNRB0000123",
+          "ifscCode": "CNRB0000456",
           "branchName": "MG Road Branch"
         }
       },
-      "beneficiaries": [
-        {
-          "name": "Laxmi Iyer",
-          "relation": "mother",
-          "contactNo": "9448055667",
-          "dob": "1970-08-15",
-          "gender": "female",
-          "address": "Villa 12, Green Meadows, Bengaluru"
-        }
-      ],
       "registeredPolicies": [
-        "HLT-FAM-5541",
-        "HLT-PRO-9901"
+        {
+          "policyNumber": "HLT-FAM-5541",
+          "status": "Active",
+          "totalSumInsured": 1500000,
+          "remainingBalance": 1500000,
+          "validity": {
+            "startDate": "2024-01-01",
+            "endDate": "2024-12-31"
+          },
+          "insuredMembers": [
+            {
+              "memberId": 0,
+              "name": "Ananya Laxmi Iyer",
+              "relationship": "Self",
+              "dob": "1994-11-02",
+              "preExistingDiseases": [
+                "Heart Disease (CAD, Heart Failure)"
+              ]
+            },
+            {
+              "memberId": 1,
+              "name": "Laxmi Iyer",
+              "relationship": "Mother",
+              "dob": "1970-08-15",
+              "preExistingDiseases": [
+                "None"
+              ]
+            }
+          ]
+        },
+        {
+          "policyNumber": "HLT-PRO-9901",
+          "status": "Active",
+          "totalSumInsured": 5000000,
+          "remainingBalance": 4880000,
+          "validity": {
+            "startDate": "2024-06-01",
+            "endDate": "2025-05-31"
+          },
+          "insuredMembers": [
+            {
+              "memberId": 0,
+              "name": "Ananya Laxmi Iyer",
+              "relationship": "Self",
+              "dob": "1994-11-02",
+              "preExistingDiseases": [
+                "Heart Disease (CAD, Heart Failure)"
+              ]
+            },
+            {
+              "memberId": 1,
+              "name": "Srinivas Iyer",
+              "relationship": "Father",
+              "dob": "1965-05-20",
+              "preExistingDiseases": [
+                "Hypertension"
+              ]
+            }
+          ]
+        },
+        {
+          "policyNumber": "HLT-2024-0001",
+          "status": "Active",
+          "totalSumInsured": 1000000,
+          "remainingBalance": 1000000,
+          "validity": {
+            "startDate": "2026-01-01",
+            "endDate": "2026-02-01"
+          },
+          "insuredMembers": [
+            {
+              "memberId": 0,
+              "name": "Ananya Laxmi Iyer",
+              "relationship": "Self",
+              "dob": "1994-11-02",
+              "preExistingDiseases": [
+                "Heart Disease (CAD, Heart Failure)"
+              ]
+            }
+          ]
+        }
       ],
       "claims": [
-        {
-          "claimId": "CLM-77823",
-          "policyNumber": "HLT-PRO-9901",
-          "dateOfClaim": "2024-09-05",
-          "claimAmount": "₹1,20,000",
-          "status": "Settled",
-          "description": "Laparoscopic Appendectomy at Manipal Hospital"
-        }
+        "CLM-77823"
       ],
-      "payout": {
+      "payoutDetails": {
         "accountHolderName": "Ananya Iyer",
         "bankName": "Axis Bank",
         "accountNumber": "915010045678901",
         "ifscCode": "UTIB0000010",
-        "branchName": "Sarjapur Road",
-        "otp": "verified_sms"
+        "branchName": "Sarjapur Road"
       }
-    },
-    {
-      "id": "d3ec",
-      "account": {
-        "emailId": "amit@gmail.com",
-        "password": "Amit@123",
-        "emailVerified": false,
-        "termsAccepted": true,
-        "confirmPassword": "Amit@123"
-      },
-      "personal": {
-        "name": {
-          "firstName": "Amit",
-          "middleName": "Kumar ",
-          "lastName": "Verma"
-        },
-        "dateOfBirth": "1988-11-02",
-        "gender": "male",
-        "maritalStatus": "married",
-        "mobileNo": "9988776655",
-        "altMobileNo": "",
-        "address": {
-          "roomNo": "H.No 45",
-          "street": "Model Town",
-          "city": "Ludhiana",
-          "state": "Punjab",
-          "zipCode": "141002"
-        },
-        "kyc": {
-          "idType": "",
-          "idNumber": "",
-          "fullNameAsPerId": ""
-        }
-      },
-      "nominee": {
-        "name": "Kiran Verma",
-        "relation": "Mother",
-        "gender": "female",
-        "dob": "1962-05-14",
-        "maritalStatus": "",
-        "contactNo": "9876543210",
-        "address": "H.No 45, Model Town, Ludhiana, Punjab, 141002",
-        "bankDetails": {
-          "accountHolderName": "",
-          "bankName": "",
-          "accountNumber": "",
-          "ifscCode": "",
-          "branchName": ""
-        }
-      },
-      "beneficiaries": [
-        {
-          "name": "Anjali Verma",
-          "relation": "daughter",
-          "contactNo": "9123123123",
-          "dob": "2018-09-20",
-          "gender": "female",
-          "address": "H.No 45, Model Town, Ludhiana"
-        }
-      ],
-      "registeredPolicies": [ "HLT-PRO-9901" , "HLT-FAM-5541"],
-      "payout": {
-        "accountHolderName": "Amit Kumar Verma",
-        "bankName": "Axis Bank",
-        "accountNumber": "912010098765432",
-        "ifscCode": "UTIB0000041",
-        "branchName": "Feroze Gandhi Market",
-        "otp": ""
-      },
-      "kyc": {
-        "idType": "pan",
-        "idNumber": "ZXYAB1234F",
-        "fullNameAsPerId": "Amit Kumar Verma"
-      },
-      "role": "user"
     }
   ],
   "allPolicies": [
     {
-      "id": "POL-001",
+      "id": 1,
       "policyName": "Care Shield Basic",
       "policyNumber": "HLT-2024-0001",
-      "policyType": "Health",
-      "coverageAmount": "₹10,00,000",
-      "waitingPeriod": "30 days",
+      "policyType": "Individual",
+      "coverageAmount": 1000000,
+      "waitingPeriodDays": 30,
       "premium": "₹1,200/month",
-      "startDate": "2025-01-01",
-      "endDate": "2026-01-01",
+      "roomRentLimit": 5000,
+      "coPayPercentage": 10,
+      "maxInsuredMembers": 1,
       "summary": "Standard health coverage for accidents and general hospitalization."
     },
     {
-      "id": "POL-002",
+      "id": 2,
       "policyName": "Gold Elite Health",
       "policyNumber": "HLT-GLD-7782",
-      "policyType": "Health",
-      "coverageAmount": "₹25,00,000",
-      "waitingPeriod": "15 days",
+      "policyType": "Individual",
+      "coverageAmount": 2500000,
+      "waitingPeriodDays": 15,
       "premium": "₹2,500/month",
-      "startDate": "2025-02-15",
-      "endDate": "2026-02-15",
+      "roomRentLimit": 10000,
+      "coPayPercentage": 0,
+      "maxInsuredMembers": 1,
       "summary": "Premium health plan with international coverage and zero co-pay."
     },
     {
-      "id": "POL-003",
+      "id": 3,
       "policyName": "Silver Saver Medical",
       "policyNumber": "HLT-SLV-1102",
-      "policyType": "Health",
-      "coverageAmount": "₹5,00,000",
-      "waitingPeriod": "30 days",
+      "policyType": "Individual",
+      "coverageAmount": 500000,
+      "waitingPeriodDays": 30,
       "premium": "₹800/month",
-      "startDate": "2025-01-10",
-      "endDate": "2026-01-10",
+      "roomRentLimit": 3000,
+      "coPayPercentage": 20,
+      "maxInsuredMembers": 1,
       "summary": "Affordable entry-level health insurance for individuals."
     },
     {
-      "id": "POL-004",
+      "id": 4,
       "policyName": "Family Floater Plus",
       "policyNumber": "HLT-FAM-5541",
-      "policyType": "Health",
-      "coverageAmount": "₹15,00,000",
-      "waitingPeriod": "30 days",
+      "policyType": "Floater",
+      "coverageAmount": 1500000,
+      "waitingPeriodDays": 30,
       "premium": "₹1,800/month",
-      "startDate": "2025-03-01",
-      "endDate": "2026-03-01",
-      "summary": "Comprehensive coverage for the whole family under one sum insured."
+      "roomRentLimit": 7000,
+      "coPayPercentage": 10,
+      "maxInsuredMembers": 5,
+      "summary": "Comprehensive coverage for the whole family under one shared sum insured."
     },
     {
-      "id": "POL-005",
-      "policyName": "Critical Care Pro",
+      "id": 5,
+      "policyName": "Critical Care Family",
       "policyNumber": "HLT-PRO-9901",
-      "policyType": "Health",
-      "coverageAmount": "₹50,00,000",
-      "waitingPeriod": "90 days",
+      "policyType": "Floater",
+      "coverageAmount": 5000000,
+      "waitingPeriodDays": 90,
       "premium": "₹3,200/month",
-      "startDate": "2025-04-20",
-      "endDate": "2027-04-20",
-      "summary": "High-sum insured plan specifically for critical illness and surgery."
+      "roomRentLimit": 15000,
+      "coPayPercentage": 5,
+      "maxInsuredMembers": 4,
+      "summary": "High-sum insured family plan specifically for critical illness and surgery."
+    }
+  ],
+  "allClaims": [
+    {
+      "claimId": "CLM-H-9921",
+      "policyholderId": "CW-2025-1093",
+      "policyNumber": "HLT-SLV-1102",
+      "patientName": "Rajesh Kumar Sharma",
+      "status": "Success",
+      "hospitalDetails": {
+        "name": "Apollo Hospital",
+        "city": "Hyderabad",
+        "doctorName": "Dr. Sandeep Reddy",
+        "admissionDate": "2024-11-05",
+        "dischargeDate": "2024-11-10"
+      },
+      "treatmentDetails": {
+        "diagnosis": "Dengue Fever",
+        "treatmentType": "In-patient",
+        "procedurePerformed": "Fluid Management & Monitoring",
+        "isCritical": false,
+        "stayType": "Semi-Private Room"
+      },
+      "billing": {
+        "totalBillAmount": 85000,
+        "roomRentPerDay": 4000,
+        "claimedAmount": 75000,
+        "approvedAmount": 60000,
+        "transactionId": "TXN-772109"
+      },
+      "attachedDocuments": [
+        {
+          "name": "discharge_summary_rajesh.pdf",
+          "type": "Discharge Summary",
+          "size": 2457600,
+          "uploadedDate": "2024-11-11T09:30:00Z",
+          "path": "/uploads/claims/CLM-H-9921/discharge_summary_rajesh.pdf"
+        },
+        {
+          "name": "hospital_bill_apollo.pdf",
+          "type": "Final Hospital Bill",
+          "size": 1843200,
+          "uploadedDate": "2024-11-11T09:32:00Z",
+          "path": "/uploads/claims/CLM-H-9921/hospital_bill_apollo.pdf"
+        },
+        {
+          "name": "payment_receipt.jpg",
+          "type": "Payment Receipt",
+          "size": 987654,
+          "uploadedDate": "2024-11-11T09:35:00Z",
+          "path": "/uploads/claims/CLM-H-9921/payment_receipt.jpg"
+        },
+        {
+          "name": "blood_test_reports.pdf",
+          "type": "Diagnostic Reports",
+          "size": 1234567,
+          "uploadedDate": "2024-11-11T09:38:00Z",
+          "path": "/uploads/claims/CLM-H-9921/blood_test_reports.pdf"
+        }
+      ]
+    },
+    {
+      "claimId": "CLM-H-1002",
+      "policyholderId": "CW-2025-1093",
+      "policyNumber": "HLT-PRO-9901",
+      "patientName": "Amit Sharma",
+      "status": "Success",
+      "hospitalDetails": {
+        "name": "Rainbow Childrens Hospital",
+        "city": "Hyderabad",
+        "doctorName": "Dr. V. K. Singh",
+        "admissionDate": "2025-12-20",
+        "dischargeDate": "2025-12-23"
+      },
+      "treatmentDetails": {
+        "diagnosis": "Viral Pneumonia",
+        "treatmentType": "In-patient",
+        "procedurePerformed": "Oxygen Support & Nebulization",
+        "isCritical": false,
+        "stayType": "General Ward"
+      },
+      "billing": {
+        "totalBillAmount": 40000,
+        "roomRentPerDay": 2500,
+        "claimedAmount": 40000,
+        "approvedAmount": 38000,
+        "transactionId": "TXN-881102"
+      },
+      "attachedDocuments": [
+        {
+          "name": "discharge_summary_amit.pdf",
+          "type": "Discharge Summary",
+          "size": 2156789,
+          "uploadedDate": "2025-12-24T14:20:00Z",
+          "path": "/uploads/claims/CLM-H-1002/discharge_summary_amit.pdf"
+        },
+        {
+          "name": "rainbow_hospital_bill.pdf",
+          "type": "Final Hospital Bill",
+          "size": 1567890,
+          "uploadedDate": "2025-12-24T14:22:00Z",
+          "path": "/uploads/claims/CLM-H-1002/rainbow_hospital_bill.pdf"
+        },
+        {
+          "name": "payment_proof.png",
+          "type": "Payment Receipt",
+          "size": 856234,
+          "uploadedDate": "2025-12-24T14:25:00Z",
+          "path": "/uploads/claims/CLM-H-1002/payment_proof.png"
+        }
+      ]
+    },
+    {
+      "claimId": "CLM-77823",
+      "policyholderId": "CW-2025-4421",
+      "policyNumber": "HLT-PRO-9901",
+      "patientName": "Ananya Iyer",
+      "status": "Success",
+      "hospitalDetails": {
+        "name": "Manipal Hospital",
+        "city": "Bengaluru",
+        "doctorName": "Dr. Meenakshi Rao",
+        "admissionDate": "2024-09-05",
+        "dischargeDate": "2024-09-07"
+      },
+      "treatmentDetails": {
+        "diagnosis": "Acute Appendicitis",
+        "treatmentType": "Surgical",
+        "procedurePerformed": "Laparoscopic Appendectomy",
+        "isCritical": true,
+        "stayType": "Private Suite"
+      },
+      "billing": {
+        "totalBillAmount": 126315,
+        "roomRentPerDay": 12000,
+        "claimedAmount": 120000,
+        "approvedAmount": 114000,
+        "transactionId": "TXN-991103"
+      },
+      "attachedDocuments": [
+        {
+          "name": "discharge_summary_ananya.pdf",
+          "type": "Discharge Summary",
+          "size": 3145728,
+          "uploadedDate": "2024-09-08T11:15:00Z",
+          "path": "/uploads/claims/CLM-77823/discharge_summary_ananya.pdf"
+        },
+        {
+          "name": "manipal_final_bill.pdf",
+          "type": "Final Hospital Bill",
+          "size": 2234567,
+          "uploadedDate": "2024-09-08T11:18:00Z",
+          "path": "/uploads/claims/CLM-77823/manipal_final_bill.pdf"
+        },
+        {
+          "name": "payment_receipt_manipal.jpg",
+          "type": "Payment Receipt",
+          "size": 1123456,
+          "uploadedDate": "2024-09-08T11:20:00Z",
+          "path": "/uploads/claims/CLM-77823/payment_receipt_manipal.jpg"
+        },
+        {
+          "name": "ultrasound_report.pdf",
+          "type": "Diagnostic Reports",
+          "size": 1876543,
+          "uploadedDate": "2024-09-08T11:22:00Z",
+          "path": "/uploads/claims/CLM-77823/ultrasound_report.pdf"
+        },
+        {
+          "name": "surgery_report.pdf",
+          "type": "Surgical Report",
+          "size": 2456789,
+          "uploadedDate": "2024-09-08T11:25:00Z",
+          "path": "/uploads/claims/CLM-77823/surgery_report.pdf"
+        }
+      ]
+    },
+    {
+      "claimId": "CLM-77824",
+      "policyholderId": "CW-2025-4421",
+      "policyNumber": "HLT-FAM-5541",
+      "patientName": "Laxmi Iyer",
+      "status": "Success",
+      "hospitalDetails": {
+        "name": "Cloudnine Hospital",
+        "city": "Bengaluru",
+        "doctorName": "Dr. Anita George",
+        "admissionDate": "2025-01-15",
+        "dischargeDate": "2025-01-18"
+      },
+      "treatmentDetails": {
+        "diagnosis": "Severe Gastritis",
+        "treatmentType": "In-patient",
+        "procedurePerformed": "Endoscopy and Medication",
+        "isCritical": false,
+        "stayType": "Twin Sharing"
+      },
+      "billing": {
+        "totalBillAmount": 55000,
+        "roomRentPerDay": 5000,
+        "claimedAmount": 50000,
+        "approvedAmount": 45000,
+        "transactionId": "TXN-991104"
+      },
+      "attachedDocuments": [
+        {
+          "name": "discharge_summary_laxmi.pdf",
+          "type": "Discharge Summary",
+          "size": 1987654,
+          "uploadedDate": "2025-01-19T10:30:00Z",
+          "path": "/uploads/claims/CLM-77824/discharge_summary_laxmi.pdf"
+        },
+        {
+          "name": "cloudnine_bill.pdf",
+          "type": "Final Hospital Bill",
+          "size": 1456789,
+          "uploadedDate": "2025-01-19T10:32:00Z",
+          "path": "/uploads/claims/CLM-77824/cloudnine_bill.pdf"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "type": "Payment Receipt",
+          "size": 876543,
+          "uploadedDate": "2025-01-19T10:35:00Z",
+          "path": "/uploads/claims/CLM-77824/payment_receipt.pdf"
+        },
+        {
+          "name": "endoscopy_report.pdf",
+          "type": "Diagnostic Reports",
+          "size": 1654321,
+          "uploadedDate": "2025-01-19T10:38:00Z",
+          "path": "/uploads/claims/CLM-77824/endoscopy_report.pdf"
+        }
+      ]
+    },
+    {
+      "claimId": "CLM-77825",
+      "policyholderId": "CW-2025-4421",
+      "policyNumber": "HLT-PRO-9901",
+      "patientName": "Srinivas Iyer",
+      "status": "Pending",
+      "hospitalDetails": {
+        "name": "Fortis Hospital",
+        "city": "Bengaluru",
+        "doctorName": "Dr. Raghavan",
+        "admissionDate": "2025-02-10",
+        "dischargeDate": "2025-02-15"
+      },
+      "treatmentDetails": {
+        "diagnosis": "Knee Replacement",
+        "treatmentType": "Surgical",
+        "procedurePerformed": "Total Knee Arthroplasty",
+        "isCritical": false,
+        "stayType": "Private Room"
+      },
+      "billing": {
+        "totalBillAmount": 200000,
+        "roomRentPerDay": 8000,
+        "claimedAmount": 190000,
+        "approvedAmount": 0,
+        "transactionId": null
+      },
+      "attachedDocuments": [
+        {
+          "name": "discharge_summary_srinivas.pdf",
+          "type": "Discharge Summary",
+          "size": 2567890,
+          "uploadedDate": "2025-02-16T15:45:00Z",
+          "path": "/uploads/claims/CLM-77825/discharge_summary_srinivas.pdf"
+        },
+        {
+          "name": "fortis_hospital_bill.pdf",
+          "type": "Final Hospital Bill",
+          "size": 2123456,
+          "uploadedDate": "2025-02-16T15:48:00Z",
+          "path": "/uploads/claims/CLM-77825/fortis_hospital_bill.pdf"
+        },
+        {
+          "name": "xray_report.pdf",
+          "type": "Diagnostic Reports",
+          "size": 1765432,
+          "uploadedDate": "2025-02-16T15:50:00Z",
+          "path": "/uploads/claims/CLM-77825/xray_report.pdf"
+        }
+      ]
+    },
+    {
+      "id": "f299",
+      "claimId": "CLM-2026-98JOV",
+      "policyholderId": "CW-2025-4421",
+      "policyNumber": "HLT-PRO-9901",
+      "patientName": "Srinivas Iyer",
+      "status": "Success",
+      "hospitalDetails": {
+        "name": "Apollo Hospital",
+        "city": "Bengaluru",
+        "doctorName": "Dr. Rajesh Kumar",
+        "admissionDate": "2026-01-01",
+        "dischargeDate": "2026-01-11"
+      },
+      "treatmentDetails": {
+        "diagnosis": "Dengue Fever",
+        "treatmentType": "In-patient",
+        "procedurePerformed": "Monitoring",
+        "isCritical": false,
+        "stayType": "General Ward"
+      },
+      "billing": {
+        "totalBillAmount": "25000",
+        "roomRentPerDay": 0,
+        "claimedAmount": 0,
+        "approvedAmount": 20000,
+        "transactionId": ""
+      },
+      "attachedDocuments": []
+    }
+  ],
+  "allTransactions": [
+    {
+      "transactionId": "TXN-772109",
+      "claimId": "CLM-H-9921",
+      "policyId": "HLT-2024-0001",
+      "policyholderId": "CW-2025-1093",
+      "amount": 60000,
+      "status": "success",
+      "paymentDetails": {
+        "method": "NEFT",
+        "bankName": "ICICI Bank",
+        "utrNumber": "ICICIR5202411150001",
+        "processedDate": "2024-11-16T10:00:00Z"
+      },
+      "failureReason": null
+    },
+    {
+      "transactionId": "TXN-881102",
+      "claimId": "CLM-H-1002",
+      "policyholderId": "CW-2025-1093",
+      "policyId": "HLT-SLV-1102",
+      "amount": 38000,
+      "status": "success",
+      "paymentDetails": {
+        "method": "IMPS",
+        "bankName": "HDFC Bank",
+        "utrNumber": "HDFCP992810022",
+        "processedDate": "2025-12-25T11:30:00Z"
+      },
+      "failureReason": null
+    },
+    {
+      "transactionId": "TXN-991103",
+      "claimId": "CLM-77823",
+      "policyId": "HLT-PRO-9901",
+      "policyholderId": "CW-2025-4421",
+      "amount": 114000,
+      "status": "pending",
+      "paymentDetails": {
+        "method": "NEFT",
+        "bankName": "Axis Bank",
+        "utrNumber": "",
+        "processedDate": ""
+      },
+      "failureReason": null
+    },
+    {
+      "transactionId": "TXN-991104",
+      "claimId": "CLM-77824",
+      "policyholderId": "CW-2025-4421",
+      "policyId": "HLT-PRO-9901",
+      "amount": 45000,
+      "status": "rejected",
+      "paymentDetails": {
+        "method": "RTGS",
+        "bankName": "Axis Bank",
+        "utrNumber": null,
+        "processedDate": "2025-01-20T14:45:00Z"
+      },
+      "failureReason": "Invalid IFSC Code"
+    }
+  ],
+  "preExistingDiseases": [
+    {
+      "id": 1,
+      "name": "Diabetes (Type 1 or Type 2)"
+    },
+    {
+      "id": 2,
+      "name": "Hypertension (High Blood Pressure)"
+    },
+    {
+      "id": 3,
+      "name": "Heart Disease (CAD, Heart Failure)"
+    },
+    {
+      "id": 4,
+      "name": "Asthma"
+    },
+    {
+      "id": 5,
+      "name": "Chronic Obstructive Pulmonary Disease (COPD)"
+    },
+    {
+      "id": 6,
+      "name": "Kidney Disease (Chronic Kidney Disease)"
+    },
+    {
+      "id": 7,
+      "name": "Liver Disease (Cirrhosis, Hepatitis)"
+    },
+    {
+      "id": 8,
+      "name": "Thyroid Disorder (Hypothyroidism, Hyperthyroidism)"
+    },
+    {
+      "id": 9,
+      "name": "Cancer (Any Type)"
+    },
+    {
+      "id": 10,
+      "name": "Stroke"
+    },
+    {
+      "id": 11,
+      "name": "Arthritis (Rheumatoid, Osteoarthritis)"
+    },
+    {
+      "id": 12,
+      "name": "Epilepsy"
+    },
+    {
+      "id": 13,
+      "name": "Mental Health Disorder (Depression, Anxiety)"
+    },
+    {
+      "id": 14,
+      "name": "Tuberculosis"
+    },
+    {
+      "id": 15,
+      "name": "HIV/AIDS"
+    },
+    {
+      "id": 16,
+      "name": "Obesity"
+    },
+    {
+      "id": 17,
+      "name": "None"
     }
   ]
 }

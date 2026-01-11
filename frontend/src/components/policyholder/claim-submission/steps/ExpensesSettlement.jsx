@@ -1,14 +1,15 @@
 import React from 'react';
 import { useFormContext } from "react-hook-form";
 import { useNavigate } from 'react-router-dom';
+import { formatCurrency } from '../../../../utils/formatters';
 
 const ExpensesSettlement = ({ bank }) => {
 
   const {register, watch} = useFormContext();
 
-  const pre = watch("expenses.preHosp") || 0;
-  const hosp = watch("expenses.hospBill") || 0;
-  const post = watch("expenses.postHosp") || 0;
+  const totalBillAmount = watch("billing.totalBillAmount") || 0;
+  const roomRentPerDay = watch("billing.roomRentPerDay") || 0;
+  const claimedAmount = watch("billing.claimedAmount") || 0;
 
   const navigate = useNavigate();
 
@@ -24,26 +25,50 @@ const ExpensesSettlement = ({ bank }) => {
       </h5>
 
       <div className="row g-4">
-        {/* Section 1: Claim Amount Breakdown */}
+        {/* Section 1: Billing Details */}
         <div className="col-12">
-          <label className="form-label fw-bold text-dark">Estimated Claim Amount</label>
+          <label className="form-label fw-bold text-dark">Billing Information</label>
           <div className="row g-3">
             <div className="col-md-4">
               <div className="form-floating mb-3">
-                <input {...register("expenses.preHosp")} type="number" className="form-control border-0 bg-light shadow-sm" id="preHosp" placeholder="0" />
-                <label htmlFor="preHosp">Pre-Hospitalization</label>
+                <input 
+                  {...register("billing.totalBillAmount", { 
+                    required: "Total bill amount is required",
+                    min: { value: 1, message: "Amount must be greater than 0" }
+                  })} 
+                  type="number" 
+                  className="form-control border-primary-subtle bg-white shadow-sm fw-bold" 
+                  id="totalBillAmount" 
+                  placeholder="0" 
+                />
+                <label htmlFor="totalBillAmount" className="text-primary">Total Bill Amount</label>
               </div>
             </div>
             <div className="col-md-4">
               <div className="form-floating mb-3">
-                <input {...register("expenses.hospBill", { required: true })} type="number" className="form-control border-primary-subtle bg-white shadow-sm fw-bold" id="hosp" placeholder="0" />
-                <label htmlFor="hosp" className="text-primary">Hospitalization Bill</label>
+                <input 
+                  {...register("billing.roomRentPerDay")} 
+                  type="number" 
+                  className="form-control border-0 bg-light shadow-sm" 
+                  id="roomRentPerDay" 
+                  placeholder="0" 
+                />
+                <label htmlFor="roomRentPerDay">Room Rent (Per Day)</label>
               </div>
             </div>
             <div className="col-md-4">
               <div className="form-floating mb-3">
-                <input {...register("expenses.postHosp")} type="number" className="form-control border-0 bg-light shadow-sm" id="postHosp" placeholder="0" />
-                <label htmlFor="postHosp">Post-Hospitalization</label>
+                <input 
+                  {...register("billing.claimedAmount", { 
+                    required: "Claimed amount is required",
+                    min: { value: 1, message: "Amount must be greater than 0" }
+                  })} 
+                  type="number" 
+                  className="form-control border-0 bg-light shadow-sm" 
+                  id="claimedAmount" 
+                  placeholder="0" 
+                />
+                <label htmlFor="claimedAmount">Claimed Amount</label>
               </div>
             </div>
           </div>
@@ -103,7 +128,7 @@ const ExpensesSettlement = ({ bank }) => {
       <div className="alert alert-warning border-0 mt-4 py-3 d-flex align-items-start shadow-sm" style={{ borderRadius: '10px' }}>
         <i className="bi bi-exclamation-triangle-fill me-3 fs-4 text-warning"></i>
         <div className="small">
-          The reimbursement will be directly credited to this account. Ensure the account is active to avoid delays in the settlement of <strong>₹{pre+post+hosp}</strong>.
+          The reimbursement will be directly credited to this account. Ensure the account is active to avoid delays in the settlement of <strong>{formatCurrency(claimedAmount || totalBillAmount)}</strong>.
         </div>
       </div>
     </div>

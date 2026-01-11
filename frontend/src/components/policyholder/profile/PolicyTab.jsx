@@ -1,68 +1,191 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from "react-hot-toast";
 import { Button, Table } from 'react-bootstrap';
 import AddPolicyModal from "../../common/policy/AddPolicyModal.jsx"
 
-const PolicyTab = ({ policyList }) => {
-  const [policies, setPolicies] = useState([]);
+const styles = {
+  headerSection: {
+    background: '#667eea',
+    padding: '1.5rem',
+    borderRadius: '12px',
+    marginBottom: '1.5rem',
+    color: 'white'
+  },
+  addButton: {
+    background: 'white',
+    color: '#667eea',
+    border: 'none',
+    borderRadius: '8px',
+    padding: '0.6rem 1.5rem',
+    fontWeight: '600',
+    fontSize: '0.9rem',
+    boxShadow: '0 4px 12px rgba(255,255,255,0.3)',
+    transition: 'all 0.3s ease'
+  },
+  tableContainer: {
+    background: 'white',
+    borderRadius: '12px',
+    overflow: 'hidden',
+    boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+  },
+  emptyState: {
+    textAlign: 'center',
+    padding: '3rem 2rem',
+    background: '#f8f9fa',
+    borderRadius: '12px',
+    border: '2px dashed #dee2e6'
+  }
+};
+
+const PolicyTab = ({ policyList = [], onAddPolicy, onRemovePolicy }) => {
   const [showModal, setShowModal] = useState(false);
 
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const res = await fetch('http://localhost:5000/allPolicies');
-      const data = await res.json();
-      const matched = data.filter(p => policyList.includes(p.policyNumber));
-      setPolicies(matched);
-    };
-    fetchData();
-  }, [policyList]);
-
-  const handleAdd = (policy) => {
-    const exists = policies.some(p => p.policyNumber === policy.policyNumber);
+  const handleAdd = (policyData) => {
+    const exists = policyList.some(p => p.policyNumber === policyData.policyNumber);
     if (exists) {
       toast.error("You already have this policy.");
-    } else {
-      setPolicies([...policies, policy]);
-      toast.success(`${policy.policyName} added.`);
+      return;
     }
+    
+    // Call parent handler to update both state and db.json
+    onAddPolicy(policyData);
+    setShowModal(false);
   };
 
-  const handleRemovePolicy = ( id ) =>{
-    setPolicies(policies.filter(item => item.id !== id))
-    toast.error("Policy removed.");
-  }
+  const handleRemovePolicy = (policyNumber) => {
+    // Call parent handler to update both state and db.json
+    onRemovePolicy(policyNumber);
+  };
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5 className="mb-0 text-primary">Active Policies</h5>
-        <Button variant="success" size="sm" onClick={() => setShowModal(true)}>
-          Add New Policy
-        </Button>
+      <div style={styles.headerSection}>
+        <div className="d-flex justify-content-between align-items-center">
+          <div>
+            <h5 className="mb-1 fw-bold">
+              <i className="bi bi-file-earmark-medical-fill me-2"></i>
+              Active Health Insurance Policies
+            </h5>
+            <p className="mb-0 opacity-75" style={{ fontSize: '0.85rem' }}>
+              Manage your registered health insurance coverage
+            </p>
+          </div>
+          <button
+            style={styles.addButton}
+            onClick={() => setShowModal(true)}
+            onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
+            onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+          >
+            <i className="bi bi-plus-circle-fill me-2"></i>
+            Add Policy
+          </button>
+        </div>
       </div>
 
-      {policies.length > 0 ? (
-        <div className="table-responsive">
-          <Table bordered hover size="sm" className="bg-white">
-            <thead className="table-light">
+      {policyList.length > 0 ? (
+        <div style={styles.tableContainer}>
+          <Table hover responsive className="mb-0">
+            <thead style={{ background: '#f8f9fa', borderBottom: '2px solid #dee2e6' }}>
               <tr>
-                <th>Policy Name</th>
-                <th>Policy Number</th>
-                <th>Coverage Amount</th>
-                <th>Premium</th>
-                <th className="text-center">Action</th>
+                <th className="py-3 px-4 text-uppercase fw-semibold" style={{ fontSize: '0.75rem', color: '#6c757d', letterSpacing: '0.5px' }}>
+                  Policy Details
+                </th>
+                <th className="py-3 px-4 text-uppercase fw-semibold" style={{ fontSize: '0.75rem', color: '#6c757d', letterSpacing: '0.5px' }}>
+                  Status
+                </th>
+                <th className="py-3 px-4 text-uppercase fw-semibold" style={{ fontSize: '0.75rem', color: '#6c757d', letterSpacing: '0.5px' }}>
+                  Coverage
+                </th>
+                <th className="py-3 px-4 text-uppercase fw-semibold" style={{ fontSize: '0.75rem', color: '#6c757d', letterSpacing: '0.5px' }}>
+                  Validity
+                </th>
+                <th className="py-3 px-4 text-uppercase fw-semibold" style={{ fontSize: '0.75rem', color: '#6c757d', letterSpacing: '0.5px' }}>
+                  Insured Members
+                </th>
+                <th className="py-3 px-4 text-center text-uppercase fw-semibold" style={{ fontSize: '0.75rem', color: '#6c757d', letterSpacing: '0.5px' }}>
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody>
-              {policies.map((p) => (
-                <tr key={p.id}>
-                  <td>{p.policyName}</td>
-                  <td>{p.policyNumber}</td>
-                  <td>{p.coverageAmount}</td>
-                  <td>{p.premium}</td>
-                  <td className="text-center">
-                    <Button variant="outline-danger" size="sm" onClick={ () => handleRemovePolicy(p.id)}>
+              {policyList.map((p, idx) => (
+                <tr key={idx} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                  <td className="py-3 px-4">
+                    <div className="fw-bold text-primary mb-1" style={{ fontSize: '0.95rem' }}>
+                      {p.policyNumber}
+                    </div>
+                    <div className="text-muted" style={{ fontSize: '0.8rem' }}>
+                      { p.policyName || 'Health Insurance Policy'}
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span 
+                      className={`badge ${p.status === 'Active' ? 'bg-success' : 'bg-secondary'}`}
+                      style={{ 
+                        padding: '0.5rem 1rem', 
+                        borderRadius: '20px',
+                        fontSize: '0.75rem',
+                        fontWeight: '600'
+                      }}
+                    >
+                      <i className={`bi ${p.status === 'Active' ? 'bi-check-circle' : 'bi-x-circle'} me-1`}></i>
+                      {p.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="fw-bold text-dark" style={{ fontSize: '0.95rem' }}>
+                      ₹{(p.totalSumInsured / 100000).toFixed(1)}L
+                    </div>
+                    <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                      Balance: ₹{(p.remainingBalance / 100000).toFixed(1)}L
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    {p.validity ? (
+                      <div style={{ fontSize: '0.85rem' }}>
+                        <div className="text-dark fw-medium">
+                          <i className="bi bi-calendar-check text-success me-1"></i>
+                          {p.validity.startDate}
+                        </div>
+                        <div className="text-muted">
+                          <i className="bi bi-calendar-x text-danger me-1"></i>
+                          {p.validity.endDate}
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-muted fst-italic">Not set</span>
+                    )}
+                  </td>
+                  <td className="py-3 px-4">
+                    {p.insuredMembers && p.insuredMembers.length > 0 ? (
+                      <div>
+                        {p.insuredMembers.map((member, mIdx) => (
+                          <div key={mIdx} className="mb-1" style={{ fontSize: '0.85rem' }}>
+                            <i className="bi bi-person-fill text-primary me-1"></i>
+                            <strong>{member.name}</strong>
+                            <span className="text-muted ms-1">({member.relationship})</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-muted fst-italic" style={{ fontSize: '0.85rem' }}>
+                        <i className="bi bi-person text-primary me-1"></i>
+                        Self Only
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <Button 
+                      variant="outline-danger" 
+                      size="sm"
+                      onClick={() => handleRemovePolicy(p.policyNumber)}
+                      style={{ 
+                        borderRadius: '8px', 
+                        fontWeight: '600',
+                        fontSize: '0.8rem'
+                      }}
+                    >
+                      <i className="bi bi-trash me-1"></i>
                       Remove
                     </Button>
                   </td>
@@ -71,9 +194,27 @@ const PolicyTab = ({ policyList }) => {
             </tbody>
           </Table>
         </div>
-      ) : <p className="alert alert-info">No active policies found.</p>}
+      ) : (
+        <div style={styles.emptyState}>
+          <div className="mb-3">
+            <i className="bi bi-inbox" style={{ fontSize: '3rem', color: '#dee2e6' }}></i>
+          </div>
+          <h6 className="fw-semibold mb-2" style={{ color: '#6c757d' }}>No Policies Found</h6>
+          <p className="text-muted mb-3" style={{ fontSize: '0.9rem' }}>
+            You haven't registered any health insurance policies yet.
+          </p>
+          <button
+            className="btn btn-primary"
+            onClick={() => setShowModal(true)}
+            style={{ borderRadius: '8px', fontWeight: '600' }}
+          >
+            <i className="bi bi-plus-circle-fill me-2"></i>
+            Add Your First Policy
+          </button>
+        </div>
+      )}
 
-      {/* Segregated Modal */}
+      {/* Add Policy Modal */}
       <AddPolicyModal 
         show={showModal} 
         handleClose={() => setShowModal(false)} 

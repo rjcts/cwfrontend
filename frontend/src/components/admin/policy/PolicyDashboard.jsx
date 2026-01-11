@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Container, Button, Modal, Form, Row, Col } from 'react-bootstrap';
 
 const PolicyDashboard = () => {
   const [showModal, setShowModal] = useState(false);
+  const [allPolicies, setAllPolicies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   
   const COLORS = {
     bg: '#f9fafb',
@@ -13,13 +16,52 @@ const PolicyDashboard = () => {
     success: '#10b981',
   };
 
-  const allPolicies = [
-    { id: "POL-001", name: "Care Shield Basic", number: "HLT-2024-0001", type: "Health", coverage: "₹10,00,000", waiting: "30 days", premium: "₹1,200/mo", rules: ["Pre-existing (2yr Wait)", "Accident Cover"], exclusions: ["Cosmetic Surgery", "Self-Injury"] },
-    { id: "POL-002", name: "Gold Elite Health", number: "HLT-GLD-7782", type: "Health", coverage: "₹25,00,000", waiting: "15 days", premium: "₹2,500/mo", rules: ["Global Coverage", "Zero Co-pay"], exclusions: ["Weight Loss Treatment"] },
-    { id: "POL-003", name: "Silver Saver Medical", number: "HLT-SLV-1102", type: "Health", coverage: "₹5,00,000", waiting: "30 days", premium: "₹800/mo", rules: ["OPD Cover (Lmt)", "Day Care"], exclusions: ["Dental (Unspecified)"] },
-    { id: "POL-004", name: "Family Floater Plus", number: "HLT-FAM-5541", type: "Health", coverage: "₹15,00,000", waiting: "30 days", premium: "₹1,800/mo", rules: ["Maternity Benefit", "New Born Cover"], exclusions: ["External Congenital"] },
-    { id: "POL-005", name: "Critical Care Pro", number: "HLT-PRO-9901", type: "Health", coverage: "₹50,00,000", waiting: "90 days", premium: "₹3,200/mo", rules: ["36 Critical Illnesses", "Lump Sum Payout"], exclusions: ["Pre-existing (4yr Wait)"] }
-  ];
+  useEffect(() => {
+    const fetchPolicies = async () => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        const response = await fetch('http://localhost:5000/allPolicies');
+        const data = await response.json();
+        setAllPolicies(data || []);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching policies:', error);
+        setError('Failed to load policies');
+        setLoading(false);
+      }
+    };
+
+    fetchPolicies();
+  }, []);
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount);
+  };
+
+  const getPolicyRules = (policy) => {
+    const rules = [];
+    if (policy.coPayPercentage === 0) rules.push('Zero Co-pay');
+    if (policy.coPayPercentage > 0) rules.push(`${policy.coPayPercentage}% Co-pay`);
+    if (policy.maxInsuredMembers > 1) rules.push(`Family Cover (${policy.maxInsuredMembers} members)`);
+    if (policy.waitingPeriodDays <= 15) rules.push('Quick Activation');
+    if (policy.coverageAmount >= 2500000) rules.push('Premium Coverage');
+    if (policy.roomRentLimit >= 10000) rules.push('High Room Rent Limit');
+    return rules.length > 0 ? rules : ['Standard Coverage'];
+  };
+
+  const getPolicyExclusions = (policy) => {
+    const exclusions = [];
+    if (policy.coPayPercentage > 15) exclusions.push('High Co-pay Required');
+    if (policy.waitingPeriodDays > 60) exclusions.push('Extended Waiting Period');
+    if (policy.coverageAmount < 1000000) exclusions.push('Limited Coverage');
+    return exclusions.length > 0 ? exclusions : ['Standard Exclusions Apply'];
+  };
 
   const existingRuleset = ["Zero Co-pay", "Maternity Benefit", "Accident Cover", "OPD Cover", "Global Coverage", "Critical Illness Payout"];
 
@@ -37,7 +79,9 @@ const PolicyDashboard = () => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
           <div>
             <h2 style={{ fontSize: '1.5rem', fontWeight: '700', color: COLORS.textMain, margin: 0 }}>Policy Repository</h2>
-            <p style={{ color: COLORS.textMuted, fontSize: '0.85rem', margin: '4px 0 0' }}>Manage product rules and coverage limits</p>
+            <p style={{ color: COLORS.textMuted, fontSize: '0.85rem', margin: '4px 0 0' }}>
+              Manage product rules and coverage limits • {allPolicies.length} {allPolicies.length === 1 ? 'policy' : 'policies'}
+            </p>
           </div>
           <Button 
             onClick={() => setShowModal(true)}
@@ -47,38 +91,77 @@ const PolicyDashboard = () => {
           </Button>
         </div>
 
-        {/* Policy List Layout */}
-        <div style={{ backgroundColor: '#fff', borderRadius: '12px', border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
-          {allPolicies.map((p, idx) => (
-            <div key={p.id} style={{ padding: '2rem', borderBottom: idx !== allPolicies.length - 1 ? `1px solid ${COLORS.border}` : 'none' }}>
-              <Row>
-                <Col md={4}>
-                  <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>{p.number}</div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: '700', color: COLORS.textMain }}>{p.name}</div>
-                  <div style={{ marginTop: '12px' }}>
-                    <span style={{ fontSize: '0.8rem', backgroundColor: '#eff6ff', color: COLORS.primary, padding: '4px 10px', borderRadius: '4px', fontWeight: '600' }}>{p.coverage}</span>
-                  </div>
-                </Col>
-                
-                <Col md={4} style={{ borderLeft: `1px solid ${COLORS.border}`, borderRight: `1px solid ${COLORS.border}`, paddingLeft: '2rem' }}>
-                  <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '8px' }}>Active Rules</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {p.rules.map(r => (
-                      <span key={r} style={{ fontSize: '0.75rem', color: COLORS.textMain, backgroundColor: '#f3f4f6', padding: '2px 8px', borderRadius: '4px' }}>• {r}</span>
-                    ))}
-                  </div>
-                </Col>
-
-                <Col md={4} style={{ paddingLeft: '2rem' }}>
-                  <div style={{ fontSize: '0.65rem', fontWeight: '700', color: '#dc2626', textTransform: 'uppercase', marginBottom: '8px' }}>Critical Exclusions</div>
-                  <div style={{ fontSize: '0.8rem', color: COLORS.textMuted }}>
-                    {p.exclusions.join(', ')}
-                  </div>
-                </Col>
-              </Row>
+        {/* Loading State */}
+        {loading ? (
+          <div className="text-center p-5">
+            <div className="spinner-border text-primary" role="status">
+              <span className="visually-hidden">Loading...</span>
             </div>
-          ))}
-        </div>
+            <p className="mt-3" style={{ color: COLORS.textMuted }}>Loading policies...</p>
+          </div>
+        ) : error ? (
+          <div className="text-center p-5">
+            <i className="bi bi-exclamation-triangle-fill text-warning" style={{ fontSize: '3rem' }}></i>
+            <p className="mt-3" style={{ color: COLORS.textMain }}>{error}</p>
+          </div>
+        ) : allPolicies.length === 0 ? (
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '3rem', 
+            backgroundColor: '#fff', 
+            borderRadius: '12px',
+            border: `1px dashed ${COLORS.border}`
+          }}>
+            <p style={{ color: COLORS.textMuted, margin: 0 }}>No policies available</p>
+          </div>
+        ) : (
+          /* Policy List Layout */
+          <div style={{ backgroundColor: '#fff', borderRadius: '12px', border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
+            {allPolicies.map((p, idx) => (
+              <div key={p.id} style={{ padding: '2rem', borderBottom: idx !== allPolicies.length - 1 ? `1px solid ${COLORS.border}` : 'none' }}>
+                <Row>
+                  <Col md={4}>
+                    <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>{p.policyNumber}</div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: '700', color: COLORS.textMain }}>{p.policyName}</div>
+                    <div style={{ marginTop: '12px' }}>
+                      <span style={{ fontSize: '0.8rem', backgroundColor: '#eff6ff', color: COLORS.primary, padding: '4px 10px', borderRadius: '4px', fontWeight: '600' }}>
+                        {formatCurrency(p.coverageAmount)}
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: COLORS.textMuted, marginLeft: '10px' }}>
+                        {p.policyType}
+                      </span>
+                    </div>
+                    <div style={{ marginTop: '8px', fontSize: '0.8rem', color: COLORS.textMuted }}>
+                      {p.premium} • {p.waitingPeriodDays} days waiting
+                    </div>
+                  </Col>
+                  
+                  <Col md={4} style={{ borderLeft: `1px solid ${COLORS.border}`, borderRight: `1px solid ${COLORS.border}`, paddingLeft: '2rem' }}>
+                    <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '8px' }}>Active Rules</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {getPolicyRules(p).map((r, rIdx) => (
+                        <span key={rIdx} style={{ fontSize: '0.75rem', color: COLORS.textMain, backgroundColor: '#f3f4f6', padding: '2px 8px', borderRadius: '4px' }}>• {r}</span>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: COLORS.textMuted, marginTop: '8px' }}>
+                      Room Rent: {formatCurrency(p.roomRentLimit)}/day
+                    </div>
+                  </Col>
+
+                  <Col md={4} style={{ paddingLeft: '2rem' }}>
+                    <div style={{ fontSize: '0.65rem', fontWeight: '700', color: '#dc2626', textTransform: 'uppercase', marginBottom: '8px' }}>Coverage Details</div>
+                    <div style={{ fontSize: '0.8rem', color: COLORS.textMuted }}>
+                      {getPolicyExclusions(p).join(', ')}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: COLORS.textMain, marginTop: '8px', fontWeight: '500' }}>
+                      Max Members: {p.maxInsuredMembers}
+                    </div>
+                  </Col>
+                </Row>
+              </div>
+            ))}
+          </div>
+        )}
       </Container>
 
       {/* Add Policy Modal */}

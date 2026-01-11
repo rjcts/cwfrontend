@@ -5,16 +5,17 @@ import {useNavigate, useSearchParams} from 'react-router-dom';
 
 import AccountSetup from "./steps/AccountSetup.jsx";
 import PersonalDetails from "./steps/PersonalDetails.jsx";
-import NomineeAndBeneficiary from "./steps/NomineeAndBeneficiary.jsx";
 import PolicyDetails from "./steps/PolicyDetails.jsx";
 import PayoutDetails from "./steps/PayoutDetails.jsx";
 import ReviewAndDeclaration from "./steps/ReviewAndDeclaration.jsx";
+import NomineeDetails from "./steps/NomineeDetails.jsx";
+import { generatePolicyholderId } from "../../../utils/generators.js";
 
 
 const STEP_KEYS = [
   "account",
   "personalDetails",
-  "nomineeAndBeneficiaries",
+  "nomineeDetails",
   "policyDetails",
   "payoutDetails",
   "reviewAndDeclaration"
@@ -42,6 +43,7 @@ const RegistrationPage = () => {
 
       personal: {
         name: { firstName: "", middleName: "", lastName: "" },
+        photo: "",
         dateOfBirth: "",
         gender: "",
         maritalStatus: "",
@@ -66,36 +68,13 @@ const RegistrationPage = () => {
         bankDetails: { accountHolderName: "", bankName: "", accountNumber: "", ifscCode: "", branchName: "" },
       },
 
-      beneficiaries: [
-        // {
-        //   name: "",
-        //   relation: "",
-        //   contactNo: "",
-        //   dob: "",
-        //   gender: "",
-        //   maritalStatus: "",
-        //   address: ""
-        // }
-      ],
-
-      policy: [
-        // {
-        //   policyNumber: "",
-        //   policyType: "",
-        //   coverageAmount: "",
-        //   waitingPeriod: "",
-        //   premium: "",
-        //   startDate: "",
-        //   endDate: "",
-        // },
-      ],
+      policy: [],
       payout: {
         accountHolderName: "",
         bankName: "",
         accountNumber: "",
         ifscCode: "",
-        branchName: "",
-        otp: "",
+        branchName: ""
       },
     },
   });
@@ -103,15 +82,23 @@ const RegistrationPage = () => {
   const steps = [
     "Account Setup",
     "Personal Info",
-    "Nominee/Beneficiary",
+    "Nominee Details",
     "Policy Details",
     "Payout Details",
     "Review & Declaration",
   ];
 
   const onFinalSubmit = async (data) => {
-    let dataWithRole = { ...data, role: "user" };
-    // console.log("FINAL FORM DATA:", dataWithRole );
+    // Generate unique policyholder ID
+    const policyHolderId = await generatePolicyholderId();
+    
+    let dataWithRole = { 
+      ...data, 
+      id: policyHolderId,
+      role: "user",
+      claims: [],
+      registeredPolicies: data.registeredPolicies || []
+    };
 
     const response = await fetch('http://localhost:5000/users', {
       method: 'POST',
@@ -135,7 +122,7 @@ const RegistrationPage = () => {
     switch (currentStep) {
       case 0: return <AccountSetup />;
       case 1: return <PersonalDetails />;
-      case 2: return <NomineeAndBeneficiary />;
+      case 2: return <NomineeDetails />;
       case 3: return <PolicyDetails />;
       case 4: return <PayoutDetails />;
       default: return <ReviewAndDeclaration />;
@@ -161,6 +148,10 @@ const RegistrationPage = () => {
   };
 
   const skipFunc = () => {
+    // Set registeredPolicies to empty array when skipping policy registration
+    if (currentStep === 3) {
+      methods.setValue("registeredPolicies", []);
+    }
     nextStep();
   };
 

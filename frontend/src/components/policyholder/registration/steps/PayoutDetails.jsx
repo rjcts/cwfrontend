@@ -5,7 +5,7 @@ import { useFormContext } from "react-hook-form";
 const labelStyle = {
   fontSize: '0.7rem',
   fontWeight: '600',
-  color: '#6b7280',
+  color: '#111827',
   textTransform: 'uppercase',
   letterSpacing: '0.025em',
   marginBottom: '4px',
@@ -26,6 +26,19 @@ const getInputStyle = (error) => ({
   outline: 'none'
 });
 
+const placeholderStyle = `
+  ::placeholder {
+    color: #9ca3af !important;
+    opacity: 1;
+  }
+  :-ms-input-placeholder {
+    color: #9ca3af !important;
+  }
+  ::-ms-input-placeholder {
+    color: #9ca3af !important;
+  }
+`;
+
 const ErrorMessage = ({ error }) => {
   if (!error) return null;
   return (
@@ -44,6 +57,7 @@ const PayoutDetails = () => {
 
   return (
     <div className="py-5" style={{ maxWidth: "1000px", margin: "0 auto", fontFamily: "'Inter', sans-serif" }}>
+      <style>{placeholderStyle}</style>
       
       {/* Header Section */}
       <div className="mb-5 px-3 text-center">

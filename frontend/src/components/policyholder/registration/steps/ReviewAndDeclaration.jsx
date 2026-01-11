@@ -84,37 +84,158 @@ const ReviewAndDeclaration = () => {
         {/* Personal Details */}
         <ReviewSection title="Personal Identity">
           <DataField label="Full Name" value={fullName} />
-          <DataField label="Mobile Number" value={data?.personal?.mobileNo} />
           <DataField label="Date of Birth" value={data?.personal?.dateOfBirth} />
           <DataField label="Gender" value={data?.personal?.gender} />
+          <DataField label="Marital Status" value={data?.personal?.maritalStatus} />
+          <DataField label="Mobile Number" value={data?.personal?.mobileNo} />
+          <DataField label="Alternate Mobile" value={data?.personal?.altMobileNo || "-"} />
           <DataField label="Residential Address" value={formattedAddress} col="12" />
+          
+          {data?.personal?.photo && (
+            <div className="col-12 col-md-6">
+              <div style={reviewLabelStyle}>Profile Photo</div>
+              <div className="mt-2">
+                <img 
+                  src={data.personal.photo} 
+                  alt="Profile" 
+                  style={{ 
+                    maxWidth: '150px', 
+                    maxHeight: '150px', 
+                    objectFit: 'cover',
+                    borderRadius: '8px',
+                    border: '1px solid #e5e7eb'
+                  }}
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="col-12">
+            <hr className="my-3" />
+            <h6 className="text-muted small mb-3">KYC Verification</h6>
+          </div>
+          <DataField label="ID Type" value={data?.personal?.kyc?.idType?.toUpperCase()} />
+          <DataField label="ID Number" value={data?.personal?.kyc?.idNumber} />
+          <DataField label="Name as per ID" value={data?.personal?.kyc?.fullNameAsPerId} />
         </ReviewSection>
 
-        {/* Nominee & Beneficiaries */}
-        <ReviewSection title="Nominee & Succession">
+        {/* Nominee */}
+        <ReviewSection title="Nominee Details">
           <DataField label="Primary Nominee" value={data?.nominee?.name} />
           <DataField label="Relationship" value={data?.nominee?.relation} />
+          <DataField label="Contact Number" value={data?.nominee?.contactNo} />
+          <DataField label="Date of Birth" value={data?.nominee?.dob} />
+          <DataField label="Gender" value={data?.nominee?.gender} />
+          <DataField label="Marital Status" value={data?.nominee?.maritalStatus} />
+          <DataField label="Address" value={data?.nominee?.address} col="12" />
+          
           <div className="col-12">
-            <div style={reviewLabelStyle}>Beneficiaries</div>
-            {data?.beneficiaries?.length > 0 ? (
-              <div className="mt-2" style={{ border: '1px solid #f3f4f6', borderRadius: '8px', padding: '12px' }}>
-                {data.beneficiaries.map((b, i) => (
-                  <div key={i} className={`d-flex justify-content-between py-2 ${i !== 0 ? 'border-top' : ''}`}>
-                    <span style={reviewValueStyle}>{b.name} <small className="text-muted">({b.relation})</small></span>
-                    <span className="text-muted small">{b.contactNo}</span>
-                  </div>
-                ))}
-              </div>
-            ) : <div className="text-muted small italic">None added</div>}
+            <hr className="my-3" />
+            <h6 className="text-muted small mb-3">Nominee Bank Details</h6>
           </div>
+          <DataField label="Account Holder Name" value={data?.nominee?.bankDetails?.accountHolderName} />
+          <DataField label="Bank Name" value={data?.nominee?.bankDetails?.bankName} />
+          <DataField label="Account Number" value={data?.nominee?.bankDetails?.accountNumber} />
+          <DataField label="IFSC Code" value={data?.nominee?.bankDetails?.ifscCode} />
+          <DataField label="Branch Name" value={data?.nominee?.bankDetails?.branchName} />
+        </ReviewSection>
+
+        {/* Registered Policies */}
+        <ReviewSection title="Registered Policies">
+          {data?.registeredPolicies?.length > 0 ? (
+            <div className="col-12">
+              <div className="table-responsive">
+                <table className="table table-borderless align-middle" style={{ fontSize: '0.85rem' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid #e5e7eb' }}>
+                      <th className="ps-0" style={reviewLabelStyle}>Policy Details</th>
+                      <th style={reviewLabelStyle}>Coverage</th>
+                      <th style={reviewLabelStyle}>Validity</th>
+                      <th style={reviewLabelStyle}>Insured Members</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.registeredPolicies.map((policy, idx) => (
+                      <tr key={idx} style={{ borderBottom: '1px solid #f3f4f6' }}>
+                        <td className="ps-0 py-3">
+                          <div className="fw-semibold small text-uppercase" style={{ fontSize: '0.65rem', color: '#4f46e5' }}>
+                            {policy.policyNumber}
+                          </div>
+                          <div className="fw-medium" style={reviewValueStyle}>
+                            {policy.policyName}
+                          </div>
+                          <span className="badge rounded-pill px-2 mt-1" style={{ backgroundColor: '#ecfdf5', color: '#059669', fontSize: '0.65rem' }}>
+                            {policy.status}
+                          </span>
+                        </td>
+                        <td className="py-3">
+                          <div className="fw-semibold" style={{ fontSize: '0.9rem' }}>
+                            ₹{(policy.totalSumInsured / 100000).toFixed(1)}L
+                          </div>
+                          <small className="text-muted" style={{ fontSize: '0.7rem' }}>
+                            Remaining: ₹{(policy.remainingBalance / 100000).toFixed(1)}L
+                          </small>
+                        </td>
+                        <td className="py-3">
+                          {policy.validity && (
+                            <div style={{ fontSize: '0.8rem' }}>
+                              <div className="fw-medium">{policy.validity.startDate}</div>
+                              <div className="text-muted">to {policy.validity.endDate}</div>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3">
+                          {policy.insuredMembers && policy.insuredMembers.length > 0 ? (
+                            <div style={{ fontSize: '0.75rem' }}>
+                              {policy.insuredMembers.map((member, mIdx) => (
+                                <div key={mIdx} className="mb-2 pb-2 border-bottom border-light">
+                                  <div className="mb-1">
+                                    <span className="badge bg-secondary me-1" style={{ fontSize: '0.65rem' }}>
+                                      {member.memberId + 1}
+                                    </span>
+                                    <span className="fw-medium">{member.name}</span>
+                                    <span className="text-muted"> ({member.relationship})</span>
+                                  </div>
+                                  {member.preExistingDiseases && member.preExistingDiseases.length > 0 && (
+                                    <div className="ms-3 mt-1">
+                                      <small className="text-muted d-block" style={{ fontSize: '0.65rem' }}>
+                                        Pre-existing: 
+                                      </small>
+                                      <small style={{ fontSize: '0.7rem', color: '#059669' }}>
+                                        {member.preExistingDiseases.join(', ')}
+                                      </small>
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <small className="text-muted fst-italic">Self</small>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="col-12">
+              <div className="text-muted small fst-italic">No policies registered</div>
+            </div>
+          )}
         </ReviewSection>
 
         {/* Payout Details */}
-        <ReviewSection title="Bank & Payout">
+        <ReviewSection title="Bank & Payout Details">
+          <DataField label="Account Holder Name" value={data?.payout?.accountHolderName} />
           <DataField label="Bank Name" value={data?.payout?.bankName} />
           <DataField label="Account Number" value={data?.payout?.accountNumber} />
           <DataField label="IFSC Code" value={data?.payout?.ifscCode} />
-          <DataField label="Branch" value={data?.payout?.branchName} />
+          <DataField label="Branch Name" value={data?.payout?.branchName} />
         </ReviewSection>
 
         {/* Declaration Section */}

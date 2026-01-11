@@ -28,90 +28,52 @@ import ApplyClaimDashboard from "./components/policyholder/claim-submission/Appl
 import AdminClaimOverview from "./components/admin/claims/AdminClaimOverview.jsx";
 import AdminPolicyholderOverview from "./components/admin/policyholder/AdminPolicyholderOverview.jsx";
 
-
-
-
 const router = createBrowserRouter([
-    {
-        path: "/",
-        element: <Login />
-    },
-    {
-        path: "/register",
-        element: <RegistrationForm />
-    },
-    {
-        path: "/forgot-password",
-        element: <ForgotPassword />
-    },
-    {
-        path: "/reset-password",
-        element: <ResetPassword />
-    },
-    {
-        path: "/settings/change-password",
-        element: <UpdatePassword />
-    },
-    {
-        path: "/settings/notifications",
-        element: <NotificationSettings />
-    },
+    // public routes
+    { path: "/", element: <Login /> },
+    { path: "/register", element: <RegistrationForm /> },
+    { path: "/forgot-password", element: <ForgotPassword /> },
+    { path: "/reset-password", element: <ResetPassword /> },
+    
+    // policyholder routes
     {
         path: "/policyholder",
         element: <PolicyholderHomepage />,
         children: [
-            {
-                index: true,
-                element: <Dashboard />
-            },
-            {
-                path: "profile",
-                element: <Profile />
-            },
-            {
-                path: "change-password",
-                element: <UpdatePassword />
-            },
-            {
-                path: "notifications",
-                element: <NotificationList />
-            },
-            {
-                path: "claim/new/:policyId",
-                element: <ApplyClaimDashboard />
-            }
+            { index: true, element: <Dashboard /> },
+            { path: "profile", element: <Profile /> },
+            { path: "settings/notifications", element: <NotificationSettings /> },
+            { path: "settings/change-password", element: <UpdatePassword /> },
+            { path: "notifications", element: <NotificationList /> },
+            { path: "policies", element: <PolicyDashboard /> }, 
+            { path: "policies/:policyNumber", element: <PolicyOverview /> },
+            { path: "claims", element: <ClaimOverview /> },
+            { path: "claims/new/:policyNumber", element: <ApplyClaimDashboard /> },
+            { path: "claims/:claimId", element: <ClaimOverview /> },
+            { path: "transactions/:transactionId", element: <TransactionOverview /> }
         ]
     },
+    
+    // admin routes
     {
-        path: "admin",
+        path: "/admin",
         element: <AdminHomepage />,
         children: [
             { index: true, element: <AdminDashboard /> },
-            { path: "policyholder", element: <PolicyholderDashboard /> },
-            { path: "policyholder/:policyholderId", element:<AdminPolicyholderOverview />},
-            { path: "policy", element: <PolicyDashboard /> },
+            { path: "policyholders", element: <PolicyholderDashboard /> },
+            { path: "policyholders/:policyholderId", element: <AdminPolicyholderOverview /> },
+            { path: "policies", element: <PolicyDashboard /> },
             { path: "claims", element: <ClaimsDashboard /> },
-            { path: "claims/:claimId", element: <AdminClaimOverview />},
+            { path: "claims/:claimId", element: <AdminClaimOverview /> },
             { path: "claims/:claimId/approve", element: <ClaimApprovalWorkflow /> },
-            { path: "payouts", element: <PayoutDashboard /> }
+            { path: "payouts", element: <PayoutDashboard /> },
+            { path: "settings/notifications", element: <NotificationSettings /> },
+            { path: "settings/change-password", element: <UpdatePassword /> },
+            { path: "notifications", element: <NotificationList /> },
         ]
     },
-    {
-        path: "/policies/:policyId",
-        element: <PolicyOverview />
-    },
-    {
-        path: "/claims/:claimId",
-        element: <ClaimOverview />
-    },
-    {
-        path: "/transactions/:transactionId",
-        element: <TransactionOverview />
-    },
-    {
-        path: "*",
-        element: <ErrorPage />
-    }
+
+    { path: "*", element: <ErrorPage /> }
 ]);
 
 export default router;
