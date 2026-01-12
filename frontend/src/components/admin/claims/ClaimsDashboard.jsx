@@ -77,7 +77,7 @@ const ClaimsDashboard = () => {
 
         
         <div className="mb-5">
-          <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: COLORS.textMain, letterSpacing: '-0.02em' }}>Claims Management</h1>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: '700', color: COLORS.textMain, letterSpacing: '-0.02em' }}>Claims Management</h1>
           <p style={{ color: COLORS.textMuted, fontSize: '0.85rem' }}>Overview of all active and historical claims</p>
         </div>
 

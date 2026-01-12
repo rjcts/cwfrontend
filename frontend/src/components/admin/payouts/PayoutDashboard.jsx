@@ -224,7 +224,7 @@ const PayoutDashboard = () => {
         
         {/* Minimal Header */}
         <div className="mb-5">
-          <h1 style={{ fontSize: '1.25rem', fontWeight: '700', color: COLORS.textMain, letterSpacing: '-0.02em' }}>Payout Dashboard</h1>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: '700', color: COLORS.textMain, letterSpacing: '-0.02em' }}>Payout Dashboard</h1>
           <p style={{ color: COLORS.textMuted, fontSize: '0.85rem' }}>
             Manage and verify insurance fund disbursements • {filteredPayouts.length} of {payouts.length} {payouts.length === 1 ? 'payout' : 'payouts'}
           </p>

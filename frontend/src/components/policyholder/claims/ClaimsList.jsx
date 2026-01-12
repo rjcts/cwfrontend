@@ -71,7 +71,7 @@ const ClaimsList = ({ userId }) => {
   });
 
   const handleViewClaim = (claimId) => {
-    navigate('/claims/' + claimId);
+    navigate('/policyholder/claims/' + claimId);
   };
 
   const getStatusBadge = (status) => {
@@ -297,7 +297,7 @@ const ClaimCard = ({ claim, getStatusBadge, getProgressVariant, getProgressPerce
           <div className="d-grid">
             <Button
               variant="outline-primary"
-              onClick={() => handleViewClaim(claim.id)}
+              onClick={() => handleViewClaim(claim.claimId)}
               className="btn-view-claim"
               title="View detailed claim summary and documents"
             >

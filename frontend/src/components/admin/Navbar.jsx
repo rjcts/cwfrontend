@@ -33,6 +33,7 @@ export default function AppNavbar() {
     { label: "Policy", path: "/admin/policies" },
     { label: "Claims", path: "/admin/claims" },
     { label: "Payouts", path: "/admin/payouts" },
+    { label: "Analytics", path: "/admin/analytics" },
   ];
 
   return (

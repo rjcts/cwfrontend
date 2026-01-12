@@ -92,7 +92,7 @@ const TransactionsList = ({ userId }) => {
   });
 
   const handleViewTransaction = (transactionId) => {
-    navigate('/transactions/' + transactionId);
+    navigate('/policyholder/transactions/' + transactionId);
   };
 
   const getStatusBadge = (status) => {

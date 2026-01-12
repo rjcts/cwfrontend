@@ -27,6 +27,8 @@ import ErrorPage from "./components/common/ErrorPage.jsx";
 import ApplyClaimDashboard from "./components/policyholder/claim-submission/ApplyClaimDashboard.jsx";
 import AdminClaimOverview from "./components/admin/claims/AdminClaimOverview.jsx";
 import AdminPolicyholderOverview from "./components/admin/policyholder/AdminPolicyholderOverview.jsx";
+import AnalyticsRouter from "./components/admin/analytics/AnalyticsRouter.jsx";
+import AdminProfile from "./components/admin/profile/AdminProfile.jsx";
 
 const router = createBrowserRouter([
     // public routes
@@ -45,7 +47,7 @@ const router = createBrowserRouter([
             { path: "settings/notifications", element: <NotificationSettings /> },
             { path: "settings/change-password", element: <UpdatePassword /> },
             { path: "notifications", element: <NotificationList /> },
-            { path: "policies", element: <PolicyDashboard /> }, 
+            // { path: "policies", element: <PolicyDashboard /> }, 
             { path: "policies/:policyNumber", element: <PolicyOverview /> },
             { path: "claims", element: <ClaimOverview /> },
             { path: "claims/new/:policyNumber", element: <ApplyClaimDashboard /> },
@@ -60,6 +62,7 @@ const router = createBrowserRouter([
         element: <AdminHomepage />,
         children: [
             { index: true, element: <AdminDashboard /> },
+            { path: "profile", element: <AdminProfile/> },
             { path: "policyholders", element: <PolicyholderDashboard /> },
             { path: "policyholders/:policyholderId", element: <AdminPolicyholderOverview /> },
             { path: "policies", element: <PolicyDashboard /> },
@@ -67,6 +70,7 @@ const router = createBrowserRouter([
             { path: "claims/:claimId", element: <AdminClaimOverview /> },
             { path: "claims/:claimId/approve", element: <ClaimApprovalWorkflow /> },
             { path: "payouts", element: <PayoutDashboard /> },
+            { path: "analytics", element: <AnalyticsRouter />},
             { path: "settings/notifications", element: <NotificationSettings /> },
             { path: "settings/change-password", element: <UpdatePassword /> },
             { path: "notifications", element: <NotificationList /> },

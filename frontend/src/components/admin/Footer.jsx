@@ -50,6 +50,7 @@ const Footer = () => {
                             <Link to="/admin/claims" style={styles.navLink}>Claims</Link>
                             <Link to="/admin/policyholders" style={styles.navLink}>Users</Link>
                             <Link to="/admin/payouts" style={styles.navLink}>Payouts</Link>
+                            <Link to="/admin/analytics" style={styles.navLink}>Analytics</Link>
                         </nav>
                         
                         <div style={styles.metaText} className="mt-3">
