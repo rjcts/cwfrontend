@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Card, Table, Badge, Button, Accordion, OverlayTrigger, Tooltip, Spinner, Alert } from 'react-bootstrap';
+import { formatPremium } from '../../../utils/formatters';
 
 export default function PolicyOverview() {
   const { policyNumber } = useParams();
@@ -164,7 +165,7 @@ export default function PolicyOverview() {
                 Premium
               </p>
               <h5 className="mb-0" style={{ fontSize: '1.25rem', fontWeight: '600', color: '#1a1a1a' }}>
-                {policy.premium}
+                {formatPremium(policy.premium)}
               </h5>
             </Card.Body>
           </Card>
@@ -227,7 +228,7 @@ export default function PolicyOverview() {
             <div>
               <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Premium</p>
               <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                {policy.premium}
+                {formatPremium(policy.premium)}
               </p>
             </div>
             <div>

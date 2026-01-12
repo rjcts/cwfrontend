@@ -20,6 +20,7 @@ import AdminDashboard from "./components/admin/dashboard/AdminDashboard.jsx";
 import AdminHomepage from "./components/admin/AdminHomepage.jsx";
 import PolicyholderDashboard from "./components/admin/policyholder/PolicyholderDashboard.jsx";
 import PolicyDashboard from "./components/admin/policy/PolicyDashboard.jsx";
+import RuleCatalog from "./components/admin/policy/RuleCatalog.jsx";
 import ClaimsDashboard from "./components/admin/claims/ClaimsDashboard.jsx";
 import ClaimApprovalWorkflow from "./components/admin/claims/ClaimApprovalWorkflow.jsx";
 import PayoutDashboard from "./components/admin/payouts/PayoutDashboard.jsx";
@@ -29,6 +30,8 @@ import AdminClaimOverview from "./components/admin/claims/AdminClaimOverview.jsx
 import AdminPolicyholderOverview from "./components/admin/policyholder/AdminPolicyholderOverview.jsx";
 import AnalyticsRouter from "./components/admin/analytics/AnalyticsRouter.jsx";
 import AdminProfile from "./components/admin/profile/AdminProfile.jsx";
+import HelpSupport from "./components/common/HelpSupport.jsx";
+import LegalInformation from "./components/common/LegalInformation.jsx";
 
 const router = createBrowserRouter([
     // public routes
@@ -36,7 +39,8 @@ const router = createBrowserRouter([
     { path: "/register", element: <RegistrationForm /> },
     { path: "/forgot-password", element: <ForgotPassword /> },
     { path: "/reset-password", element: <ResetPassword /> },
-    
+
+
     // policyholder routes
     {
         path: "/policyholder",
@@ -52,28 +56,33 @@ const router = createBrowserRouter([
             { path: "claims", element: <ClaimOverview /> },
             { path: "claims/new/:policyNumber", element: <ApplyClaimDashboard /> },
             { path: "claims/:claimId", element: <ClaimOverview /> },
-            { path: "transactions/:transactionId", element: <TransactionOverview /> }
+            { path: "transactions/:transactionId", element: <TransactionOverview /> },
+            { path: "help", element: <HelpSupport /> },
+            { path: "privacy-policy", element: <LegalInformation /> },
+            { path: "legal", element: <LegalInformation /> },
         ]
     },
-    
+
     // admin routes
     {
         path: "/admin",
         element: <AdminHomepage />,
         children: [
             { index: true, element: <AdminDashboard /> },
-            { path: "profile", element: <AdminProfile/> },
+            { path: "profile", element: <AdminProfile /> },
             { path: "policyholders", element: <PolicyholderDashboard /> },
             { path: "policyholders/:policyholderId", element: <AdminPolicyholderOverview /> },
             { path: "policies", element: <PolicyDashboard /> },
+            { path: "policies/rulecatalog", element: <RuleCatalog /> },
             { path: "claims", element: <ClaimsDashboard /> },
             { path: "claims/:claimId", element: <AdminClaimOverview /> },
             { path: "claims/:claimId/approve", element: <ClaimApprovalWorkflow /> },
             { path: "payouts", element: <PayoutDashboard /> },
-            { path: "analytics", element: <AnalyticsRouter />},
+            { path: "analytics", element: <AnalyticsRouter /> },
             { path: "settings/notifications", element: <NotificationSettings /> },
             { path: "settings/change-password", element: <UpdatePassword /> },
             { path: "notifications", element: <NotificationList /> },
+            { path: "legal", element: <LegalInformation /> },
         ]
     },
 

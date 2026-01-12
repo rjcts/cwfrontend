@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Button, Table } from 'react-bootstrap';
 import { useParams, useNavigate } from 'react-router-dom';
+import { formatPremium } from '../../../utils/formatters';
 
 const AdminPolicyholderOverview = () => {
   const { policyholderId } = useParams();
@@ -226,7 +227,7 @@ const AdminPolicyholderOverview = () => {
                     </div>
                     <div>
                       <span style={{ color: COLORS.textMuted }}>Premium:</span>{' '}
-                      <span style={{ fontWeight: '600' }}>{p.details?.premium || 'N/A'}</span>
+                      <span style={{ fontWeight: '600' }}>{p.details?.premium ? formatPremium(p.details.premium) : 'N/A'}</span>
                     </div>
                   </div>
                   <div className="mt-2" style={{ fontSize: '0.75rem' }}>

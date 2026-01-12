@@ -11,6 +11,21 @@ export const generateClaimId = () => {
   return `${prefix}-${year}-${randomStr}`;
 };
 
+export const generatePolicyId = () => {
+  const prefix = "HLT";
+  
+  // Generates 3 random uppercase characters
+  const randomChars = Math.random()
+    .toString(36)
+    .substring(2, 5)
+    .toUpperCase();
+  
+  // Generates 4 random digits
+  const randomDigits = Math.floor(1000 + Math.random() * 9000).toString();
+    
+  return `${prefix}-${randomChars}-${randomDigits}`;
+};
+
 export const generatePolicyholderId = async () => {
   const prefix = "CW";
   const year = new Date().getFullYear();

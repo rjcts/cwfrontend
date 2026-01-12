@@ -281,65 +281,80 @@
   ],
   "allPolicies": [
     {
-      "id": 1,
+      "id": "1",
       "policyName": "Care Shield Basic",
       "policyNumber": "HLT-2024-0001",
       "policyType": "Individual",
       "coverageAmount": 1000000,
       "waitingPeriodDays": 30,
-      "premium": "₹1,200/month",
+      "premium": 1200,
       "roomRentLimit": 5000,
-      "coPayPercentage": 10,
+      "coPayPercentage": 0,
       "maxInsuredMembers": 1,
-      "summary": "Standard health coverage for accidents and general hospitalization."
+      "summary": "Standard health coverage for accidents and general hospitalization.",
+      "rules": [
+        "RL-006",
+        "RL-010"
+      ]
     },
     {
-      "id": 2,
+      "id": "2",
       "policyName": "Gold Elite Health",
       "policyNumber": "HLT-GLD-7782",
       "policyType": "Individual",
       "coverageAmount": 2500000,
       "waitingPeriodDays": 15,
-      "premium": "₹2,500/month",
+      "premium": 2500,
       "roomRentLimit": 10000,
       "coPayPercentage": 0,
       "maxInsuredMembers": 1,
-      "summary": "Premium health plan with international coverage and zero co-pay."
+      "summary": "Premium health plan with international coverage and zero co-pay.",
+      "rules": [
+        "RL-001",
+        "RL-003",
+        "RL-004",
+        "RL-007",
+        "RL-010"
+      ]
     },
     {
-      "id": 3,
+      "id": "3",
       "policyName": "Silver Saver Medical",
       "policyNumber": "HLT-SLV-1102",
-      "policyType": "Individual",
+      "policyType": "Senior Citizen",
       "coverageAmount": 500000,
       "waitingPeriodDays": 30,
-      "premium": "₹800/month",
+      "premium": 800,
       "roomRentLimit": 3000,
-      "coPayPercentage": 20,
+      "coPayPercentage": 0,
       "maxInsuredMembers": 1,
-      "summary": "Affordable entry-level health insurance for individuals."
+      "summary": "Affordable entry-level health insurance for senior citizens.",
+      "rules": [
+        "RL-008",
+        "RL-010"
+      ]
     },
     {
-      "id": 4,
+      "id": "4",
       "policyName": "Family Floater Plus",
       "policyNumber": "HLT-FAM-5541",
-      "policyType": "Floater",
+      "policyType": "Family Floater",
       "coverageAmount": 1500000,
       "waitingPeriodDays": 30,
-      "premium": "₹1,800/month",
+      "premium": 1800,
       "roomRentLimit": 7000,
       "coPayPercentage": 10,
       "maxInsuredMembers": 5,
       "summary": "Comprehensive coverage for the whole family under one shared sum insured."
     },
     {
-      "id": 5,
+      "id": "5",
       "policyName": "Critical Care Family",
       "policyNumber": "HLT-PRO-9901",
-      "policyType": "Floater",
+      "policyType": "Family Floater",
       "coverageAmount": 5000000,
       "waitingPeriodDays": 90,
-      "premium": "₹3,200/month",
+      "premium": 3200,
       "roomRentLimit": 15000,
       "coPayPercentage": 5,
       "maxInsuredMembers": 4,
@@ -403,7 +418,8 @@
           "uploadedDate": "2024-11-11T09:38:00Z",
           "path": "/uploads/claims/CLM-H-9921/blood_test_reports.pdf"
         }
-      ]
+      ],
+      "id": "b488"
     },
     {
       "claimId": "CLM-H-1002",
@@ -454,7 +470,8 @@
           "uploadedDate": "2025-12-24T14:25:00Z",
           "path": "/uploads/claims/CLM-H-1002/payment_proof.png"
         }
-      ]
+      ],
+      "id": "aca2"
     },
     {
       "claimId": "CLM-77823",
@@ -519,7 +536,8 @@
           "uploadedDate": "2024-09-08T11:25:00Z",
           "path": "/uploads/claims/CLM-77823/surgery_report.pdf"
         }
-      ]
+      ],
+      "id": "06fc"
     },
     {
       "claimId": "CLM-77824",
@@ -577,7 +595,8 @@
           "uploadedDate": "2025-01-19T10:38:00Z",
           "path": "/uploads/claims/CLM-77824/endoscopy_report.pdf"
         }
-      ]
+      ],
+      "id": "df82"
     },
     {
       "claimId": "CLM-77825",
@@ -628,7 +647,8 @@
           "uploadedDate": "2025-02-16T15:50:00Z",
           "path": "/uploads/claims/CLM-77825/xray_report.pdf"
         }
-      ]
+      ],
+      "id": "c3fa"
     },
     {
       "id": "f299",
@@ -675,7 +695,8 @@
         "utrNumber": "ICICIR5202411150001",
         "processedDate": "2024-11-16T10:00:00Z"
       },
-      "failureReason": null
+      "failureReason": null,
+      "id": "950c"
     },
     {
       "transactionId": "TXN-881102",
@@ -690,7 +711,8 @@
         "utrNumber": "HDFCP992810022",
         "processedDate": "2025-12-25T11:30:00Z"
       },
-      "failureReason": null
+      "failureReason": null,
+      "id": "d061"
     },
     {
       "transactionId": "TXN-991103",
@@ -705,7 +727,8 @@
         "utrNumber": "",
         "processedDate": ""
       },
-      "failureReason": null
+      "failureReason": null,
+      "id": "5b80"
     },
     {
       "transactionId": "TXN-991104",
@@ -720,77 +743,168 @@
         "utrNumber": null,
         "processedDate": "2025-01-20T14:45:00Z"
       },
-      "failureReason": "Invalid IFSC Code"
+      "failureReason": "Invalid IFSC Code",
+      "id": "0dc0"
     }
   ],
   "preExistingDiseases": [
     {
-      "id": 1,
+      "id": "1",
       "name": "Diabetes (Type 1 or Type 2)"
     },
     {
-      "id": 2,
+      "id": "2",
       "name": "Hypertension (High Blood Pressure)"
     },
     {
-      "id": 3,
+      "id": "3",
       "name": "Heart Disease (CAD, Heart Failure)"
     },
     {
-      "id": 4,
+      "id": "4",
       "name": "Asthma"
     },
     {
-      "id": 5,
+      "id": "5",
       "name": "Chronic Obstructive Pulmonary Disease (COPD)"
     },
     {
-      "id": 6,
+      "id": "6",
       "name": "Kidney Disease (Chronic Kidney Disease)"
     },
     {
-      "id": 7,
+      "id": "7",
       "name": "Liver Disease (Cirrhosis, Hepatitis)"
     },
     {
-      "id": 8,
+      "id": "8",
       "name": "Thyroid Disorder (Hypothyroidism, Hyperthyroidism)"
     },
     {
-      "id": 9,
+      "id": "9",
       "name": "Cancer (Any Type)"
     },
     {
-      "id": 10,
+      "id": "10",
       "name": "Stroke"
     },
     {
-      "id": 11,
+      "id": "11",
       "name": "Arthritis (Rheumatoid, Osteoarthritis)"
     },
     {
-      "id": 12,
+      "id": "12",
       "name": "Epilepsy"
     },
     {
-      "id": 13,
+      "id": "13",
       "name": "Mental Health Disorder (Depression, Anxiety)"
     },
     {
-      "id": 14,
+      "id": "14",
       "name": "Tuberculosis"
     },
     {
-      "id": 15,
+      "id": "15",
       "name": "HIV/AIDS"
     },
     {
-      "id": 16,
+      "id": "16",
       "name": "Obesity"
     },
     {
-      "id": 17,
+      "id": "17",
       "name": "None"
+    }
+  ],
+  "allRules": [
+    {
+      "name": "Zero Co-pay",
+      "description": "No co-payment required for hospitalization claims",
+      "category": "Coverage Rules",
+      "active": true,
+      "ruleId": "RL-001",
+      "id": "1"
+    },
+    {
+      "id": "2",
+      "ruleId": "RL-002",
+      "name": "Family Cover",
+      "description": "Covers multiple family members under single policy",
+      "category": "Coverage Rules",
+      "active": true
+    },
+    {
+      "name": "Premium Coverage",
+      "description": "Coverage amount ≥ ₹25,00,000",
+      "category": "Coverage Rules",
+      "active": true,
+      "ruleId": "RL-003",
+      "id": "3"
+    },
+    {
+      "id": "4",
+      "ruleId": "RL-004",
+      "name": "Quick Activation",
+      "description": "Waiting period ≤ 15 days",
+      "category": "Coverage Rules",
+      "active": true
+    },
+    {
+      "id": "5",
+      "ruleId": "RL-005",
+      "name": "Maternity Benefit",
+      "description": "Coverage for maternity and newborn expenses",
+      "category": "Benefit Rules",
+      "active": true
+    },
+    {
+      "id": "6",
+      "ruleId": "RL-006",
+      "name": "Accident Cover",
+      "description": "Additional coverage for accidental injuries",
+      "category": "Benefit Rules",
+      "active": true
+    },
+    {
+      "id": "7",
+      "ruleId": "RL-007",
+      "name": "OPD Cover",
+      "description": "Out-patient department expenses covered",
+      "category": "Benefit Rules",
+      "active": true
+    },
+    {
+      "id": "8",
+      "ruleId": "RL-008",
+      "name": "High Co-pay Required",
+      "description": "Co-payment > 15% on hospitalization",
+      "category": "Exclusion Rules",
+      "active": true
+    },
+    {
+      "id": "9",
+      "ruleId": "RL-009",
+      "name": "Extended Waiting Period",
+      "description": "Waiting period > 60 days",
+      "category": "Exclusion Rules",
+      "active": true
+    },
+    {
+      "id": "11",
+      "ruleId": "RL-011",
+      "name": "Medical Examination",
+      "description": "Required for sum insured > ₹50,00,000",
+      "category": "Eligibility Rules",
+      "active": true
+    },
+    {
+      "id": "4233",
+      "name": "Age Limit",
+      "description": "Entry age: 18-65 years (renewal up to 80)",
+      "category": "Eligibility Rules",
+      "active": true,
+      "ruleId": "RL-012"
     }
   ]
 }

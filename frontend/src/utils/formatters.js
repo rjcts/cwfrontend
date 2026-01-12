@@ -45,3 +45,19 @@ export const formatCurrency = (amount) => {
     maximumFractionDigits: 2,
   }).format(numericAmount);
 };
+
+export const formatPremium = (premium) => {
+  if (premium === null || premium === undefined || premium === '') return '₹0/month';
+
+  const numericPremium = typeof premium === 'string' ? parseFloat(premium) : premium;
+
+  if (isNaN(numericPremium)) return '₹0/month';
+
+  const formattedAmount = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(numericPremium);
+
+  return `${formattedAmount}/month`;
+};

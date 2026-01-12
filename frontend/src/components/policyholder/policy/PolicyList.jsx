@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Form, Button, Card, Badge, Spinner, Modal } from 'react-bootstrap';
 import { FileEarmarkMedical, Trash, PencilSquare } from 'react-bootstrap-icons';
-import { formatCurrency, formatUserPolicyDetails } from '../../../utils/formatters';
+import { formatCurrency, formatUserPolicyDetails, formatPremium } from '../../../utils/formatters';
 import axios from "axios";
 import toast from 'react-hot-toast';
 import AddPolicyModal from '../../common/policy/AddPolicyModal';
@@ -21,7 +21,7 @@ const PolicyList = ({ user }) => {
       name: 'Comprehensive Health Plan',
       status: 'Active',
       coverage: 'Premium Individual Plan',
-      premium: '₹299/month',
+      premium: 299,
       startDate: '01/01/2025',
       endDate: '12/31/2025'
     },
@@ -30,7 +30,7 @@ const PolicyList = ({ user }) => {
       name: 'Family Coverage Plus',
       status: 'Active',
       coverage: 'Family Health Plan',
-      premium: '₹599/month',
+      premium: 599,
       startDate: '01/15/2025',
       endDate: '01/15/2026'
     },
@@ -39,7 +39,7 @@ const PolicyList = ({ user }) => {
       name: 'Previous Year Policy',
       status: 'Inactive',
       coverage: 'Basic Individual Plan',
-      premium: '₹199/month',
+      premium: 199,
       startDate: '01/01/2024',
       endDate: '12/31/2024'
     },
@@ -48,7 +48,7 @@ const PolicyList = ({ user }) => {
       name: 'Senior Health Protection',
       status: 'Active',
       coverage: 'Senior Citizen Plan',
-      premium: '₹399/month',
+      premium: 399,
       startDate: '03/01/2025',
       endDate: '02/28/2026'
     }
@@ -334,7 +334,7 @@ const PolicyList = ({ user }) => {
                         </Col>
                         <Col xs={6}>
                           <p className="detail-label mb-1">Premium</p>
-                          <p className="detail-value text-success fw-bold">{policy.premium}</p>
+                          <p className="detail-value text-success fw-bold">{formatPremium(policy.premium)}</p>
                         </Col>
                         <Col xs={6}>
                           <p className="detail-label mb-1">Start Date</p>

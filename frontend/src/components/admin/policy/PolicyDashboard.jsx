@@ -1,11 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Button, Modal, Form, Row, Col } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { formatPremium } from '../../../utils/formatters';
+import { generatePolicyId } from '../../../utils/generators';
 
 const PolicyDashboard = () => {
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [selectedPolicy, setSelectedPolicy] = useState(null);
   const [allPolicies, setAllPolicies] = useState([]);
+  const [allRules, setAllRules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedRules, setSelectedRules] = useState([]);
+  
+  const { register, handleSubmit: handleFormSubmit, reset, watch, setValue, formState: { errors } } = useForm({
+    defaultValues: {
+      policyName: '',
+      policyNumber: '',
+      policyType: 'Individual',
+      coverageAmount: '',
+      waitingPeriodDays: '',
+      premium: '',
+      roomRentLimit: '',
+      coPayPercentage: 0,
+      maxInsuredMembers: '',
+      summary: ''
+    }
+  });
+
+  const selectedPolicyType = watch('policyType');
   
   const COLORS = {
     bg: '#f9fafb',
@@ -17,24 +44,31 @@ const PolicyDashboard = () => {
   };
 
   useEffect(() => {
-    const fetchPolicies = async () => {
-      setLoading(true);
-      setError(null);
-      
-      try {
-        const response = await fetch('http://localhost:5000/allPolicies');
-        const data = await response.json();
-        setAllPolicies(data || []);
-        setLoading(false);
-      } catch (error) {
-        console.error('Error fetching policies:', error);
-        setError('Failed to load policies');
-        setLoading(false);
-      }
-    };
-
-    fetchPolicies();
+    fetchData();
   }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const [policiesRes, rulesRes] = await Promise.all([
+        fetch('http://localhost:5000/allPolicies'),
+        fetch('http://localhost:5000/allRules')
+      ]);
+      
+      const policiesData = await policiesRes.json();
+      const rulesData = await rulesRes.json();
+      
+      setAllPolicies(policiesData || []);
+      setAllRules(rulesData || []);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      setError('Failed to load data');
+      setLoading(false);
+    }
+  };
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
@@ -44,15 +78,27 @@ const PolicyDashboard = () => {
     }).format(amount);
   };
 
+  const getRuleDetails = (ruleIds) => {
+    if (!ruleIds || ruleIds.length === 0) return [];
+    return ruleIds.map(ruleId => {
+      const rule = allRules.find(r => r.ruleId === ruleId);
+      return rule || { ruleId, name: ruleId, description: 'Rule not found' };
+    });
+  };
+
   const getPolicyRules = (policy) => {
+    if (policy.rules && policy.rules.length > 0) {
+      return getRuleDetails(policy.rules);
+    }
+    // Fallback to old logic if no rules array
     const rules = [];
-    if (policy.coPayPercentage === 0) rules.push('Zero Co-pay');
-    if (policy.coPayPercentage > 0) rules.push(`${policy.coPayPercentage}% Co-pay`);
-    if (policy.maxInsuredMembers > 1) rules.push(`Family Cover (${policy.maxInsuredMembers} members)`);
-    if (policy.waitingPeriodDays <= 15) rules.push('Quick Activation');
-    if (policy.coverageAmount >= 2500000) rules.push('Premium Coverage');
-    if (policy.roomRentLimit >= 10000) rules.push('High Room Rent Limit');
-    return rules.length > 0 ? rules : ['Standard Coverage'];
+    if (policy.coPayPercentage === 0) rules.push({ name: 'Zero Co-pay' });
+    if (policy.coPayPercentage > 0) rules.push({ name: `${policy.coPayPercentage}% Co-pay` });
+    if (policy.maxInsuredMembers > 1) rules.push({ name: `Family Cover (${policy.maxInsuredMembers} members)` });
+    if (policy.waitingPeriodDays <= 15) rules.push({ name: 'Quick Activation' });
+    if (policy.coverageAmount >= 2500000) rules.push({ name: 'Premium Coverage' });
+    if (policy.roomRentLimit >= 10000) rules.push({ name: 'High Room Rent Limit' });
+    return rules.length > 0 ? rules : [{ name: 'Standard Coverage' }];
   };
 
   const getPolicyExclusions = (policy) => {
@@ -63,7 +109,144 @@ const PolicyDashboard = () => {
     return exclusions.length > 0 ? exclusions : ['Standard Exclusions Apply'];
   };
 
-  const existingRuleset = ["Zero Co-pay", "Maternity Benefit", "Accident Cover", "OPD Cover", "Global Coverage", "Critical Illness Payout"];
+  const handleRuleToggle = (ruleId) => {
+    setSelectedRules(prev => 
+      prev.includes(ruleId) 
+        ? prev.filter(id => id !== ruleId)
+        : [...prev, ruleId]
+    );
+  };
+
+  const handleOpenModal = () => {
+    const generatedPolicyNumber = generatePolicyId();
+    setEditMode(false);
+    setSelectedPolicy(null);
+    reset({
+      policyName: '',
+      policyNumber: generatedPolicyNumber,
+      policyType: 'Individual',
+      coverageAmount: '',
+      waitingPeriodDays: '',
+      premium: '',
+      roomRentLimit: '',
+      coPayPercentage: 0,
+      maxInsuredMembers: '',
+      summary: ''
+    });
+    setSelectedRules([]);
+    setShowModal(true);
+  };
+
+  const handleEditPolicy = (policy) => {
+    setEditMode(true);
+    setSelectedPolicy(policy);
+    reset({
+      policyName: policy.policyName,
+      policyNumber: policy.policyNumber,
+      policyType: policy.policyType,
+      coverageAmount: policy.coverageAmount,
+      waitingPeriodDays: policy.waitingPeriodDays,
+      premium: policy.premium,
+      roomRentLimit: policy.roomRentLimit,
+      coPayPercentage: policy.coPayPercentage,
+      maxInsuredMembers: policy.maxInsuredMembers,
+      summary: policy.summary
+    });
+    setSelectedRules(policy.rules || []);
+    setShowModal(true);
+  };
+
+  const handleViewPolicy = (policy) => {
+    setSelectedPolicy(policy);
+    setShowViewModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setEditMode(false);
+    setSelectedPolicy(null);
+    reset({
+      policyName: '',
+      policyNumber: '',
+      policyType: 'Individual',
+      coverageAmount: '',
+      waitingPeriodDays: '',
+      premium: '',
+      roomRentLimit: '',
+      coPayPercentage: 0,
+      maxInsuredMembers: '',
+      summary: ''
+    });
+    setSelectedRules([]);
+  };
+
+  const handleCloseViewModal = () => {
+    setShowViewModal(false);
+    setSelectedPolicy(null);
+  };
+
+  const handleSavePolicy = async (data) => {
+    console.log(editMode ? '=== UPDATING POLICY ===' : '=== SAVING POLICY ===');
+    console.log('Form data:', data);
+    console.log('Selected rules:', selectedRules);
+
+    // Set coPayPercentage to 0 if not Family Floater
+    const coPayValue = data.policyType === 'Family Floater' ? parseFloat(data.coPayPercentage) : 0;
+
+    const policyData = {
+      policyName: data.policyName,
+      policyNumber: data.policyNumber,
+      policyType: data.policyType,
+      coverageAmount: parseFloat(data.coverageAmount),
+      waitingPeriodDays: parseInt(data.waitingPeriodDays),
+      premium: parseFloat(data.premium),
+      roomRentLimit: parseFloat(data.roomRentLimit),
+      coPayPercentage: coPayValue,
+      maxInsuredMembers: parseInt(data.maxInsuredMembers),
+      summary: data.summary,
+      rules: selectedRules
+    };
+
+    console.log('Prepared policy data:', policyData);
+
+    try {
+      const url = editMode 
+        ? `http://localhost:5000/allPolicies/${selectedPolicy.id}`
+        : 'http://localhost:5000/allPolicies';
+      
+      const method = editMode ? 'PUT' : 'POST';
+
+      const response = await fetch(url, {
+        method: method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(policyData)
+      });
+
+      console.log('Response status:', response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Server error:', errorText);
+        throw new Error(`Failed to save policy: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log('Policy saved successfully:', result);
+
+      // Close modal and refresh data
+      handleCloseModal();
+      await fetchData();
+      
+      alert(editMode ? '✅ Policy updated successfully!' : '✅ Policy created successfully!');
+    } catch (error) {
+      console.error('=== ERROR SAVING POLICY ===');
+      console.error('Error:', error);
+      alert(`❌ Failed to ${editMode ? 'update' : 'save'} policy.\n\nError: ${error.message}`);
+    }
+  };
 
   const SectionHeading = ({ title }) => (
     <div style={{ fontSize: '0.7rem', fontWeight: '700', color: COLORS.primary, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '1.5rem', marginTop: '1rem' }}>
@@ -83,12 +266,28 @@ const PolicyDashboard = () => {
               Manage product rules and coverage limits • {allPolicies.length} {allPolicies.length === 1 ? 'policy' : 'policies'}
             </p>
           </div>
-          <Button 
-            onClick={() => setShowModal(true)}
-            style={{ backgroundColor: COLORS.primary, border: 'none', fontWeight: '600', padding: '10px 24px', borderRadius: '8px', fontSize: '0.9rem' }}
-          >
-            + Add New Policy
-          </Button>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <Button 
+              onClick={() => navigate('/admin/policies/rulecatalog')}
+              style={{ 
+                backgroundColor: 'white', 
+                border: `1px solid ${COLORS.border}`, 
+                color: COLORS.textMain,
+                fontWeight: '600', 
+                padding: '10px 24px', 
+                borderRadius: '8px', 
+                fontSize: '0.9rem' 
+              }}
+            >
+              View Rule Catalog
+            </Button>
+            <Button 
+              onClick={handleOpenModal}
+              style={{ backgroundColor: COLORS.primary, border: 'none', fontWeight: '600', padding: '10px 24px', borderRadius: '8px', fontSize: '0.9rem' }}
+            >
+              + Add New Policy
+            </Button>
+          </div>
         </div>
 
         {/* Loading State */}
@@ -115,95 +314,741 @@ const PolicyDashboard = () => {
             <p style={{ color: COLORS.textMuted, margin: 0 }}>No policies available</p>
           </div>
         ) : (
-          /* Policy List Layout */
-          <div style={{ backgroundColor: '#fff', borderRadius: '12px', border: `1px solid ${COLORS.border}`, overflow: 'hidden' }}>
-            {allPolicies.map((p, idx) => (
-              <div key={p.id} style={{ padding: '2rem', borderBottom: idx !== allPolicies.length - 1 ? `1px solid ${COLORS.border}` : 'none' }}>
-                <Row>
-                  <Col md={4}>
-                    <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>{p.policyNumber}</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: '700', color: COLORS.textMain }}>{p.policyName}</div>
-                    <div style={{ marginTop: '12px' }}>
-                      <span style={{ fontSize: '0.8rem', backgroundColor: '#eff6ff', color: COLORS.primary, padding: '4px 10px', borderRadius: '4px', fontWeight: '600' }}>
-                        {formatCurrency(p.coverageAmount)}
-                      </span>
-                      <span style={{ fontSize: '0.75rem', color: COLORS.textMuted, marginLeft: '10px' }}>
-                        {p.policyType}
-                      </span>
-                    </div>
-                    <div style={{ marginTop: '8px', fontSize: '0.8rem', color: COLORS.textMuted }}>
-                      {p.premium} • {p.waitingPeriodDays} days waiting
-                    </div>
-                  </Col>
-                  
-                  <Col md={4} style={{ borderLeft: `1px solid ${COLORS.border}`, borderRight: `1px solid ${COLORS.border}`, paddingLeft: '2rem' }}>
-                    <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '8px' }}>Active Rules</div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                      {getPolicyRules(p).map((r, rIdx) => (
-                        <span key={rIdx} style={{ fontSize: '0.75rem', color: COLORS.textMain, backgroundColor: '#f3f4f6', padding: '2px 8px', borderRadius: '4px' }}>• {r}</span>
-                      ))}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: COLORS.textMuted, marginTop: '8px' }}>
-                      Room Rent: {formatCurrency(p.roomRentLimit)}/day
-                    </div>
-                  </Col>
+          /* Policy List Layout - Card Grid */
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', 
+            gap: '1.5rem' 
+          }}>
+            {allPolicies.map((p) => (
+              <div 
+                key={p.id} 
+                style={{ 
+                  backgroundColor: '#fff', 
+                  borderRadius: '16px', 
+                  border: `1px solid ${COLORS.border}`,
+                  padding: '1.5rem',
+                  transition: 'all 0.3s ease',
+                  cursor: 'pointer',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.1)';
+                  e.currentTarget.style.transform = 'translateY(-4px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.05)';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
+              >
+                {/* Header */}
+                <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: `1px solid ${COLORS.border}` }}>
+                  <div style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    alignItems: 'flex-start',
+                    marginBottom: '0.5rem'
+                  }}>
+                    <span style={{ 
+                      fontSize: '0.7rem', 
+                      fontWeight: '700', 
+                      color: COLORS.primary,
+                      backgroundColor: '#eff6ff',
+                      padding: '4px 8px',
+                      borderRadius: '6px',
+                      letterSpacing: '0.5px'
+                    }}>
+                      {p.policyNumber}
+                    </span>
+                    <span style={{ 
+                      fontSize: '0.75rem', 
+                      fontWeight: '600',
+                      color: p.policyType === 'Family Floater' ? '#059669' : 
+                             p.policyType === 'Senior Citizen' ? '#dc2626' : '#4f46e5',
+                      backgroundColor: p.policyType === 'Family Floater' ? '#d1fae5' : 
+                                      p.policyType === 'Senior Citizen' ? '#fee2e2' : '#e0e7ff',
+                      padding: '4px 10px',
+                      borderRadius: '6px'
+                    }}>
+                      {p.policyType}
+                    </span>
+                  </div>
+                  <h5 style={{ 
+                    fontSize: '1.1rem', 
+                    fontWeight: '700', 
+                    color: COLORS.textMain,
+                    margin: '0.5rem 0',
+                    lineHeight: '1.3'
+                  }}>
+                    {p.policyName}
+                  </h5>
+                  <p style={{ 
+                    fontSize: '0.8rem', 
+                    color: COLORS.textMuted,
+                    margin: 0,
+                    lineHeight: '1.4'
+                  }}>
+                    {p.summary}
+                  </p>
+                </div>
 
-                  <Col md={4} style={{ paddingLeft: '2rem' }}>
-                    <div style={{ fontSize: '0.65rem', fontWeight: '700', color: '#dc2626', textTransform: 'uppercase', marginBottom: '8px' }}>Coverage Details</div>
-                    <div style={{ fontSize: '0.8rem', color: COLORS.textMuted }}>
-                      {getPolicyExclusions(p).join(', ')}
+                {/* Coverage & Premium */}
+                <div style={{ marginBottom: '1rem' }}>
+                  <div style={{ 
+                    display: 'grid', 
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.75rem'
+                  }}>
+                    <div>
+                      <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '4px' }}>
+                        Coverage
+                      </div>
+                      <div style={{ fontSize: '1rem', fontWeight: '700', color: COLORS.success }}>
+                        {formatCurrency(p.coverageAmount)}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: COLORS.textMain, marginTop: '8px', fontWeight: '500' }}>
-                      Max Members: {p.maxInsuredMembers}
+                    <div>
+                      <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '4px' }}>
+                        Premium
+                      </div>
+                      <div style={{ fontSize: '1rem', fontWeight: '700', color: COLORS.primary }}>
+                        {formatPremium(p.premium)}
+                      </div>
                     </div>
-                  </Col>
-                </Row>
+                  </div>
+                </div>
+
+                {/* Policy Details */}
+                <div style={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: '0.5rem',
+                  marginBottom: '1rem',
+                  padding: '0.75rem',
+                  backgroundColor: '#f9fafb',
+                  borderRadius: '8px'
+                }}>
+                  <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>
+                    <i className="bi bi-clock" style={{ marginRight: '4px' }}></i>
+                    Waiting: {p.waitingPeriodDays} days
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>
+                    <i className="bi bi-house-door" style={{ marginRight: '4px' }}></i>
+                    Room: {formatCurrency(p.roomRentLimit)}/day
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>
+                    <i className="bi bi-people" style={{ marginRight: '4px' }}></i>
+                    Max Members: {p.maxInsuredMembers}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>
+                    <i className="bi bi-percent" style={{ marginRight: '4px' }}></i>
+                    Co-pay: {p.coPayPercentage}%
+                  </div>
+                </div>
+
+                {/* Active Rules */}
+                {getPolicyRules(p).length > 0 && (
+                  <div style={{ marginBottom: '1rem' }}>
+                    <div style={{ 
+                      fontSize: '0.65rem', 
+                      fontWeight: '700', 
+                      color: COLORS.textMuted, 
+                      textTransform: 'uppercase', 
+                      marginBottom: '6px' 
+                    }}>
+                      Active Rules ({getPolicyRules(p).length})
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                      {getPolicyRules(p).slice(0, 3).map((rule, rIdx) => (
+                        <span 
+                          key={rIdx} 
+                          style={{ 
+                            fontSize: '0.7rem', 
+                            color: '#374151', 
+                            backgroundColor: '#e5e7eb', 
+                            padding: '3px 8px', 
+                            borderRadius: '4px',
+                            fontWeight: '500'
+                          }}
+                          title={rule.description || ''}
+                        >
+                          {rule.ruleId || rule.name}
+                        </span>
+                      ))}
+                      {getPolicyRules(p).length > 3 && (
+                        <span style={{ 
+                          fontSize: '0.7rem', 
+                          color: COLORS.textMuted,
+                          padding: '3px 8px'
+                        }}>
+                          +{getPolicyRules(p).length - 3} more
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Action Buttons */}
+                <div style={{ 
+                  display: 'flex', 
+                  gap: '0.5rem', 
+                  marginTop: '0.75rem',
+                  paddingTop: '0.75rem',
+                  borderTop: `1px solid ${COLORS.border}`
+                }}>
+                  <Button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleViewPolicy(p);
+                    }}
+                    style={{
+                      flex: 1,
+                      fontSize: '0.75rem',
+                      fontWeight: '600',
+                      padding: '6px 10px',
+                      backgroundColor: '#fff',
+                      color: COLORS.primary,
+                      border: `1px solid ${COLORS.primary}`,
+                      borderRadius: '5px'
+                    }}
+                  >
+                    <i className="bi bi-eye" style={{ marginRight: '3px' }}></i>
+                    View
+                  </Button>
+                  <Button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleEditPolicy(p);
+                    }}
+                    style={{
+                      flex: 1,
+                      fontSize: '0.75rem',
+                      fontWeight: '600',
+                      padding: '6px 10px',
+                      backgroundColor: COLORS.primary,
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '5px'
+                    }}
+                  >
+                    <i className="bi bi-pencil" style={{ marginRight: '3px' }}></i>
+                    Edit
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
         )}
       </Container>
 
-      {/* Add Policy Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} size="lg" centered border="none">
+      {/* Add/Edit Policy Modal */}
+      <Modal show={showModal} onHide={handleCloseModal} size="xl" centered>
         <Modal.Body style={{ padding: '2.5rem' }}>
-          <h4 style={{ fontWeight: '700', color: COLORS.textMain, marginBottom: '2rem' }}>Configure New Policy</h4>
+          <h4 style={{ fontWeight: '700', color: COLORS.textMain, marginBottom: '2rem' }}>
+            {editMode ? 'Edit Policy' : 'Configure New Policy'}
+          </h4>
           
-          <Form>
-            <Row className="mb-4">
+          <Form onSubmit={handleFormSubmit(handleSavePolicy)}>
+            <Row className="mb-3">
               <Col md={6}>
                 <Form.Group>
-                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>Policy Name</Form.Label>
-                  <Form.Control type="text" placeholder="e.g. Platinum Health" style={{ fontSize: '0.9rem', padding: '10px' }} />
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Policy Name *
+                  </Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    {...register('policyName', { required: 'Policy name is required' })}
+                    placeholder="e.g. Platinum Health" 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.policyName ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.policyName}
+                  />
+                  {errors.policyName && <Form.Control.Feedback type="invalid">{errors.policyName.message}</Form.Control.Feedback>}
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group>
-                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>Sum Insured Amount</Form.Label>
-                  <Form.Control type="text" placeholder="₹ Amount" style={{ fontSize: '0.9rem', padding: '10px' }} />
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Policy Number *
+                  </Form.Label>
+                  <Form.Control 
+                    type="text" 
+                    {...register('policyNumber', { required: 'Policy number is required' })}
+                    placeholder="e.g. HLT-PLT-0001" 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.policyNumber ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.policyNumber}
+                  />
+                  {errors.policyNumber && <Form.Control.Feedback type="invalid">{errors.policyNumber.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+            </Row>
+
+            <Row className="mb-3">
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Policy Type *
+                  </Form.Label>
+                  <Form.Select 
+                    {...register('policyType', { required: 'Policy type is required' })}
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.policyType ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.policyType}
+                  >
+                    <option value="Individual">Individual</option>
+                    <option value="Senior Citizen">Senior Citizen</option>
+                    <option value="Family Floater">Family Floater</option>
+                  </Form.Select>
+                  {errors.policyType && <Form.Control.Feedback type="invalid">{errors.policyType.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Sum Insured (₹) *
+                  </Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    {...register('coverageAmount', { 
+                      required: 'Coverage amount is required',
+                      min: { value: 100000, message: 'Minimum coverage is ₹1,00,000' }
+                    })}
+                    placeholder="e.g. 500000" 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.coverageAmount ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.coverageAmount}
+                  />
+                  {errors.coverageAmount && <Form.Control.Feedback type="invalid">{errors.coverageAmount.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Premium (₹/month) *
+                  </Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    {...register('premium', { 
+                      required: 'Premium is required',
+                      min: { value: 0, message: 'Premium must be at least 0' }
+                    })}
+                    placeholder="e.g. 2500" 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.premium ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.premium}
+                  />
+                  {errors.premium && <Form.Control.Feedback type="invalid">{errors.premium.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+            </Row>
+
+            <Row className="mb-3">
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Waiting Period (Days) *
+                  </Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    {...register('waitingPeriodDays', { 
+                      required: 'Waiting period is required',
+                      min: { value: 0, message: 'Must be 0 or more' }
+                    })}
+                    placeholder="e.g. 30" 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.waitingPeriodDays ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.waitingPeriodDays}
+                  />
+                  {errors.waitingPeriodDays && <Form.Control.Feedback type="invalid">{errors.waitingPeriodDays.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Room Rent Limit (₹/day) *
+                  </Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    {...register('roomRentLimit', { 
+                      required: 'Room rent limit is required',
+                      min: { value: 0, message: 'Must be 0 or more' }
+                    })}
+                    placeholder="e.g. 5000" 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.roomRentLimit ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.roomRentLimit}
+                  />
+                  {errors.roomRentLimit && <Form.Control.Feedback type="invalid">{errors.roomRentLimit.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Co-pay Percentage (%) {selectedPolicyType === 'Family Floater' && '*'}
+                  </Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    {...register('coPayPercentage', { 
+                      required: selectedPolicyType === 'Family Floater' ? 'Co-pay percentage is required for Family Floater' : false,
+                      min: { value: 0, message: 'Must be between 0-100' },
+                      max: { value: 100, message: 'Must be between 0-100' }
+                    })}
+                    placeholder={selectedPolicyType === 'Family Floater' ? "e.g. 10" : "0 (Not applicable)"}
+                    disabled={selectedPolicyType !== 'Family Floater'}
+                    value={selectedPolicyType !== 'Family Floater' ? 0 : undefined}
+                    style={{ 
+                      fontSize: '0.9rem', 
+                      padding: '10px', 
+                      borderColor: errors.coPayPercentage ? '#ef4444' : COLORS.border,
+                      backgroundColor: selectedPolicyType !== 'Family Floater' ? '#f3f4f6' : 'white'
+                    }} 
+                    isInvalid={!!errors.coPayPercentage}
+                  />
+                  {errors.coPayPercentage && <Form.Control.Feedback type="invalid">{errors.coPayPercentage.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+            </Row>
+
+            <Row className="mb-3">
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Max Insured Members *
+                  </Form.Label>
+                  <Form.Control 
+                    type="number" 
+                    {...register('maxInsuredMembers', { 
+                      required: 'Max insured members is required',
+                      min: { value: 1, message: 'Must be at least 1' }
+                    })}
+                    placeholder="e.g. 1" 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.maxInsuredMembers ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.maxInsuredMembers}
+                  />
+                  {errors.maxInsuredMembers && <Form.Control.Feedback type="invalid">{errors.maxInsuredMembers.message}</Form.Control.Feedback>}
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row>
+              <Col md={14}>
+                <Form.Group>
+                  <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                    Policy Summary *
+                  </Form.Label>
+                  <Form.Control 
+                    as="textarea"
+                    rows={3}
+                    {...register('summary', { required: 'Policy summary is required' })}
+                    placeholder="Brief description of policy coverage and benefits..." 
+                    style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.summary ? '#ef4444' : COLORS.border }} 
+                    isInvalid={!!errors.summary}
+                  />
+                  {errors.summary && <Form.Control.Feedback type="invalid">{errors.summary.message}</Form.Control.Feedback>}
                 </Form.Group>
               </Col>
             </Row>
 
             <Form.Group className="mb-4">
-              <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>Apply Rules from Ruleset</Form.Label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', padding: '15px', border: `1px solid ${COLORS.border}`, borderRadius: '8px' }}>
-                {existingRuleset.map(rule => (
-                  <Form.Check key={rule} type="checkbox" label={rule} style={{ fontSize: '0.85rem' }} id={`rule-${rule}`} />
-                ))}
+              <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
+                Select Rules ({selectedRules.length} selected)
+              </Form.Label>
+              <div style={{ 
+                maxHeight: '300px', 
+                overflowY: 'auto', 
+                padding: '15px', 
+                border: `1px solid ${COLORS.border}`, 
+                borderRadius: '8px',
+                backgroundColor: '#f9fafb'
+              }}>
+                {allRules.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '2rem', color: COLORS.textMuted }}>
+                    <p>No rules available. Please create rules first.</p>
+                    <Button 
+                      variant="link" 
+                      onClick={() => navigate('/admin/policies/rulecatalog')}
+                      style={{ color: COLORS.primary }}
+                    >
+                      Go to Rule Catalog
+                    </Button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    {allRules.filter(rule => rule.active !== false).map(rule => (
+                      <div 
+                        key={rule.id}
+                        style={{
+                          padding: '10px',
+                          backgroundColor: selectedRules.includes(rule.ruleId) ? '#eff6ff' : 'white',
+                          border: `1px solid ${selectedRules.includes(rule.ruleId) ? COLORS.primary : COLORS.border}`,
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s'
+                        }}
+                        onClick={() => handleRuleToggle(rule.ruleId)}
+                      >
+                        <Form.Check 
+                          type="checkbox"
+                          id={`rule-${rule.id}`}
+                          checked={selectedRules.includes(rule.ruleId)}
+                          onChange={() => handleRuleToggle(rule.ruleId)}
+                          label={
+                            <div>
+                              <div style={{ fontWeight: '600', fontSize: '0.85rem', color: COLORS.textMain }}>
+                                <span style={{ color: COLORS.primary, fontSize: '0.7rem', marginRight: '4px' }}>
+                                  {rule.ruleId}
+                                </span>
+                                {rule.name}
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: COLORS.textMuted, marginTop: '2px' }}>
+                                {rule.description}
+                              </div>
+                              <div style={{ fontSize: '0.7rem', color: COLORS.primary, marginTop: '4px', fontWeight: '600' }}>
+                                {rule.category}
+                              </div>
+                            </div>
+                          }
+                          style={{ fontSize: '0.85rem' }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </Form.Group>
 
-            <Form.Group className="mb-4">
-              <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>Exclude Diseases/Treatments</Form.Label>
-              <Form.Control as="textarea" rows={2} placeholder="Comma separated values..." style={{ fontSize: '0.9rem' }} />
-            </Form.Group>
-
             <div className="d-flex justify-content-end gap-3 mt-5">
-              <Button variant="link" onClick={() => setShowModal(false)} style={{ color: COLORS.textMuted, textDecoration: 'none', fontWeight: '600' }}>Cancel</Button>
-              <Button style={{ backgroundColor: COLORS.primary, border: 'none', padding: '10px 30px', fontWeight: '600', borderRadius: '6px' }}>Save Policy</Button>
+              <Button 
+                variant="link" 
+                onClick={handleCloseModal} 
+                type="button"
+                style={{ color: COLORS.textMuted, textDecoration: 'none', fontWeight: '600' }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit"
+                style={{ backgroundColor: COLORS.primary, border: 'none', padding: '10px 30px', fontWeight: '600', borderRadius: '6px' }}
+                disabled={selectedRules.length === 0}
+              >
+                {editMode ? 'Update Policy' : 'Save Policy'}
+              </Button>
             </div>
           </Form>
+        </Modal.Body>
+      </Modal>
+
+      {/* View Policy Modal */}
+      <Modal show={showViewModal} onHide={handleCloseViewModal} size="lg" centered>
+        <Modal.Header closeButton style={{ border: 'none', padding: '1.25rem 1.5rem 0.5rem' }}>
+          <Modal.Title style={{ fontSize: '1.25rem', fontWeight: '700', color: COLORS.textMain }}>
+            Policy Details
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body style={{ padding: '0 1.5rem 1.5rem 1.5rem' }}>
+          {selectedPolicy && (
+            <div>
+              {/* Policy Header */}
+              <div style={{ marginBottom: '1rem' }}>
+                <h5 style={{ fontSize: '1.1rem', fontWeight: '600', color: COLORS.textMain, marginBottom: '0.4rem' }}>
+                  {selectedPolicy.policyName}
+                </h5>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ 
+                    fontSize: '0.75rem', 
+                    color: COLORS.primary,
+                    fontWeight: '600'
+                  }}>
+                    {selectedPolicy.policyNumber}
+                  </span>
+                  <span style={{ color: COLORS.border }}>•</span>
+                  <span style={{ 
+                    fontSize: '0.75rem', 
+                    fontWeight: '600',
+                    color: selectedPolicy.policyType === 'Family Floater' ? '#059669' : 
+                           selectedPolicy.policyType === 'Senior Citizen' ? '#dc2626' : '#4f46e5'
+                  }}>
+                    {selectedPolicy.policyType}
+                  </span>
+                </div>
+              </div>
+
+              {/* Summary */}
+              <p style={{ 
+                fontSize: '0.875rem', 
+                color: COLORS.textMuted, 
+                lineHeight: '1.5', 
+                marginBottom: '1.25rem',
+                padding: '0.75rem',
+                backgroundColor: '#f9fafb',
+                borderRadius: '6px',
+                borderLeft: `3px solid ${COLORS.primary}`
+              }}>
+                {selectedPolicy.summary}
+              </p>
+
+              {/* Key Metrics */}
+              <div style={{ marginBottom: '1.25rem' }}>
+                <h6 style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '0.75rem', letterSpacing: '0.5px' }}>
+                  Coverage & Premium
+                </h6>
+                <Row>
+                  <Col xs={6}>
+                    <div style={{ marginBottom: '0.75rem' }}>
+                      <div style={{ fontSize: '0.7rem', color: COLORS.textMuted, marginBottom: '0.2rem' }}>Coverage Amount</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: '700', color: COLORS.success }}>
+                        {formatCurrency(selectedPolicy.coverageAmount)}
+                      </div>
+                    </div>
+                  </Col>
+                  <Col xs={6}>
+                    <div style={{ marginBottom: '0.75rem' }}>
+                      <div style={{ fontSize: '0.7rem', color: COLORS.textMuted, marginBottom: '0.2rem' }}>Monthly Premium</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: '700', color: COLORS.primary }}>
+                        {formatPremium(selectedPolicy.premium)}
+                      </div>
+                    </div>
+                  </Col>
+                </Row>
+              </div>
+
+              {/* Policy Terms */}
+              <div style={{ marginBottom: '1.25rem' }}>
+                <h6 style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '0.75rem', letterSpacing: '0.5px' }}>
+                  Policy Terms
+                </h6>
+                <div style={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: 'repeat(2, 1fr)', 
+                  gap: '0.75rem'
+                }}>
+                  <div style={{ padding: '0.6rem', backgroundColor: '#fff', border: `1px solid ${COLORS.border}`, borderRadius: '6px' }}>
+                    <div style={{ fontSize: '0.65rem', color: COLORS.textMuted, marginBottom: '0.2rem' }}>Waiting Period</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: '600', color: COLORS.textMain }}>
+                      {selectedPolicy.waitingPeriodDays} days
+                    </div>
+                  </div>
+                  <div style={{ padding: '0.6rem', backgroundColor: '#fff', border: `1px solid ${COLORS.border}`, borderRadius: '6px' }}>
+                    <div style={{ fontSize: '0.65rem', color: COLORS.textMuted, marginBottom: '0.2rem' }}>Room Rent Limit</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: '600', color: COLORS.textMain }}>
+                      {formatCurrency(selectedPolicy.roomRentLimit)}/day
+                    </div>
+                  </div>
+                  <div style={{ padding: '0.6rem', backgroundColor: '#fff', border: `1px solid ${COLORS.border}`, borderRadius: '6px' }}>
+                    <div style={{ fontSize: '0.65rem', color: COLORS.textMuted, marginBottom: '0.2rem' }}>Max Members</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: '600', color: COLORS.textMain }}>
+                      {selectedPolicy.maxInsuredMembers} {selectedPolicy.maxInsuredMembers === 1 ? 'member' : 'members'}
+                    </div>
+                  </div>
+                  <div style={{ padding: '0.6rem', backgroundColor: '#fff', border: `1px solid ${COLORS.border}`, borderRadius: '6px' }}>
+                    <div style={{ fontSize: '0.65rem', color: COLORS.textMuted, marginBottom: '0.2rem' }}>Co-payment</div>
+                    <div style={{ fontSize: '0.9rem', fontWeight: '600', color: COLORS.textMain }}>
+                      {selectedPolicy.coPayPercentage === 0 ? 'No Co-pay' : `${selectedPolicy.coPayPercentage}%`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Active Rules */}
+              {selectedPolicy.rules && selectedPolicy.rules.length > 0 && (
+                <div style={{ marginBottom: '1.25rem' }}>
+                  <h6 style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '0.75rem', letterSpacing: '0.5px' }}>
+                    Active Rules ({selectedPolicy.rules.length})
+                  </h6>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {getRuleDetails(selectedPolicy.rules).map((rule, idx) => (
+                      <div 
+                        key={idx}
+                        style={{ 
+                          padding: '0.6rem 0.75rem',
+                          backgroundColor: '#fff',
+                          border: `1px solid ${COLORS.border}`,
+                          borderRadius: '6px',
+                          borderLeft: `3px solid ${COLORS.primary}`
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontWeight: '600', fontSize: '0.85rem', color: COLORS.textMain, marginBottom: '0.2rem' }}>
+                              {rule.name}
+                            </div>
+                            {rule.description && (
+                              <div style={{ fontSize: '0.75rem', color: COLORS.textMuted, lineHeight: '1.3' }}>
+                                {rule.description}
+                              </div>
+                            )}
+                          </div>
+                          <span style={{ 
+                            fontSize: '0.65rem', 
+                            fontWeight: '700',
+                            color: COLORS.primary,
+                            backgroundColor: '#eff6ff',
+                            padding: '3px 6px',
+                            borderRadius: '4px',
+                            marginLeft: '0.75rem',
+                            flexShrink: 0
+                          }}>
+                            {rule.ruleId}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Exclusions */}
+              <div style={{ marginBottom: '1rem' }}>
+                <h6 style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase', marginBottom: '0.75rem', letterSpacing: '0.5px' }}>
+                  Policy Exclusions & Limitations
+                </h6>
+                <div style={{ 
+                  padding: '0.75rem',
+                  backgroundColor: '#fef3c7',
+                  border: '1px solid #fde047',
+                  borderRadius: '6px',
+                  borderLeft: '3px solid #eab308'
+                }}>
+                  <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.8rem', color: '#78350f', lineHeight: '1.6' }}>
+                    {getPolicyExclusions(selectedPolicy).map((exclusion, idx) => (
+                      <li key={idx}>{exclusion}</li>
+                    ))}
+                    <li>Pre-existing diseases (as per policy terms)</li>
+                    <li>Cosmetic procedures and treatments</li>
+                    <li>Self-inflicted injuries</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div style={{ display: 'flex', gap: '0.5rem', paddingTop: '0.75rem', borderTop: `1px solid ${COLORS.border}` }}>
+                <Button 
+                  onClick={handleCloseViewModal} 
+                  style={{ 
+                    flex: 1,
+                    backgroundColor: '#fff',
+                    color: COLORS.textMuted,
+                    border: `1px solid ${COLORS.border}`,
+                    padding: '0.5rem', 
+                    fontWeight: '600', 
+                    fontSize: '0.85rem'
+                  }}
+                >
+                  Close
+                </Button>
+                <Button 
+                  onClick={() => {
+                    handleCloseViewModal();
+                    handleEditPolicy(selectedPolicy);
+                  }}
+                  style={{ 
+                    flex: 1,
+                    backgroundColor: COLORS.primary, 
+                    border: 'none', 
+                    padding: '0.5rem', 
+                    fontWeight: '600',
+                    fontSize: '0.85rem'
+                  }}
+                >
+                  <i className="bi bi-pencil" style={{ marginRight: '4px' }}></i>
+                  Edit Policy
+                </Button>
+              </div>
+            </div>
+          )}
         </Modal.Body>
       </Modal>
     </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Button } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
+import { formatPremium } from '../../../utils/formatters';
 
 const AdminClaimOverview = () => {
   const navigate = useNavigate();
@@ -285,7 +286,7 @@ const AdminClaimOverview = () => {
               <Col md={4}>
                 <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Premium</label>
                 <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policy?.premium || 'N/A'}
+                  {claim.policy?.premium ? formatPremium(claim.policy.premium) : 'N/A'}
                 </span>
               </Col>
               <Col md={4}>

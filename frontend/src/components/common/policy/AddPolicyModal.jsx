@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal, Button, Card, Form, Row, Col, InputGroup } from 'react-bootstrap';
 import { toast } from "react-hot-toast";
 import { useAuth } from '../../../contexts/AuthContext';
-import { getFullName } from '../../../utils/formatters';
+import { getFullName, formatPremium } from '../../../utils/formatters';
 
 const AddPolicyModal = ({ show, handleClose, onAdd }) => {
   const { user } = useAuth();
@@ -275,7 +275,7 @@ const AddPolicyModal = ({ show, handleClose, onAdd }) => {
                         <span>Coverage:</span> <strong>{p.coverageAmount}</strong>
                       </div>
                       <div className="d-flex justify-content-between small">
-                        <span>Premium:</span> <strong>{p.premium}</strong>
+                        <span>Premium:</span> <strong>{formatPremium(p.premium)}</strong>
                       </div>
                     </div>
                     <Button variant="primary" size="sm" className="w-100" onClick={() => handleSelectPolicy(p)}>

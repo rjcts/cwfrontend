@@ -15,6 +15,12 @@ export default function AppNavbar() {
   const handleOpenNotificationSettings = () => {
     navigate("/policyholder/settings/notifications");
   };
+  const handleOpenHelp = () => {
+    navigate("/policyholder/help");
+  };
+  const handleOpenPrivacyPolicy = () => {
+    navigate("/policyholder/legal?t=privacy-policy");
+  };
 
   const handleChangePassword = () => {
     navigate("/policyholder/settings/change-password");
@@ -93,14 +99,23 @@ export default function AppNavbar() {
                 <Gear size={24} className="text-secondary cursor-pointer" role="button" title="Settings" />
               </Dropdown.Toggle>
 
-              <Dropdown.Menu>
+              <Dropdown.Menu className="mt-2">
+                <Dropdown.Item onClick={handleChangePassword}>
+                  <i className="bi bi-key me-2" />
+                  Change Password
+                </Dropdown.Item>
                 <Dropdown.Item onClick={handleOpenNotificationSettings}>
                   <i className="bi bi-bell me-2" />
                   Notification Settings
                 </Dropdown.Item>
-                <Dropdown.Item onClick={handleChangePassword}>
-                  <i className="bi bi-key me-2" />
-                  Change Password
+                <Dropdown.Divider />
+                <Dropdown.Item onClick={handleOpenHelp}>
+                  <i className="bi bi-question-circle me-2" />
+                  Help & Support
+                </Dropdown.Item>
+                <Dropdown.Item onClick={handleOpenPrivacyPolicy}>
+                  <i className="bi bi-shield-lock me-2" />
+                  Privacy Policy
                 </Dropdown.Item>
                 <Dropdown.Divider />
                 <Dropdown.Item onClick={handleSignOut} className="text-danger">
