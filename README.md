@@ -113,9 +113,10 @@ Requires admin authentication. Nested under `<AdminHomepage />` layout.
 | `/admin/policyholders/:policyholderId` | `AdminPolicyholderOverview` | Detailed policyholder view with policies and claim history. |
 | `/admin/policies` | `PolicyDashboard` | Manage policy templates with dynamic rules and exclusions. |
 | `/admin/policies/:policyNumber` | `(Future)` | Individual policy management. |
-| `/admin/claims` | `ClaimsDashboard` | Queue for processing claims with filters and search. |
-| `/admin/claims/:claimId` | `ClaimApprovalWorkflow` | **4-step claim approval process**: <br>1. Basic Details (policy, policyholder, hospital, treatment, billing)<br>2. Rule Checking (automated eligibility validation with 7 rules)<br>3. Document Verification (attached files review)<br>4. Final Review (approve/reject decision with amount adjustment). |
-| `/admin/payouts` | `PayoutDashboard` | Manage payment transactions with Process/Reject functionality. Updates transaction status and processes payments. |
+| `/admin/claims` | `ClaimsDashboard` | Queue for processing claims with filters (Pending/Transaction Pending/Success/Rejected/Fraud) and search. Only shows "Review Claim" button for Pending status. |
+| `/admin/claims/:claimId/overview` | `AdminClaimOverview` | Detailed claim view with conditional buttons: "Review Claim" for Pending status, "Back" for Transaction Pending/Success/Rejected. |
+| `/admin/claims/:claimId` | `ClaimApprovalWorkflow` | **4-step claim approval process**: <br>1. **Basic Details** - Verify policy, policyholder, hospital, treatment, billing (3 required checkboxes)<br>2. **Rule Checking** - Automated eligibility validation with 5-second processing (3 required checkboxes + mandatory eligibility check)<br>3. **Document Verification** - Review attached files (3 required checkboxes)<br>4. **Final Review** - Approve & Forward to Payment OR Reject with reason. Includes fraud flagging option. |
+| `/admin/payouts` | `PayoutDashboard` | **Two-step payment processing**: Process pending transactions with editable payment amounts, generate UTR numbers, or reject with reasons. Updates both transaction and claim status. |
 | `/admin/notifications` | `NotificationList` | View system-wide notifications. |
 
 ---
@@ -132,27 +133,71 @@ Requires admin authentication. Nested under `<AdminHomepage />` layout.
 
 ### For Administrators:
 - **Real-time Dashboard**: Live statistics on claims, payouts, and pending reviews
-- **Automated Eligibility Checking**: 7-rule validation system that checks:
+- **Automated Eligibility Checking**: Comprehensive validation system with 5-second processing animation that validates:
   1. Policy Status (Active/Inactive)
   2. Coverage Period (admission date within policy validity)
   3. Waiting Period (policy start date + waiting period days)
-  4. Duplicate Claims Detection
-  5. Sum Insured Balance (sufficient funds)
-  6. Room Rent Limits (per-day compliance)
-  7. Co-pay Calculation (percentage-based deduction)
-- **4-step Approval Workflow**: Structured review process with verification checkpoints
-- **Payment Processing**: Process or reject transactions with reasons and UTR tracking
+  4. Sum Insured Balance (sufficient funds)
+  5. Room Rent Limits (per-day compliance)
+  6. Co-pay Calculation (percentage-based deduction)
+  7. Pre-existing Disease Coverage (waiting period validation)
+- **4-step Approval Workflow with Enhanced Validation**:
+  - **Step 1 - Basic Details**: 3 required checkboxes (Policyholder Verified, Amount Verified, Date Verified)
+  - **Step 2 - Rule Checking**: 3 required checkboxes + Mandatory "Run Eligibility" button with 5-second delay
+  - **Step 3 - Document Verification**: 3 required checkboxes (Medical Reports, Bills, Supporting Documents)
+  - **Step 4 - Final Review**: Two-option decision process:
+    - **Approve & Forward to Payment**: Enter approved amount → Status becomes "Transaction Pending" → Creates transaction entry → Appears in Payout Dashboard
+    - **Reject Claim**: Enter rejection reason → Status becomes "Rejected" immediately
+- **Fraud Detection**: Flag suspicious claims as fraud with risk levels and observations. Fraud claims automatically set to "Rejected" status.
+- **Two-Step Payment Processing**:
+  - **Step 1 (Approval Workflow)**: Approve claim → Status: "Transaction Pending" → Transaction created
+  - **Step 2 (Payout Dashboard)**: 
+    - **Process Payment**: Edit payment amount → Generate UTR → Status: "Success"
+    - **Reject Payment**: Enter rejection reason → Status: "Rejected"
+- **Conditional UI Elements**: 
+  - Review button only appears for "Pending" status claims
+  - View button for Transaction Pending/Success/Rejected claims
+  - Color-coded status badges (Blue: Transaction Pending, Green: Success, Red: Rejected, Orange: Fraud)
+- **Payment Processing**: Editable payment amounts, UTR number generation, full audit trail with timestamps
 - **Policyholder Management**: Comprehensive view of user profiles, policies, and claims
 - **Policy Template Management**: Configure coverage amounts, co-pay, room rent limits, waiting periods
 
 ### Technical Features:
-- **Loading States**: 5-second processing animation for eligibility checks
-- **Form Validation**: react-hook-form integration with real-time validation
+- **Enhanced Form Validation**: 
+  - Required checkbox validations across all approval steps
+  - Custom checkbox styling (1.25rem size, primary colors, focus states)
+  - Real-time error messages below each field
+  - Conditional validation based on user selections
+  - Mandatory eligibility check before proceeding to next step
+- **Loading States & Animations**: 
+  - 5-second processing animation for eligibility checks (increased from 2 seconds)
+  - Progress bars for payment processing
+  - Loading spinners for data fetching
+- **Status Management**: Complete claim lifecycle tracking
+  - **Pending** → Initial state after submission
+  - **Transaction Pending** → After approval, awaiting payment processing
+  - **Success** → Payment completed successfully
+  - **Rejected** → Claim denied (from approval or payment stage)
+  - **Fraud** → Flagged as fraudulent activity
+- **Two-Step Approval & Payment Workflow**:
+  ```
+  Claim Submitted (Pending)
+        ↓
+  Admin Reviews → Approves → Transaction Pending + Transaction Created
+        ↓
+  Payout Dashboard → Process Payment → Success (with UTR)
+                  → Reject Payment → Rejected (with reason)
+  ```
+- **Form Validation**: react-hook-form integration with real-time validation and error handling
 - **Dynamic Data Rendering**: All pages fetch from JSON server with proper error handling
 - **Responsive Design**: Bootstrap-based responsive layout for all screen sizes
-- **Toast Notifications**: User feedback for all actions (success/error/info)
+- **Toast Notifications**: 
+  - Success: "✓ Claim approved and forwarded to Payment Dashboard! Status: Transaction Pending"
+  - Error: "✗ Claim has been rejected. Policyholder will be notified."
+  - Info: Fraud flagging confirmations and processing updates
 - **Currency Formatting**: Indian Rupee (₹) formatting throughout the application
-- **Date Formatting**: Consistent date display in Indian locale
+- **Date Formatting**: Consistent date display in Indian locale (DD/MM/YYYY)
+- **Audit Trail**: Complete tracking of all actions with timestamps, user info, and reasons
 
 ---
 
@@ -274,6 +319,96 @@ Base URL: `http://localhost:5000`
 
 ---
 
+## 🧩 Key Components & Responsibilities
+
+### Admin Components
+
+#### ClaimApprovalWorkflow.jsx
+**Purpose**: Multi-step claim approval process with automated validation
+- **State Management**: Tracks active step, approval data, eligibility results, claim/policy data
+- **Key Functions**:
+  - `handleFinalSubmit()`: Processes approve/reject decisions
+    - Approve → Sets status to "Transaction Pending" + Creates transaction entry
+    - Reject → Sets status to "Rejected" with reason
+  - `handleFraudSubmit()`: Flags claims as fraud (status: "Rejected" with fraudFlag)
+  - `onStepSubmit()`: Validates and progresses through workflow steps
+- **Child Components**: BasicDetailsStep, RuleCheckingStep, DocumentVerificationStep, FinalReviewStep
+- **Data Flow**: Fetches claim/policy/policyholder → Validates → Updates claim → Navigates to dashboard
+
+#### FinalReviewStep.jsx
+**Purpose**: Final decision interface with two-option workflow
+- **Features**:
+  - Dropdown: "Approve & Forward to Payment" vs "Reject Claim"
+  - Dynamic validation: Amount required for approve, reason required for reject
+  - Conditional UI: Info boxes explain each action's workflow
+  - Dynamic button: Green "✓ Approve" or Red "✗ Reject"
+- **Integration**: Uses React Hook Form with conditional validation rules
+
+#### PayoutDashboard.jsx
+**Purpose**: Process approved claims and disburse payments
+- **State**: `paymentAmount` for editable payment amounts
+- **Key Functions**:
+  - `processPayment()`: 
+    - Validates amount > 0
+    - Generates UTR number
+    - Updates transaction status → "success"
+    - Updates claim status → "Success"
+    - Records payment amount and date
+  - `rejectPayment()`:
+    - Updates transaction status → "rejected"
+    - Updates claim status → "Rejected"
+    - Sets approved amount to 0
+    - Records rejection reason
+- **UI**: Payment modal with editable amount, bank details, dual action buttons
+
+#### ClaimsDashboard.jsx
+**Purpose**: Display all claims with filtering and search
+- **Features**:
+  - Status filters: Pending, Transaction Pending, Success, Rejected
+  - Color-coded badges: Blue (Transaction Pending), Green (Success), Red (Rejected), Orange (Fraud)
+  - Conditional buttons: "Review Claim" only for Pending, "View" for others
+- **Data Flow**: Fetches all claims → Filters by status → Renders table with actions
+
+#### BasicDetailsStep.jsx / RuleCheckingStep.jsx / DocumentVerificationStep.jsx
+**Purpose**: Individual approval steps with validation
+- **Common Pattern**:
+  - 3 required checkboxes per step
+  - Custom checkbox styling (1.25rem, primary colors)
+  - Form validation with error messages
+  - Notes/comments textarea
+- **RuleCheckingStep Specifics**:
+  - `handleFormSubmit()`: Validates eligibility check was run
+  - `runEligibilityCheck()`: 5-second delay + automated validation
+  - Displays 7 validation results with pass/fail indicators
+
+### Policyholder Components
+
+#### ApplyClaimDashboard.jsx
+**Purpose**: 5-step claim submission workflow
+- **Steps**: Patient Identity → Hospitalization → Expenses → Documents → Review
+- **Features**: Progress indicator, validation, document upload, final submission
+
+#### ClaimsList.jsx / ClaimOverview.jsx
+**Purpose**: View submitted claims and track status
+- **Features**: Status badges, timeline view, document links, transaction details
+
+#### Dashboard.jsx
+**Purpose**: Policyholder overview with statistics
+- **Features**: Policy summary cards, recent claims, quick actions
+
+### Common Components
+
+#### Login.jsx
+**Purpose**: Authentication for both policyholders and admins
+- **Validation**: Email and password required
+- **Routing**: Redirects to appropriate portal based on role
+
+#### AuthContext.jsx
+**Purpose**: Global authentication state management
+- **Features**: Login/logout, current user, role-based access
+
+---
+
 ## 🎯 Development Workflow
 
 ### Running the Application:
@@ -306,22 +441,304 @@ npm run preview
 
 ---
 
+## 🔄 Complete Claim Lifecycle Workflow
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        POLICYHOLDER JOURNEY                             │
+├─────────────────────────────────────────────────────────────────────────┤
+│  1. Login to Policyholder Portal                                        │
+│  2. Navigate to "Apply Claim"                                           │
+│  3. Complete 5-step claim submission:                                   │
+│     → Patient Identity                                                  │
+│     → Hospitalization Details                                           │
+│     → Expenses & Settlement                                             │
+│     → Document Upload                                                   │
+│     → Review & Submit                                                   │
+│  4. Claim Status: PENDING                                               │
+│  5. Wait for admin review...                                            │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    ADMIN APPROVAL WORKFLOW (4 Steps)                    │
+├─────────────────────────────────────────────────────────────────────────┤
+│  STEP 1: Basic Details Verification                                     │
+│    ✓ Verify policyholder information                                   │
+│    ✓ Verify claimed amount                                             │
+│    ✓ Verify admission/discharge dates                                  │
+│    → All 3 checkboxes required                                         │
+│                                                                         │
+│  STEP 2: Rule Checking & Eligibility (5-second processing)              │
+│    ✓ Click "Run Eligibility Check" (mandatory)                         │
+│    ✓ Wait 5 seconds for automated validation                           │
+│    ✓ Review 7 validation results:                                      │
+│       1. Policy Status (Active)                                         │
+│       2. Coverage Period (admission within validity)                    │
+│       3. Waiting Period (policy start + waiting days)                   │
+│       4. Sum Insured Balance (sufficient funds)                         │
+│       5. Room Rent Limits (per-day compliance)                          │
+│       6. Co-pay Calculation (deduction percentage)                      │
+│       7. Pre-existing Disease Coverage                                  │
+│    ✓ Check all 3 required checkboxes                                   │
+│                                                                         │
+│  STEP 3: Document Verification                                          │
+│    ✓ Verify medical reports                                            │
+│    ✓ Verify hospital bills                                             │
+│    ✓ Verify supporting documents                                       │
+│    → All 3 checkboxes required                                         │
+│                                                                         │
+│  STEP 4: Final Review & Decision                                        │
+│    ┌─────────────────────────────────────────────────────────────┐    │
+│    │  OPTION A: Approve & Forward to Payment                      │    │
+│    │  • Enter approved amount (required, must be > 0)             │    │
+│    │  • Add optional notes                                        │    │
+│    │  • Click "✓ Approve & Forward to Payment"                   │    │
+│    │  → Claim Status: TRANSACTION PENDING                         │    │
+│    │  → Transaction Entry Created in allTransactions              │    │
+│    │  → Appears in Payout Dashboard                               │    │
+│    └─────────────────────────────────────────────────────────────┘    │
+│                            OR                                           │
+│    ┌─────────────────────────────────────────────────────────────┐    │
+│    │  OPTION B: Reject Claim                                      │    │
+│    │  • Enter rejection reason (required)                         │    │
+│    │  • Click "✗ Reject Claim"                                   │    │
+│    │  → Claim Status: REJECTED (immediately)                      │    │
+│    │  → Approved Amount: 0                                        │    │
+│    │  → Policyholder Notified                                     │    │
+│    └─────────────────────────────────────────────────────────────┘    │
+│                            OR                                           │
+│    ┌─────────────────────────────────────────────────────────────┐    │
+│    │  OPTION C: Flag for Fraud                                    │    │
+│    │  • Click "🚨 Flag for Fraud"                                │    │
+│    │  • Select risk level (Low/Medium/High/Critical)              │    │
+│    │  • Enter observations and fraud type                         │    │
+│    │  → Claim Status: REJECTED (with fraud flag)                  │    │
+│    └─────────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+              ┌───────────────────────────────────┐
+              │   IF APPROVED (Transaction Pending) │
+              └───────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│              PAYMENT PROCESSING (Payout Dashboard)                      │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Admin navigates to Payout Dashboard                                    │
+│  Finds claim with status "Transaction Pending"                          │
+│                                                                         │
+│  ┌─────────────────────────────────────────────────────────────┐      │
+│  │  OPTION A: Process Payment                                   │      │
+│  │  1. Click "PROCESS" button                                   │      │
+│  │  2. Review payment details modal:                            │      │
+│  │     → Original claim amount displayed                        │      │
+│  │     → Edit payment amount if needed                          │      │
+│  │     → View bank account details                              │      │
+│  │  3. Click "Process Payment"                                  │      │
+│  │  4. Watch 5-second progress bar                              │      │
+│  │  5. System automatically:                                    │      │
+│  │     → Validates amount > 0                                   │      │
+│  │     → Generates UTR number                                   │      │
+│  │     → Updates transaction status: SUCCESS                    │      │
+│  │     → Updates claim status: SUCCESS                          │      │
+│  │     → Records payment amount in claim                        │      │
+│  │  → Final Status: SUCCESS ✓                                  │      │
+│  └─────────────────────────────────────────────────────────────┘      │
+│                            OR                                           │
+│  ┌─────────────────────────────────────────────────────────────┐      │
+│  │  OPTION B: Reject Payment                                    │      │
+│  │  1. Click "REJECT" button                                    │      │
+│  │  2. Enter rejection reason (required)                        │      │
+│  │  3. System automatically:                                    │      │
+│  │     → Updates transaction status: REJECTED                   │      │
+│  │     → Updates claim status: REJECTED                         │      │
+│  │     → Sets approved amount to 0                              │      │
+│  │     → Records rejection reason and date                      │      │
+│  │  → Final Status: REJECTED ✗                                 │      │
+│  └─────────────────────────────────────────────────────────────┘      │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         POLICYHOLDER NOTIFIED                           │
+├─────────────────────────────────────────────────────────────────────────┤
+│  • Status visible in Claims Dashboard                                   │
+│  • Transaction details in Transactions page                             │
+│  • Success: Payment received in bank account (UTR provided)             │
+│  • Rejected: Reason displayed with appeal option                        │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+### Status Legend:
+- 🔵 **PENDING** - Initial state after claim submission
+- 🔵 **TRANSACTION PENDING** - Approved by admin, awaiting payment processing
+- 🟢 **SUCCESS** - Payment processed and completed
+- 🔴 **REJECTED** - Denied at approval or payment stage
+- 🟠 **FRAUD** - Flagged as fraudulent activity
+
+---
+
+## 🔒 Validation & Security Features
+
+### Form Validation
+- **Required Field Validation**: All critical fields marked with asterisks (*) and validated before submission
+- **Checkbox Validation**: All approval steps require checking verification boxes to ensure thorough review
+- **Conditional Validation**: 
+  - Approval amount required only when approving claims
+  - Rejection reason required only when rejecting claims
+  - Eligibility check must be run before proceeding from Rule Checking step
+- **Amount Validation**: 
+  - Payment amounts must be greater than 0
+  - Numeric fields prevent invalid characters
+  - Currency formatting for all monetary values
+- **Real-time Error Display**: Immediate feedback below each field with clear error messages
+
+### Workflow Enforcement
+- **Sequential Steps**: Users cannot skip steps in approval or submission workflows
+- **Mandatory Checkpoints**: 
+  - 3 required checkboxes in Basic Details step
+  - 3 required checkboxes + eligibility check in Rule Checking step
+  - 3 required checkboxes in Document Verification step
+- **Eligibility Check Delay**: 5-second processing ensures admin reviews automated validation results
+- **Status-based Actions**: 
+  - Review button only visible for Pending claims
+  - View button for completed/rejected claims
+  - Process/Reject buttons only for Transaction Pending status
+
+### Data Integrity
+- **Field Name Consistency**: Fixed fraud flagging to use correct `status` field (not `claimStatus`)
+- **Dual Database Updates**: Payment processing updates both transaction and claim records simultaneously
+- **Audit Trail**: All actions recorded with:
+  - User who performed the action
+  - Timestamp (ISO format)
+  - Action details (amounts, reasons, notes)
+  - Status transitions
+- **Validation Before Save**: All form data validated before API calls
+- **Error Handling**: Try-catch blocks with user-friendly error messages
+
+### User Experience Security
+- **Confirmation Dialogs**: Modal confirmations for critical actions (fraud flagging, payment processing)
+- **Visual Feedback**: Color-coded statuses prevent misinterpretation
+- **Descriptive Messages**: Toast notifications explain what happened and next steps
+- **Disabled Fields**: Amount field disabled when rejecting claims to prevent confusion
+- **Progress Indicators**: Loading animations show system is processing (not frozen)
+
+---
+
+## 🎨 UI/UX Design Principles
+
+### Color-Coded System
+- **Blue (#3b82f6)**: Transaction Pending status - indicates in-progress payment processing
+- **Green (#10b981)**: Success status - completed claims and successful transactions
+- **Red (#dc2626)**: Rejected/Fraud status - denied claims and failed payments
+- **Orange (#f97316)**: Fraud flags - suspicious activity alerts
+- **Indigo (#4f46e5)**: Primary actions - main buttons and active states
+- **Gray (#6b7280)**: Muted text and disabled elements
+
+### Typography & Spacing
+- **Small Headings**: 0.75rem, uppercase, primary color for section labels
+- **Form Labels**: 0.85rem, font-weight 600 for readability
+- **Body Text**: 0.9rem for comfortable reading
+- **Consistent Padding**: 24px for cards, 12px for buttons, 10px for list items
+- **Border Radius**: 12px for cards, 8px for buttons, 6px for info boxes
+
+### Interactive Elements
+- **Custom Checkboxes**: 
+  - Size: 1.25rem for better visibility and touch targets
+  - Primary color when checked
+  - Focus states with shadow and scale transitions
+  - Smooth 0.2s transitions for all state changes
+- **Buttons**:
+  - Primary: Green for approve/process actions
+  - Danger: Red for reject/delete actions
+  - Secondary: Gray for cancel/back actions
+  - Hover effects with shadow enhancements
+- **Status Badges**: 
+  - Rounded pills with padding
+  - Background colors matching status
+  - White text for contrast
+  - Inline display with icons
+
+### Information Hierarchy
+- **Process Summary**: Completion status with checkmarks at top
+- **Claim Recap**: Key details in structured InfoRow components
+- **Decision Section**: Highlighted with background color and border
+- **Contextual Help**: Info boxes appear based on selected action (approve/reject)
+- **Action Buttons**: Always visible at bottom with clear labels
+
+### Responsive Behavior
+- **Grid Layout**: Bootstrap Row/Col for automatic responsiveness
+- **Form Groups**: Stack vertically on mobile, side-by-side on desktop
+- **Table Overflow**: Horizontal scroll on small screens
+- **Modal Sizing**: Adjusted for different viewport sizes
+- **Button Text**: Icons + text on desktop, icons only on mobile (where applicable)
+
+### Accessibility
+- **Required Field Indicators**: Asterisks (*) next to labels
+- **Error Messages**: Red text below fields, associated with inputs
+- **Loading States**: Screen readers announce "Processing..." during delays
+- **Color Contrast**: WCAG AA compliant text-to-background ratios
+- **Focus Management**: Tab navigation follows logical flow
+
+---
+
 ## 🧪 Testing the Application
 
 ### Test Claim Approval Workflow:
 1. Login as **Admin** (`admin@claimwise.com`)
 2. Navigate to **Admin Dashboard** → View pending claims
 3. Click on any pending claim to open **Approval Workflow**
-4. **Step 1**: Review basic details (policy, policyholder, hospital, treatment)
-5. **Step 2**: Click "🔍 Run Eligibility Check" → Wait 5 seconds for processing → View 7 validation results
-6. **Step 3**: Verify attached documents
-7. **Step 4**: Make final decision (approve/reject) → Submit
+4. **Step 1 - Basic Details**: 
+   - Review policy, policyholder, hospital, treatment details
+   - Check all 3 required checkboxes (Policyholder Verified, Amount Verified, Date Verified)
+   - Add notes if needed → Click "Next: Rule Checking"
+5. **Step 2 - Rule Checking**: 
+   - Click "🔍 Run Eligibility Check" button (mandatory)
+   - Wait 5 seconds for processing animation
+   - Review 7 validation results (all must pass)
+   - Check all 3 required checkboxes
+   - Click "Next: Documents"
+6. **Step 3 - Document Verification**: 
+   - Review all attached documents
+   - Check all 3 required checkboxes (Medical Reports, Bills, Supporting Documents)
+   - Click "Next: Final Review"
+7. **Step 4 - Final Review**: 
+   - **Option A - Approve**: Select "Approve & Forward to Payment" → Enter approved amount → Click "✓ Approve & Forward to Payment"
+     - Claim status → "Transaction Pending"
+     - Transaction created in Payout Dashboard
+   - **Option B - Reject**: Select "Reject Claim" → Enter rejection reason (required) → Click "✗ Reject Claim"
+     - Claim status → "Rejected" immediately
+   - **Option C - Fraud**: Click "🚨 Flag for Fraud" → Enter fraud details → Submit
+     - Claim status → "Rejected" with fraud flag
 
 ### Test Payment Processing:
 1. In Admin portal, go to **Payouts Dashboard**
-2. Find a pending transaction
-3. Click **Process** → Watch progress bar → Transaction status updates to "Success"
-4. Or click **Reject** → Enter reason → Transaction marked as "Rejected"
+2. Find a claim with status "Transaction Pending"
+3. Click **PROCESS** button
+4. **Review payment details**:
+   - View original claim amount
+   - Edit payment amount if needed
+   - Review bank account details
+5. Click **Process Payment**:
+   - Watch 5-second progress bar
+   - UTR number generated automatically
+   - Transaction status → "Success"
+   - Claim status → "Success"
+6. **OR** Click **REJECT** button:
+   - Enter rejection reason
+   - Transaction status → "Rejected"
+   - Claim status → "Rejected"
+   - Approved amount set to 0
+
+### Test Conditional UI Elements:
+1. Navigate to **Claims Dashboard**
+2. Observe status badges:
+   - Blue badge: "Transaction Pending"
+   - Green badge: "Success"
+   - Red badge: "Rejected"
+   - Orange badge: "Fraud"
+3. Verify button visibility:
+   - "Review Claim" button only for "Pending" status
+   - "View" button for all other statuses
+4. Test filters: Pending, Transaction Pending, Success, Rejected
 
 ---
 
@@ -360,31 +777,77 @@ We’re working together on this project, so please follow these steps when cont
 
 ## 📝 Recent Updates (January 2026)
 
-- ✅ Implemented 4-step claim approval workflow with automated eligibility checking
-- ✅ Added 7-rule validation system (policy status, coverage period, waiting period, duplicates, balance, room rent, co-pay)
-- ✅ Integrated 5-second loading animation for eligibility checks
-- ✅ Built payment processing dashboard with process/reject functionality
-- ✅ Created real-time admin dashboard with dynamic statistics
-- ✅ Implemented comprehensive policyholder and policy management
-- ✅ Added document verification step with file size formatting
-- ✅ Built multi-step registration and claim submission flows
-- ✅ Integrated React Bootstrap 2.10.10 for UI components
-- ✅ Set up json-server mock database with full CRUD operations
+### ✅ Claim Approval Workflow Enhancements
+- Implemented 4-step approval workflow with comprehensive validation
+- Added required checkbox validations to all approval steps (Basic Details, Rule Checking, Document Verification)
+- Custom checkbox styling with 1.25rem size, primary colors, and smooth transitions
+- Mandatory 5-second eligibility check before proceeding (prevents bypass)
+- Enhanced final review step with two clear options:
+  - **Approve & Forward to Payment**: Enter amount → Transaction Pending status
+  - **Reject Claim**: Enter reason → Rejected status immediately
+- Added fraud detection with "Flag for Fraud" button and modal
+- Implemented conditional button visibility (Review vs View based on status)
+
+### ✅ Two-Step Payment Processing
+- **Step 1 (Approval)**: Admin approves claim → Status: "Transaction Pending" → Transaction entry created
+- **Step 2 (Payment)**: 
+  - Process Payment: Editable amount field, UTR generation, 5-second progress animation
+  - Reject Payment: Reason input, updates both transaction and claim status
+- Both actions properly update database (allClaims + allTransactions)
+- Complete audit trail with timestamps, amounts, UTR numbers, rejection reasons
+
+### ✅ Status Management System
+- **Pending**: Initial state after claim submission
+- **Transaction Pending**: After approval, awaiting payment processing (blue badge)
+- **Success**: Payment completed successfully (green badge)
+- **Rejected**: Denied at approval or payment stage (red badge)
+- **Fraud**: Flagged as fraudulent (orange badge, auto-rejected)
+- Fixed fraud flagging bug: Now correctly sets `status: 'Rejected'` field (not `claimStatus`)
+- All fraud claims in database cleaned and verified
+
+### ✅ UI/UX Improvements
+- Color-coded status badges across ClaimsDashboard and AdminClaimOverview
+- Conditional rendering: "Review Claim" button only for Pending status
+- Dynamic form validation with real-time error messages
+- Info boxes explaining approval/rejection workflows in final step
+- Dynamic submit button text and color based on selected action
+- Enhanced toast notifications with descriptive messages
+- Loading states and animations for better user feedback
+
+### ✅ Form Validation & Data Integrity
+- React Hook Form integration with conditional validation
+- Required checkboxes prevent incomplete reviews
+- Approval amount validation (must be > 0)
+- Rejection reason required when rejecting claims
+- Amount field disabled when rejection is selected
+- Form submission blocked until eligibility check is run
+
+### ✅ Database & API Integration
+- Cleaned all existing fraud claims in db.json
+- Transaction creation on approval with complete payout details
+- Payment processing updates both transaction and claim records
+- UTR number auto-generation for successful payments
+- Complete audit trail: approved/rejected by, timestamps, amounts, reasons
 
 ---
 
 ## 🚧 Future Enhancements
 
-- [ ] Add duplicate claim detection logic in eligibility checking
-- [ ] Implement document OCR for automated data extraction
-- [ ] Add email notifications for claim status changes
-- [ ] Build analytics dashboard with charts and graphs
-- [ ] Implement fraud detection scoring system
-- [ ] Add bulk claim processing capability
-- [ ] Create API integration with real payment gateways
-- [ ] Implement role-based permissions (Super Admin, Approver, Viewer)
-- [ ] Add claim notes and internal comments feature
-- [ ] Build audit log for all admin actions
+- [ ] Add email notifications for claim status changes (Pending → Transaction Pending → Success/Rejected)
+- [ ] Implement document OCR for automated data extraction from medical bills
+- [ ] Build analytics dashboard with charts (Claims by Status, Monthly Trends, Payout Analytics)
+- [ ] Add bulk claim processing capability for admins
+- [ ] Create API integration with real payment gateways (Razorpay, PayU)
+- [ ] Implement advanced fraud detection scoring system with ML
+- [ ] Add role-based permissions (Super Admin, Claim Approver, Payment Processor, Viewer)
+- [ ] Build claim notes and internal comments feature for collaboration
+- [ ] Implement comprehensive audit log viewer for all admin actions
+- [ ] Add claim resubmission workflow for rejected claims
+- [ ] Create policyholder notification center with in-app alerts
+- [ ] Build export functionality (Excel/PDF) for claims and transactions
+- [ ] Add claim history timeline with all status changes
+- [ ] Implement duplicate claim detection algorithm
+- [ ] Add support for multiple payment methods (UPI, NEFT, RTGS, Cheque)
 
 ---
 
