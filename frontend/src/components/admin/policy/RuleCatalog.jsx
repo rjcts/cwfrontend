@@ -3,6 +3,7 @@ import { Container, Button, Row, Col, Card, Badge, Modal, Form } from 'react-boo
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Pencil, Trash } from 'react-bootstrap-icons';
 import { useForm } from 'react-hook-form';
+import toast from 'react-hot-toast';
 
 const RuleCatalog = () => {
   const navigate = useNavigate();
@@ -95,7 +96,7 @@ const RuleCatalog = () => {
       fetchAllRules();
     } catch (error) {
       console.error('Error deleting rule:', error);
-      alert('Failed to delete rule');
+      toast.error('Failed to delete rule');
     }
   };
 
@@ -170,9 +171,9 @@ const RuleCatalog = () => {
       console.error('Full error:', error);
       
       if (error.name === 'TypeError' && error.message.includes('fetch')) {
-        alert('❌ Cannot connect to server. Please ensure JSON Server is running on port 5000.');
+        toast.error('Cannot connect to server. Please ensure JSON Server is running on port 5000.');
       } else {
-        alert(`❌ Failed to save rule.\n\nError: ${error.message}\n\nCheck the console for details.`);
+        toast.error(`Failed to save rule: ${error.message}`);
       }
     }
   };

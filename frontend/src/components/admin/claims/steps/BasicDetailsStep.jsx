@@ -9,6 +9,30 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
     primary: '#4f46e5',
   };
 
+  // Custom checkbox styles
+  const checkboxStyles = `
+    .form-check-input {
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 2px solid #d1d5db;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .form-check-input:checked {
+      background-color: ${COLORS.primary};
+      border-color: ${COLORS.primary};
+    }
+    .form-check-input:focus {
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      border-color: ${COLORS.primary};
+    }
+    .form-check-label {
+      cursor: pointer;
+      margin-left: 0.5rem;
+    }
+  `;
+
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -84,6 +108,7 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
 
   return (
     <div>
+      <style>{checkboxStyles}</style>
       <Form onSubmit={basicForm.handleSubmit(onNext)}>
         
         {/* Policy Details */}
@@ -142,31 +167,40 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
         {/* Verification Checklist Section */}
         <div className="mt-5 mb-5" style={{ backgroundColor: '#f9fafb', padding: '24px', borderRadius: '8px', border: `1px solid ${COLORS.border}` }}>
           <p style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, marginBottom: '16px', textTransform: 'uppercase' }}>
-            Verification Checklist
+            Verification Checklist <span style={{ color: '#ef4444' }}>*</span>
           </p>
           <Form.Check
             type="checkbox"
             id="v1"
-            label="Policyholder identity and enrollment status verified"
+            label={<span>Policyholder identity and enrollment status verified <span style={{ color: '#ef4444' }}>*</span></span>}
             className="mb-3"
             style={{ fontSize: '0.9rem' }}
-            {...basicForm.register('policyholderVerified')}
+            {...basicForm.register('policyholderVerified', { required: true })}
           />
+          {basicForm.formState.errors.policyholderVerified && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px', marginBottom: '10px' }}>This field is required</p>
+          )}
           <Form.Check
             type="checkbox"
             id="v2"
-            label="Claim amount matches the hospital bill summary"
+            label={<span>Claim amount matches the hospital bill summary <span style={{ color: '#ef4444' }}>*</span></span>}
             className="mb-3"
             style={{ fontSize: '0.9rem' }}
-            {...basicForm.register('amountVerified')}
+            {...basicForm.register('amountVerified', { required: true })}
           />
+          {basicForm.formState.errors.amountVerified && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px', marginBottom: '10px' }}>This field is required</p>
+          )}
           <Form.Check
             type="checkbox"
             id="v3"
-            label="Incident date falls within the policy coverage period"
+            label={<span>Incident date falls within the policy coverage period <span style={{ color: '#ef4444' }}>*</span></span>}
             style={{ fontSize: '0.9rem' }}
-            {...basicForm.register('dateVerified')}
+            {...basicForm.register('dateVerified', { required: true })}
           />
+          {basicForm.formState.errors.dateVerified && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px' }}>This field is required</p>
+          )}
         </div>
 
         {/* Auditor Notes */}

@@ -10,6 +10,30 @@ const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, on
     danger: '#dc2626',
   };
 
+  // Custom checkbox styles
+  const checkboxStyles = `
+    .form-check-input {
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 2px solid #d1d5db;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .form-check-input:checked {
+      background-color: ${COLORS.primary};
+      border-color: ${COLORS.primary};
+    }
+    .form-check-input:focus {
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      border-color: ${COLORS.primary};
+    }
+    .form-check-label {
+      cursor: pointer;
+      margin-left: 0.5rem;
+    }
+  `;
+
   const formatFileSize = (bytes) => {
     if (!bytes) return 'N/A';
     if (bytes < 1024) return bytes + ' B';
@@ -25,6 +49,25 @@ const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, on
       month: 'short', 
       year: 'numeric' 
     });
+  };
+
+  const handleDownloadDocument = (doc) => {
+    if (!doc.path) {
+      console.error('No file data available');
+      return;
+    }
+
+    try {
+      // Create a temporary link element
+      const link = document.createElement('a');
+      link.href = doc.path; // base64 data URL
+      link.download = doc.name || 'document';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Error downloading file:', error);
+    }
   };
 
   const documents = claim?.attachedDocuments || [];
@@ -49,6 +92,7 @@ const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, on
       <Button 
         variant="link" 
         size="sm" 
+        onClick={() => handleDownloadDocument(doc)}
         style={{ color: COLORS.primary, textDecoration: 'none', fontWeight: '600', fontSize: '0.85rem' }}
       >
         View File
@@ -72,6 +116,7 @@ const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, on
 
   return (
     <div>
+      <style>{checkboxStyles}</style>
       <Form onSubmit={documentsForm.handleSubmit(onNext)}>
         
         {/* Document List */}
@@ -79,12 +124,7 @@ const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, on
         {documents.length > 0 ? (
           <div className="mb-4">
             {documents.map((doc, index) => (
-              <DocumentRow key={index} doc={{
-                name: doc.name,
-                type: doc.type,
-                size: formatFileSize(doc.size),
-                date: formatDate(doc.uploadedDate)
-              }} />
+              <DocumentRow key={index} doc={doc} />
             ))}
           </div>
         ) : (
@@ -107,32 +147,43 @@ const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, on
           border: `1px solid ${COLORS.border}` 
         }}>
           <p style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, marginBottom: '16px', textTransform: 'uppercase' }}>
-            Document Authenticity Check
+            Document Authenticity Check <span style={{ color: '#ef4444' }}>*</span>
           </p>
           
           <Form.Check
             type="checkbox"
             id="med-verify"
-            label="All medical reports are signed and stamped by the hospital"
+            label={<span>All medical reports are signed and stamped by the hospital <span style={{ color: '#ef4444' }}>*</span></span>}
             className="mb-3"
             style={{ fontSize: '0.9rem' }}
-            {...documentsForm.register('medicalReportVerified')}
+            {...documentsForm.register('medicalReportVerified', { required: true })}
           />
+          {documentsForm.formState.errors.medicalReportVerified && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px', marginBottom: '10px' }}>This field is required</p>
+          )}
+          
           <Form.Check
             type="checkbox"
             id="bill-verify"
-            label="Original bills and tax invoices match requested amount"
+            label={<span>Original bills and tax invoices match requested amount <span style={{ color: '#ef4444' }}>*</span></span>}
             className="mb-3"
             style={{ fontSize: '0.9rem' }}
-            {...documentsForm.register('billsVerified')}
+            {...documentsForm.register('billsVerified', { required: true })}
           />
+          {documentsForm.formState.errors.billsVerified && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px', marginBottom: '10px' }}>This field is required</p>
+          )}
+          
           <Form.Check
             type="checkbox"
             id="id-verify"
-            label="Identity proof matches policyholder database"
+            label={<span>Identity proof matches policyholder database <span style={{ color: '#ef4444' }}>*</span></span>}
             style={{ fontSize: '0.9rem' }}
-            {...documentsForm.register('idVerified')}
+            {...documentsForm.register('idVerified', { required: true })}
           />
+          {documentsForm.formState.errors.idVerified && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px' }}>This field is required</p>
+          )}
         </div>
 
         {/* Auditor Notes */}

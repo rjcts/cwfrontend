@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Container, Row, Col, Button, Form, Modal } from 'react-bootstrap';
+import toast from 'react-hot-toast';
 
 const AdminProfile = () => {
   const [showEditModal, setShowEditModal] = useState(false);
@@ -297,7 +298,7 @@ const AdminProfile = () => {
                   borderRadius: '8px' 
                 }}
                 onClick={() => {
-                  alert('Update request submitted to Super Admin');
+                  toast.success('Update request submitted to Super Admin');
                   setShowEditModal(false);
                   setEditField('');
                 }}

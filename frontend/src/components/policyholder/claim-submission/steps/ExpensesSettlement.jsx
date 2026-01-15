@@ -1,20 +1,47 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useFormContext } from "react-hook-form";
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '../../../../utils/formatters';
+import toast from "react-hot-toast";
 
 const ExpensesSettlement = ({ bank }) => {
 
-  const {register, watch} = useFormContext();
+  const {register, watch, setValue} = useFormContext();
 
   const totalBillAmount = watch("billing.totalBillAmount") || 0;
   const roomRentPerDay = watch("billing.roomRentPerDay") || 0;
+  const admissionDate = watch("hospitalDetails.admissionDate");
+  const dischargeDate = watch("hospitalDetails.dischargeDate");
+
+  // Calculate number of days
+  const numberOfDays = React.useMemo(() => {
+    if (admissionDate && dischargeDate) {
+      const admission = new Date(admissionDate);
+      const discharge = new Date(dischargeDate);
+      const diffTime = Math.abs(discharge - admission);
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays || 1; // At least 1 day
+    }
+    return 0;
+  }, [admissionDate, dischargeDate]);
+
+  // Auto-calculate claimed amount
+  useEffect(() => {
+    const calculatedAmount = Number(totalBillAmount) + (Number(roomRentPerDay) * numberOfDays);
+    setValue("billing.claimedAmount", calculatedAmount);
+  }, [totalBillAmount, roomRentPerDay, numberOfDays, setValue]);
+
   const claimedAmount = watch("billing.claimedAmount") || 0;
 
   const navigate = useNavigate();
 
+  // Debug: Log bank data
+  console.log("Bank data received:", bank);
+
   const handleChangeAccountNumber = () => {
-      alert("you can update payout details at profile page.");
+      toast.info("You can update payout details at profile page.", {
+        duration: 4000,
+      });
       navigate("/policyholder/profile")
   }
 
@@ -59,16 +86,16 @@ const ExpensesSettlement = ({ bank }) => {
             <div className="col-md-4">
               <div className="form-floating mb-3">
                 <input 
-                  {...register("billing.claimedAmount", { 
-                    required: "Claimed amount is required",
-                    min: { value: 1, message: "Amount must be greater than 0" }
-                  })} 
+                  {...register("billing.claimedAmount")} 
                   type="number" 
-                  className="form-control border-0 bg-light shadow-sm" 
+                  className="form-control border-success bg-light shadow-sm fw-bold text-success" 
                   id="claimedAmount" 
-                  placeholder="0" 
+                  placeholder="0"
+                  disabled
+                  readOnly
                 />
-                <label htmlFor="claimedAmount">Claimed Amount</label>
+                <label htmlFor="claimedAmount" className="text-success">Claimed Amount </label>
+                {/* <small className="text-muted">Bill + (Room Rent × {numberOfDays} days)</small> */}
               </div>
             </div>
           </div>
@@ -92,17 +119,17 @@ const ExpensesSettlement = ({ bank }) => {
               <div className="col-md-5">
                 <small className="text-muted d-block text-uppercase small">Bank Name</small>
                 <span className="fw-bold fs-5 text-dark">{bank?.bankName || 'N/A'}</span>
-                <small className="d-block text-muted">{bank?.branchName}</small>
+                <small className="d-block text-muted">{bank?.branchName || 'N/A'}</small>
               </div>
 
               <div className="col-md-5 border-start-md ps-md-4">
                 <div className="mb-2">
                   <small className="text-muted d-block small">Account Holder</small>
-                  <span className="fw-semibold">{bank?.accountHolderName}</span>
+                  <span className="fw-semibold">{bank?.accountHolderName || 'N/A'}</span>
                 </div>
                 <div>
                   <small className="text-muted d-block small">IFSC Code</small>
-                  <span className="fw-bold font-monospace text-primary">{bank?.ifscCode}</span>
+                  <span className="fw-bold font-monospace text-primary">{bank?.ifscCode || 'N/A'}</span>
                 </div>
               </div>
 

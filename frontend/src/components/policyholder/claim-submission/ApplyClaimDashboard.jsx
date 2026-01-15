@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm, FormProvider } from "react-hook-form";
+import toast from "react-hot-toast";
 
 import PatientIdentity from './steps/PatientIdentity.jsx';
 import HospitalizationDetails from './steps/HospitilizationDetails.jsx';
@@ -53,6 +54,12 @@ const ApplyClaimDashboard = () => {
 
   const { handleSubmit, trigger, watch } = methods;
 
+  // Debug: Log user data
+  // useEffect(() => {
+  //   console.log("User data in ApplyClaimDashboard:", user);
+  //   console.log("User payoutDetails:", user?.payoutDetails);
+  // }, [user]);
+
   useEffect(() => {
     const getPolicyDetails = async () => {
       try {
@@ -98,6 +105,9 @@ const ApplyClaimDashboard = () => {
 
   const onFinalSubmit = async (data) => {
     try {
+      console.log("Form data received:", data);
+      console.log("Attached documents:", data.attachedDocuments);
+      
       // Format the claim data to match allClaims structure
       const claimData = {
         claimId: data.claimId,
@@ -110,12 +120,13 @@ const ApplyClaimDashboard = () => {
         hospitalDetails: data.hospitalDetails,
         treatmentDetails: data.treatmentDetails,
         billing: data.billing,
-        attachedDocuments: data.attachedDocuments
+        attachedDocuments: data.attachedDocuments || [],
+        submittedAt: new Date().toISOString()
       };
 
       console.log("Final Claim Submission Data:", claimData);
       
-      // Submit to backend
+      // Submit claim to backend
       const response = await fetch('http://localhost:5000/allClaims', {
         method: 'POST',
         headers: {
@@ -125,7 +136,27 @@ const ApplyClaimDashboard = () => {
       });
 
       if (response.ok) {
-        alert("Claim Submitted Successfully!");
+        // Update user's profile to add claimId to claims array
+        const updatedUser = {
+          ...user,
+          claims: [...(user.claims || []), data.claimId]
+        };
+
+        const userUpdateResponse = await fetch(`http://localhost:5000/users/${user.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updatedUser)
+        });
+
+        if (userUpdateResponse.ok) {
+          console.log("User profile updated with claim ID");
+        } else {
+          console.error("Failed to update user profile");
+        }
+
+        toast.success("Claim Submitted Successfully!");
         // Navigate back to claims list or dashboard
         navigate('/policyholder/claims/'+claimId);
       } else {
@@ -133,7 +164,7 @@ const ApplyClaimDashboard = () => {
       }
     } catch (error) {
       console.error("Error submitting claim:", error);
-      alert("Failed to submit claim. Please try again.");
+      toast.error("Failed to submit claim. Please try again.");
     }
   };
 
@@ -141,8 +172,8 @@ const ApplyClaimDashboard = () => {
     window.scrollTo(0,0);
     let isValid = true;
     if (currentStep === 0) isValid = await trigger("selectedPatients");
-    // if (currentStep === 1) isValid = await trigger("hospitalDetails");
-    // if (currentStep === 2) isValid = await trigger("expenses");
+    if (currentStep === 1) isValid = await trigger("hospitalDetails");
+    if (currentStep === 2) isValid = await trigger("expenses");
 
     if (isValid && currentStep < steps.length - 1) {
       window.scrollTo(0, 0);
@@ -171,6 +202,18 @@ const ApplyClaimDashboard = () => {
   };
 
   const progressPercent = ((currentStep + 1) / steps.length) * 100;
+
+  // Show loading if user data is not yet available
+  if (!user) {
+    return (
+      <div className="container py-5 text-center">
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Loading...</span>
+        </div>
+        <p className="mt-3 text-muted">Loading user data...</p>
+      </div>
+    );
+  }
 
   return (
     <FormProvider {...methods}>

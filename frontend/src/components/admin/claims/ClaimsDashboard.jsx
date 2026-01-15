@@ -23,7 +23,13 @@ const ClaimsDashboard = () => {
       try {
         const response = await fetch('http://localhost:5000/allClaims');
         const data = await response.json();
-        setClaims(data);
+        // Sort claims by submission date (most recent first)
+        const sortedClaims = data.sort((a, b) => {
+          const dateA = new Date(a.submittedAt || a.hospitalDetails?.admissionDate || 0);
+          const dateB = new Date(b.submittedAt || b.hospitalDetails?.admissionDate || 0);
+          return dateB - dateA; // Descending order (newest first)
+        });
+        setClaims(sortedClaims);
       } catch (error) {
         console.error('Error fetching claims:', error);
       }
@@ -35,7 +41,7 @@ const ClaimsDashboard = () => {
   const getStatusStyle = (status) => {
     const styles = {
       Pending: { color: '#ffffff', bg: '#f59e0b' },
-      'In Progress': { color: '#ffffff', bg: '#3b82f6' },
+      'Transaction Pending': { color: '#ffffff', bg: '#3b82f6' },
       Success: { color: '#ffffff', bg: '#10b981' },
       Rejected: { color: '#ffffff', bg: '#ef4444' },
     };
@@ -113,6 +119,7 @@ const ClaimsDashboard = () => {
             >
               <option value="All">All Statuses</option>
               <option value="Pending">Pending</option>
+              <option value="Transaction Pending">Transaction Pending</option>
               <option value="Success">Success</option>
               <option value="Rejected">Rejected</option>
             </Form.Select>
@@ -157,8 +164,10 @@ const ClaimsDashboard = () => {
                     </td>
                     <td style={{ padding: '1rem', textAlign: 'right' }}>
                       <div className="d-flex justify-content-end gap-3">
-                        <button onClick={() => navigate(`/admin/claims/${claim.claimId}`)} style={{ background: 'none', border: 'none', color: COLORS.primary, fontSize: '0.8rem', fontWeight: '700', padding: 0 }}>VIEW</button>
-                        <button onClick={() => navigate(`/admin/claims/${claim.claimId}/approve`)} style={{ background: 'none', border: 'none', color: COLORS.textMuted, fontSize: '0.8rem', fontWeight: '500', padding: 0 }}>REVIEW</button>
+                        <button onClick={() => navigate(`/admin/claims/${claim.claimId}`)} style={{ background: 'none', border: 'none', color: COLORS.textMuted, fontSize: '0.8rem', fontWeight: '700', padding: 0 }}>VIEW</button>
+                        {claim.status === 'Pending' && (
+                          <button onClick={() => navigate(`/admin/claims/${claim.claimId}/approve`)} style={{ background: 'none', border: 'none', color: COLORS.primary, fontSize: '0.8rem', fontWeight: '700', padding: 0 }}>REVIEW</button>
+                        )}
                       </div>
                     </td>
                   </tr>

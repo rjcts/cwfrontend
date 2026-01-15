@@ -283,12 +283,12 @@ const ClaimCard = ({ claim, getStatusBadge, getProgressVariant, getProgressPerce
                 </p>
               </Col>
               <Col xs={6}>
-                <p className="detail-label mb-1">Submission Date</p>
-                <p className="detail-value small">{ claim.hospitalDetails.admissionDate}</p>
+                <p className="detail-label mb-1">Diagnosis</p>
+                <p className="detail-value small">{claim.treatmentDetails.diagnosis}</p>
               </Col>
               <Col xs={6}>
-                <p className="detail-label mb-1">Decision Date</p>
-                <p className="detail-value small">{claim.hospitalDetails.dischargeDate}</p>
+                <p className="detail-label mb-1">Admission Date</p>
+                <p className="detail-value small">{claim.hospitalDetails.admissionDate}</p>
               </Col>
             </Row>
           </div>

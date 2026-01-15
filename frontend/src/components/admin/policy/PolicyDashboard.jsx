@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { formatPremium } from '../../../utils/formatters';
 import { generatePolicyId } from '../../../utils/generators';
+import toast from "react-hot-toast";
 
 const PolicyDashboard = () => {
   const navigate = useNavigate();
@@ -240,11 +241,11 @@ const PolicyDashboard = () => {
       handleCloseModal();
       await fetchData();
       
-      alert(editMode ? '✅ Policy updated successfully!' : '✅ Policy created successfully!');
+      toast.success(editMode ? 'Policy updated successfully!' : 'Policy created successfully!');
     } catch (error) {
       console.error('=== ERROR SAVING POLICY ===');
       console.error('Error:', error);
-      alert(`❌ Failed to ${editMode ? 'update' : 'save'} policy.\n\nError: ${error.message}`);
+      toast.error(`Failed to ${editMode ? 'update' : 'save'} policy. ${error.message}`);
     }
   };
 

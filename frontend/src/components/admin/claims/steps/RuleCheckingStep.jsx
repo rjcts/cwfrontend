@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button, Form, Spinner } from 'react-bootstrap';
+import toast from 'react-hot-toast';
+import { runBasicValidations, runPolicyRules } from '../../../../utils/ruleValidators';
 
 const RuleCheckingStep = ({ claim, policy, policyholder, eligibilityResults, setEligibilityResults, rulesForm, onNext, onPrevious }) => {
   const [isChecking, setIsChecking] = useState(false);
+  const [basicResults, setBasicResults] = useState(null);
+  const [policyRulesResults, setPolicyRulesResults] = useState(null);
   
   const COLORS = {
     border: '#e5e7eb',
@@ -14,90 +18,81 @@ const RuleCheckingStep = ({ claim, policy, policyholder, eligibilityResults, set
     danger: '#ef4444'
   };
 
+  // Custom checkbox styles
+  const checkboxStyles = `
+    .form-check-input {
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 2px solid #d1d5db;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .form-check-input:checked {
+      background-color: ${COLORS.primary};
+      border-color: ${COLORS.primary};
+    }
+    .form-check-input:focus {
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      border-color: ${COLORS.primary};
+    }
+    .form-check-label {
+      cursor: pointer;
+      margin-left: 0.5rem;
+    }
+  `;
+
+  // Run basic validations automatically on component mount
+  useEffect(() => {
+    if (claim && policy && policyholder) {
+      const results = runBasicValidations(claim, policy, policyholder);
+      setBasicResults(results);
+    }
+  }, [claim, policy, policyholder]);
+
+  // Custom form submission handler to check if eligibility was run
+  const handleFormSubmit = (data) => {
+    // Check if policy has rules and eligibility check was run
+    if (policy?.rules && policy.rules.length > 0 && !policyRulesResults) {
+      toast.error('Please run the eligibility check before continuing');
+      return;
+    }
+    onNext(data);
+  };
+
+  // Run policy-specific rules when button is clicked
   const runEligibilityCheck = async () => {
     if (!claim || !policy || !policyholder) {
-      alert('Data not loaded yet');
+      toast.error('Data not loaded yet');
       return;
     }
 
     // Start loading
     setIsChecking(true);
 
-    // Wait 5 seconds to simulate processing
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    try {
+      // Wait 5 seconds to simulate processing
+      await new Promise(resolve => setTimeout(resolve, 5000));
 
-    const results = {
-      policyStatus: { status: 'Passed', detail: 'Active policy' },
-      coveragePeriod: { status: 'Passed', detail: 'Incident within coverage period' },
-      waitingPeriod: { status: 'Passed', detail: 'Waiting period met' },
-      duplicateCheck: { status: 'Passed', detail: 'No duplicate claims found' },
-      sumInsuredBalance: { status: 'Passed', detail: `Available: ₹${policy.coverageAmount.toLocaleString('en-IN')}` },
-      roomRentLimit: { status: 'Passed', detail: 'Within limits' },
-      copayCheck: { status: 'Passed', detail: 'Co-pay validated' }
-    };
+      // Run policy-specific rules using the utility function
+      const policyRuleIds = policy.rules || [];
+      const results = await runPolicyRules(claim, policy, policyholder, policyRuleIds);
 
-    // Check policy validity
-    const registeredPolicy = policyholder.registeredPolicies?.find(
-      p => p.policyNumber === claim.policyNumber
-    );
-    
-    if (registeredPolicy) {
-      const startDate = new Date(registeredPolicy.validity.startDate);
-      const endDate = new Date(registeredPolicy.validity.endDate);
-      const admissionDate = new Date(claim.hospitalDetails.admissionDate);
+      setPolicyRulesResults(results);
       
-      if (admissionDate < startDate || admissionDate > endDate) {
-        results.coveragePeriod = { 
-          status: 'Failed', 
-          detail: `Admission date ${claim.hospitalDetails.admissionDate} outside coverage period` 
-        };
-      }
+      // Combine basic and policy results for the parent component
+      setEligibilityResults({
+        ...basicResults,
+        ...results
+      });
 
-      // Check sum insured balance
-      if (claim.billing.claimedAmount > registeredPolicy.remainingBalance) {
-        results.sumInsuredBalance = { 
-          status: 'Failed', 
-          detail: `Insufficient balance. Available: ₹${registeredPolicy.remainingBalance.toLocaleString('en-IN')}` 
-        };
-      }
-
-      // Check waiting period (30 days from start date)
-      const waitingPeriodDays = policy.waitingPeriodDays || 30;
-      const waitingEndDate = new Date(startDate);
-      waitingEndDate.setDate(waitingEndDate.getDate() + waitingPeriodDays);
-      
-      if (admissionDate < waitingEndDate) {
-        results.waitingPeriod = { 
-          status: 'Failed', 
-          detail: `Waiting period not met (${waitingPeriodDays} days required)` 
-        };
-      }
+      toast.success('Eligibility check completed');
+    } catch (error) {
+      console.error('Error running eligibility check:', error);
+      toast.error('Failed to run eligibility check');
+    } finally {
+      setIsChecking(false);
     }
-
-    // Check room rent limit
-    if (policy.roomRentLimit && claim.billing.roomRentPerDay > policy.roomRentLimit) {
-      results.roomRentLimit = { 
-        status: 'Failed', 
-        detail: `Room rent ₹${claim.billing.roomRentPerDay}/day exceeds limit of ₹${policy.roomRentLimit}/day` 
-      };
-    } else if (policy.roomRentLimit) {
-      results.roomRentLimit = { 
-        status: 'Passed', 
-        detail: `Room rent within limit (₹${policy.roomRentLimit}/day)` 
-      };
-    }
-
-    // Check co-pay
-    if (policy.coPayPercentage > 0) {
-      const copayAmount = (claim.billing.claimedAmount * policy.coPayPercentage) / 100;
-      results.copayCheck = { 
-        status: 'Passed', 
-        detail: `${policy.coPayPercentage}% co-pay applies (₹${copayAmount.toLocaleString('en-IN')})` 
-      };
-    }
-
-    setEligibilityResults(results);
-    setIsChecking(false); // Stop loading
   };
 
   // Reusable component for rule result rows
@@ -118,8 +113,8 @@ const RuleCheckingStep = ({ claim, policy, policyholder, eligibilityResults, set
           fontWeight: '700', 
           padding: '2px 8px', 
           borderRadius: '4px',
-          backgroundColor: status === 'Passed' ? '#ecfdf5' : '#fee2e2',
-          color: status === 'Passed' ? COLORS.success : COLORS.danger,
+          backgroundColor: status === 'Passed' ? '#ecfdf5' : (status === 'N/A' ? '#f3f4f6' : '#fee2e2'),
+          color: status === 'Passed' ? COLORS.success : (status === 'N/A' ? COLORS.textMuted : COLORS.danger),
           textTransform: 'uppercase'
         }}>
           {status}
@@ -145,8 +140,27 @@ const RuleCheckingStep = ({ claim, policy, policyholder, eligibilityResults, set
 
   return (
     <div>
-      <Form onSubmit={rulesForm.handleSubmit(onNext)}>
+      <style>{checkboxStyles}</style>
+      <Form onSubmit={rulesForm.handleSubmit(handleFormSubmit)}>
         
+        {/* Policy Rules Info */}
+        {policy?.rules && policy.rules.length > 0 && (
+          <div style={{
+            backgroundColor: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            borderRadius: '8px',
+            padding: '1rem',
+            marginBottom: '1.5rem'
+          }}>
+            <p style={{ fontSize: '0.85rem', fontWeight: '600', color: COLORS.primary, marginBottom: '0.5rem' }}>
+              📋 Policy-Specific Rules
+            </p>
+            <p style={{ fontSize: '0.8rem', color: COLORS.textMuted, margin: 0 }}>
+              This policy has {policy.rules.length} specific rule(s): {policy.rules.join(', ')}
+            </p>
+          </div>
+        )}
+
         {/* Run Eligibility Button */}
         <div className="mb-4 text-center">
           <Button
@@ -183,30 +197,13 @@ const RuleCheckingStep = ({ claim, policy, policyholder, eligibilityResults, set
         </div>
 
         {/* Automated System Checks */}
-        <SmallHeading title="System Validation Results" />
-        {isChecking ? (
-          <div style={{
-            padding: '3rem',
-            border: `2px dashed ${COLORS.primary}`,
-            borderRadius: '8px',
-            textAlign: 'center',
-            backgroundColor: '#f8f9fa',
-            marginBottom: '1.5rem'
-          }}>
-            <Spinner animation="border" variant="primary" style={{ marginBottom: '1rem' }} />
-            <p style={{ color: COLORS.primary, fontWeight: '600', marginBottom: '0.5rem' }}>
-              Analyzing claim against policy rules...
-            </p>
-            <p style={{ color: COLORS.textMuted, fontSize: '0.85rem', margin: 0 }}>
-              This may take a few moments
-            </p>
-          </div>
-        ) : eligibilityResults ? (
+        <SmallHeading title="Basic System Validations (Auto-Run)" />
+        {basicResults ? (
           <div className="mb-4">
-            {Object.entries(eligibilityResults).map(([key, result]) => (
+            {Object.entries(basicResults).map(([key, result]) => (
               <RuleRow 
                 key={key}
-                label={key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                label={result.rule || key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
                 status={result.status} 
                 detail={result.detail} 
               />
@@ -216,14 +213,60 @@ const RuleCheckingStep = ({ claim, policy, policyholder, eligibilityResults, set
           <div className="mb-4" style={{ 
             padding: '2rem', 
             textAlign: 'center', 
-            backgroundColor: '#fffbeb', 
-            borderRadius: '8px',
-            border: `1px dashed ${COLORS.warning}`
+            backgroundColor: '#f3f4f6', 
+            borderRadius: '8px'
           }}>
-            <p style={{ color: COLORS.textMuted, margin: 0 }}>
-              Click "Run Eligibility Check" button to validate claim against policy rules
-            </p>
+            <Spinner animation="border" variant="primary" size="sm" style={{ marginRight: '8px' }} />
+            <span style={{ color: COLORS.textMuted }}>Loading basic validations...</span>
           </div>
+        )}
+
+        {/* Policy-Specific Rules Section */}
+        {policy?.rules && policy.rules.length > 0 && (
+          <>
+            <SmallHeading title="Policy-Specific Rules (Manual Check)" />
+            {isChecking ? (
+              <div style={{
+                padding: '3rem',
+                border: `2px dashed ${COLORS.primary}`,
+                borderRadius: '8px',
+                textAlign: 'center',
+                backgroundColor: '#f8f9fa',
+                marginBottom: '1.5rem'
+              }}>
+                <Spinner animation="border" variant="primary" style={{ marginBottom: '1rem' }} />
+                <p style={{ color: COLORS.primary, fontWeight: '600', marginBottom: '0.5rem' }}>
+                  Analyzing claim against policy-specific rules...
+                </p>
+                <p style={{ color: COLORS.textMuted, fontSize: '0.85rem', margin: 0 }}>
+                  Checking: {policy.rules.join(', ')}
+                </p>
+              </div>
+            ) : policyRulesResults && Object.keys(policyRulesResults).length > 0 ? (
+              <div className="mb-4">
+                {Object.entries(policyRulesResults).map(([key, result]) => (
+                  <RuleRow 
+                    key={key}
+                    label={result.rule || key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                    status={result.status} 
+                    detail={result.detail} 
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="mb-4" style={{ 
+                padding: '2rem', 
+                textAlign: 'center', 
+                backgroundColor: '#fffbeb', 
+                borderRadius: '8px',
+                border: `1px dashed ${COLORS.warning}`
+              }}>
+                <p style={{ color: COLORS.textMuted, margin: 0 }}>
+                  Click "Run Eligibility Check" to validate against policy-specific rules: {policy.rules.join(', ')}
+                </p>
+              </div>
+            )}
+          </>
         )}
 
         {/* Auditor Verification Section */}
@@ -240,32 +283,43 @@ const RuleCheckingStep = ({ claim, policy, policyholder, eligibilityResults, set
             marginBottom: '16px', 
             textTransform: 'uppercase' 
           }}>
-            Manual Rule Confirmation
+            Manual Rule Confirmation <span style={{ color: '#ef4444' }}>*</span>
           </p>
           
           <Form.Check
             type="checkbox"
             id="eligibility"
-            label="Confirm policyholder meets all specific rider eligibility"
+            label={<span>Confirm policyholder meets all specific rider eligibility <span style={{ color: '#ef4444' }}>*</span></span>}
             className="mb-3"
             style={{ fontSize: '0.9rem' }}
-            {...rulesForm.register('eligibilityCheck')}
+            {...rulesForm.register('eligibilityCheck', { required: true })}
           />
+          {rulesForm.formState.errors.eligibilityCheck && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px', marginBottom: '10px' }}>This field is required</p>
+          )}
+          
           <Form.Check
             type="checkbox"
             id="exclusion"
-            label="I have verified this claim does not fall under policy exclusions"
+            label={<span>I have verified this claim does not fall under policy exclusions <span style={{ color: '#ef4444' }}>*</span></span>}
             className="mb-3"
             style={{ fontSize: '0.9rem' }}
-            {...rulesForm.register('coverageCheck')}
+            {...rulesForm.register('coverageCheck', { required: true })}
           />
+          {rulesForm.formState.errors.coverageCheck && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px', marginBottom: '10px' }}>This field is required</p>
+          )}
+          
           <Form.Check
             type="checkbox"
             id="duplicates"
-            label="Confirm no related claims for same incident exist"
+            label={<span>Confirm no related claims for same incident exist <span style={{ color: '#ef4444' }}>*</span></span>}
             style={{ fontSize: '0.9rem' }}
-            {...rulesForm.register('duplicateCheck')}
+            {...rulesForm.register('duplicateCheck', { required: true })}
           />
+          {rulesForm.formState.errors.duplicateCheck && (
+            <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px' }}>This field is required</p>
+          )}
         </div>
 
         {/* Validation Notes */}

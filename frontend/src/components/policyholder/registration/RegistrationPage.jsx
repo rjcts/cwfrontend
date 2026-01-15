@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import {useNavigate, useSearchParams} from 'react-router-dom';
+import toast from "react-hot-toast";
 
 import AccountSetup from "./steps/AccountSetup.jsx";
 import PersonalDetails from "./steps/PersonalDetails.jsx";
@@ -67,9 +68,7 @@ const RegistrationPage = () => {
         address: "",
         bankDetails: { accountHolderName: "", bankName: "", accountNumber: "", ifscCode: "", branchName: "" },
       },
-
-      policy: [],
-      payout: {
+      payoutDetails: {
         accountHolderName: "",
         bankName: "",
         accountNumber: "",
@@ -139,7 +138,113 @@ const RegistrationPage = () => {
     window.scrollTo(0, 0);
   };
 
-  const nextStep = () => {
+  // Validation for each step
+  const validateCurrentStep = async () => {
+    let fieldsToValidate = [];
+    
+    switch (currentStep) {
+      case 0: // Account Setup
+        fieldsToValidate = [
+          'account.emailId',
+          'account.password',
+          'account.confirmPassword',
+          'account.termsAccepted'
+        ];
+        break;
+        
+      case 1: // Personal Details
+        fieldsToValidate = [
+          'personal.name.firstName',
+          'personal.name.lastName',
+          'personal.dateOfBirth',
+          'personal.gender',
+          'personal.maritalStatus',
+          'personal.mobileNo',
+          'personal.address.roomNo',
+          'personal.address.street',
+          'personal.address.city',
+          'personal.address.state',
+          'personal.address.zipCode',
+          'personal.kyc.idType',
+          'personal.kyc.idNumber',
+          'personal.kyc.fullNameAsPerId'
+        ];
+        break;
+        
+      case 2: // Nominee Details
+        fieldsToValidate = [
+          'nominee.name',
+          'nominee.relation',
+          'nominee.gender',
+          'nominee.dob',
+          'nominee.maritalStatus',
+          'nominee.contactNo',
+          'nominee.address',
+          'nominee.bankDetails.accountHolderName',
+          'nominee.bankDetails.bankName',
+          'nominee.bankDetails.accountNumber',
+          'nominee.bankDetails.ifscCode',
+          'nominee.bankDetails.branchName'
+        ];
+        break;
+        
+      case 3: // Policy Details - OPTIONAL, no validation needed
+        return true;
+        
+      case 4: // Payout Details
+        fieldsToValidate = [
+          'payout.accountHolderName',
+          'payout.bankName',
+          'payout.accountNumber',
+          'payout.ifscCode',
+          'payout.branchName'
+        ];
+        break;
+        
+      case 5: // Review & Declaration
+        fieldsToValidate = ['declaration'];
+        break;
+        
+      default:
+        return true;
+    }
+    
+    // Trigger validation for all fields in the current step
+    const result = await methods.trigger(fieldsToValidate);
+    
+    if (!result) {
+      // Show error message
+      const errors = methods.formState.errors;
+      console.log('Validation errors:', errors);
+      
+      // Scroll to first error
+      setTimeout(() => {
+        const firstError = document.querySelector('.is-invalid, [style*="border-bottom: 2px solid #dc3545"]');
+        if (firstError) {
+          firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstError.focus();
+        }
+      }, 100);
+      
+      return false;
+    }
+    
+    return true;
+  };
+
+  const nextStep = async () => {
+    // Validate current step before proceeding
+    // const isValid = await validateCurrentStep();
+    
+    // if (!isValid) {
+    //   // Show toast error message
+    //   toast.error('Please fill in all required fields correctly before proceeding.', {
+    //     duration: 4000,
+    //     position: 'top-center',
+    //   });
+    //   return;
+    // }
+    
     if (currentStep < steps.length - 1) updateUrlStep(currentStep + 1);
   };
 

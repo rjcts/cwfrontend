@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Table, Button, Form, Row, Col, Modal, ProgressBar, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import toast from "react-hot-toast";
 
 const PayoutDashboard = () => {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ const PayoutDashboard = () => {
   const [paymentProgress, setPaymentProgress] = useState(0);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [paymentAmount, setPaymentAmount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -108,6 +110,11 @@ const PayoutDashboard = () => {
   );
 
   const processPayment = async () => {
+    if (!paymentAmount || paymentAmount <= 0) {
+      toast.error('Please enter a valid payment amount');
+      return;
+    }
+
     setPaymentProcessing(true);
     setPaymentProgress(0);
     
@@ -123,17 +130,22 @@ const PayoutDashboard = () => {
       if (transactionData && transactionData.length > 0) {
         const transaction = transactionData[0];
         
+        // Generate UTR number
+        const utrNumber = `UTR${Date.now()}${Math.floor(Math.random() * 10000)}`;
+        
         // Update transaction to completed
         const updatedTransaction = {
           ...transaction,
+          amount: parseFloat(paymentAmount),
           status: 'success',
           paymentDetails: {
             ...transaction.paymentDetails,
-            processedDate: new Date().toISOString()
+            processedDate: new Date().toISOString(),
+            utrNumber: utrNumber
           }
         };
         
-        // Update in database
+        // Update transaction in database
         await fetch(`http://localhost:5000/allTransactions/${transaction.id}`, {
           method: 'PUT',
           headers: {
@@ -142,15 +154,47 @@ const PayoutDashboard = () => {
           body: JSON.stringify(updatedTransaction)
         });
         
+        // Update the associated claim status to "Success"
+        const claimResponse = await fetch(`http://localhost:5000/allClaims?claimId=${transaction.claimId}`);
+        const claimData = await claimResponse.json();
+        
+        if (claimData && claimData.length > 0) {
+          const claim = claimData[0];
+          const updatedClaim = {
+            ...claim,
+            status: 'Success',
+            billing: {
+              ...claim.billing,
+              approvedAmount: parseFloat(paymentAmount),
+              transactionId: transaction.transactionId
+            },
+            paymentDetails: {
+              processedDate: new Date().toISOString(),
+              utrNumber: utrNumber,
+              method: transaction.paymentDetails?.method || 'Bank Transfer'
+            }
+          };
+          
+          await fetch(`http://localhost:5000/allClaims/${claim.id}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(updatedClaim)
+          });
+        }
+        
         clearInterval(progressInterval);
         setPaymentProgress(100);
         
         // Update local state
         setPayouts(prev => prev.map(p => 
           p.id === selectedPayout.id 
-            ? { ...p, status: 'Completed', date: new Date().toISOString().split('T')[0] } 
+            ? { ...p, status: 'Completed', date: new Date().toISOString().split('T')[0], bankDetails: { ...p.bankDetails, utrNumber: utrNumber } } 
             : p
         ));
+        
+        toast.success('Payment processed successfully!');
         
         setTimeout(() => {
           setPaymentProcessing(false);
@@ -162,13 +206,13 @@ const PayoutDashboard = () => {
       console.error('Error processing payment:', error);
       clearInterval(progressInterval);
       setPaymentProcessing(false);
-      alert('Failed to process payment. Please try again.');
+      toast.error('Failed to process payment. Please try again.');
     }
   };
 
   const rejectPayment = async () => {
     if (!rejectReason.trim()) {
-      alert('Please provide a reason for rejection');
+      toast.error('Please provide a reason for rejection');
       return;
     }
 
@@ -192,7 +236,7 @@ const PayoutDashboard = () => {
           }
         };
         
-        // Update in database
+        // Update transaction in database
         await fetch(`http://localhost:5000/allTransactions/${transaction.id}`, {
           method: 'PUT',
           headers: {
@@ -200,6 +244,37 @@ const PayoutDashboard = () => {
           },
           body: JSON.stringify(updatedTransaction)
         });
+
+        // Update the associated claim status to "Rejected"
+        const claimResponse = await fetch(`http://localhost:5000/allClaims?claimId=${transaction.claimId}`);
+        const claimData = await claimResponse.json();
+        
+        if (claimData && claimData.length > 0) {
+          const claim = claimData[0];
+          const updatedClaim = {
+            ...claim,
+            status: 'Rejected',
+            billing: {
+              ...claim.billing,
+              approvedAmount: 0,
+              transactionId: transaction.transactionId
+            },
+            approvalDetails: {
+              ...(claim.approvalDetails || {}),
+              rejectionReason: rejectReason,
+              rejectedAt: new Date().toISOString(),
+              rejectedBy: 'Admin'
+            }
+          };
+          
+          await fetch(`http://localhost:5000/allClaims/${claim.id}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(updatedClaim)
+          });
+        }
         
         // Update local state
         setPayouts(prev => prev.map(p => 
@@ -207,14 +282,15 @@ const PayoutDashboard = () => {
             ? { ...p, status: 'Rejected', failureReason: rejectReason } 
             : p
         ));
-        
+
+        toast.success('Payment rejected successfully');
         setShowRejectModal(false);
         setRejectReason('');
         setSelectedPayout(null);
       }
     } catch (error) {
       console.error('Error rejecting payment:', error);
-      alert('Failed to reject payment. Please try again.');
+      toast.error('Failed to reject payment. Please try again.');
     }
   };
 
@@ -344,7 +420,7 @@ const PayoutDashboard = () => {
                       <div className="d-flex justify-content-end gap-3">
                         {payout.status === 'Pending' ? (
                           <>
-                            <Button variant="link" className="p-0" onClick={() => { setSelectedPayout(payout); setShowPaymentModal(true); }} style={{ color: COLORS.primary, textDecoration: 'none', fontSize: '0.8rem', fontWeight: '700' }}>PROCESS</Button>
+                            <Button variant="link" className="p-0" onClick={() => { setSelectedPayout(payout); setPaymentAmount(payout.amount); setShowPaymentModal(true); }} style={{ color: COLORS.primary, textDecoration: 'none', fontSize: '0.8rem', fontWeight: '700' }}>PROCESS</Button>
                             <Button variant="link" className="p-0" onClick={() => { setSelectedPayout(payout); setShowRejectModal(true); }} style={{ color: COLORS.textMuted, textDecoration: 'none', fontSize: '0.8rem', fontWeight: '500' }}>REJECT</Button>
                           </>
                         ) : (
@@ -383,10 +459,35 @@ const PayoutDashboard = () => {
             </div>
           ) : (
             <div style={{ fontSize: '0.9rem' }}>
-              <p>Verify bank details for <strong>{selectedPayout?.policyholder}</strong></p>
+              <p>Verify and confirm payout for <strong>{selectedPayout?.policyholder}</strong></p>
+              
+              {/* Payment Amount Input */}
+              <Form.Group className="mb-3">
+                <Form.Label style={{ fontSize: '0.85rem', fontWeight: '600', color: COLORS.textMain }}>
+                  Payment Amount <span style={{ color: '#ef4444' }}>*</span>
+                </Form.Label>
+                <Form.Control
+                  type="number"
+                  value={paymentAmount}
+                  onChange={(e) => setPaymentAmount(e.target.value)}
+                  placeholder="Enter amount to pay"
+                  style={{ 
+                    fontSize: '0.9rem', 
+                    borderColor: COLORS.border,
+                    padding: '0.6rem'
+                  }}
+                />
+                <Form.Text className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  Original claim amount: {formatCurrency(selectedPayout?.amount || 0)}
+                </Form.Text>
+              </Form.Group>
+
               <div className="p-3 rounded mb-3" style={{ backgroundColor: COLORS.bg, border: `1px solid ${COLORS.border}` }}>
-                <div>Bank: {selectedPayout?.bankDetails?.bankName}</div>
-                <div>Account: {selectedPayout?.bankDetails?.accountNumber}</div>
+                <div style={{ fontSize: '0.85rem', marginBottom: '0.5rem' }}>
+                  <strong>Bank Details:</strong>
+                </div>
+                <div style={{ fontSize: '0.8rem' }}>Bank: {selectedPayout?.bankDetails?.bankName}</div>
+                <div style={{ fontSize: '0.8rem' }}>Account: {selectedPayout?.bankDetails?.accountNumber}</div>
               </div>
               <div className="d-flex gap-2 justify-content-end">
                 <Button variant="link" onClick={() => setShowPaymentModal(false)} style={{ color: COLORS.textMuted, textDecoration: 'none' }}>Cancel</Button>

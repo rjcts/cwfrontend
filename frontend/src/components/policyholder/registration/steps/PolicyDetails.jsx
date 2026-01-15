@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import AddPolicyModal from "../../../common/policy/AddPolicyModal";
+import AddPolicyModalRegistration from "../../../common/policy/AddPolicyModalRegistration";
 import { toast } from "react-hot-toast";
 
 const PolicyDetails = () => {
@@ -180,7 +180,7 @@ const PolicyDetails = () => {
       </div>
 
       {/* Policy Selection Modal */}
-      <AddPolicyModal 
+      <AddPolicyModalRegistration 
         show={showModal} 
         handleClose={() => setShowModal(false)} 
         onAdd={handleAddPolicy} 

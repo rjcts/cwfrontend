@@ -3,15 +3,18 @@ import { useFormContext } from 'react-hook-form';
 
 const DocumentUpload = () => {
   const { setValue, watch } = useFormContext();
-  const files = watch("attachedDocuments") || [];
+  const documents = watch("attachedDocuments") || [];
   const [dragActive, setDragActive] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [selectedDocType, setSelectedDocType] = useState('');
 
-  const requiredDocs = [
-    { id: 'discharge', label: 'Discharge Summary', desc: 'Must be signed and stamped by the hospital' },
-    { id: 'finalBill', label: 'Final Hospital Bill', desc: 'Detailed breakup of all expenses' },
-    { id: 'paymentReceipt', label: 'Payment Receipts', desc: 'Proof of payment made to the hospital' },
-    { id: 'medicalReports', label: 'Diagnostic Reports', desc: 'Lab reports, X-rays, or Scan results' },
+  const documentTypes = [
+    { id: 'discharge', label: 'Discharge Summary', desc: 'Signed and stamped by the hospital', icon: 'bi-file-earmark-medical' },
+    { id: 'finalBill', label: 'Final Hospital Bill', desc: 'Detailed breakup of all expenses', icon: 'bi-receipt' },
+    { id: 'paymentReceipt', label: 'Payment Receipts', desc: 'Proof of payment to hospital', icon: 'bi-credit-card' },
+    { id: 'medicalReports', label: 'Diagnostic Reports', desc: 'Lab reports, X-rays, or scans', icon: 'bi-clipboard2-pulse' },
+    { id: 'prescription', label: 'Prescription', desc: 'Doctor\'s prescription', icon: 'bi-file-earmark-text' },
+    { id: 'other', label: 'Other Documents', desc: 'Any other supporting documents', icon: 'bi-file-earmark' },
   ];
 
   const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -39,11 +42,54 @@ const DocumentUpload = () => {
     return validFiles;
   };
 
-  const updateFiles = (newFiles) => {
+  const convertToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (error) => reject(error);
+    });
+  };
+
+  const updateFiles = async (newFiles) => {
+    if (!selectedDocType) {
+      setUploadError('Please select a document type first');
+      setTimeout(() => setUploadError(''), 3000);
+      return;
+    }
+
     const validFiles = validateFiles(newFiles);
     if (validFiles.length > 0) {
-      const updatedList = [...files, ...validFiles];
-      setValue("attachedDocuments", updatedList, { shouldValidate: true });
+      const docType = documentTypes.find(dt => dt.id === selectedDocType);
+      
+      // Convert files to base64 and create document objects
+      const documentPromises = validFiles.map(async (file) => {
+        const base64 = await convertToBase64(file);
+        return {
+          name: file.name,
+          type: selectedDocType,
+          size: file.size,
+          uploadedDate: new Date().toISOString(),
+          path: base64  // Store base64 data in path field
+        };
+      });
+
+      const newDocuments = await Promise.all(documentPromises);
+      console.log("New documents created:", newDocuments);
+      
+      const updatedList = [...documents, ...newDocuments];
+      console.log("Updated document list:", updatedList);
+      
+      setValue("attachedDocuments", updatedList, { shouldValidate: true, shouldDirty: true });
+      
+      // Verify the value was set
+      setTimeout(() => {
+        const currentDocs = watch("attachedDocuments");
+        console.log("Documents after setValue:", currentDocs);
+      }, 100);
+      
+      // Reset selected type
+      setSelectedDocType('');
     }
   };
 
@@ -64,17 +110,22 @@ const DocumentUpload = () => {
     setDragActive(false);
   };
 
-  const removeFile = (indexToRemove) => {
-    const filtered = files.filter((_, i) => i !== indexToRemove);
+  const removeDocument = (indexToRemove) => {
+    const filtered = documents.filter((_, i) => i !== indexToRemove);
     setValue("attachedDocuments", filtered, { shouldValidate: true });
   };
 
   const getFileIcon = (fileName) => {
     const ext = fileName.split('.').pop().toLowerCase();
     if (ext === 'pdf') return 'bi-file-earmark-pdf text-danger';
-    if (['jpg', 'jpeg', 'png'].includes(ext)) return 'bi-file-earmark-image text-success';
+    if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) return 'bi-file-earmark-image text-success';
     return 'bi-file-earmark text-secondary';
   };
+
+  const groupedDocuments = documentTypes.map(docType => ({
+    ...docType,
+    docs: documents.filter(doc => doc.type === docType.id)
+  }));
 
   return (
     <div className="container-fluid px-0">
@@ -92,26 +143,49 @@ const DocumentUpload = () => {
       )}
 
       <div className="row g-4">
-        {/* Left Side: Drag & Drop Zone */}
+        {/* Left Side: Upload Section */}
         <div className="col-lg-7">
+          {/* Document Type Selection */}
+          <div className="mb-4">
+            <label className="form-label fw-bold">
+              <i className="bi bi-tag me-2 text-primary"></i>
+              Select Document Type <span className="text-danger">*</span>
+            </label>
+            <select 
+              className="form-select form-select-lg shadow-sm"
+              value={selectedDocType}
+              onChange={(e) => setSelectedDocType(e.target.value)}
+              style={{ borderRadius: '12px' }}
+            >
+              <option value="">Choose document type...</option>
+              {documentTypes.map(docType => (
+                <option key={docType.id} value={docType.id}>
+                  {docType.label} - {docType.desc}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Drag & Drop Zone */}
           <div 
             className={`border border-2 border-dashed rounded-4 p-5 text-center transition-all ${
-              dragActive ? 'bg-primary-subtle border-primary' : 'bg-light'
+              dragActive ? 'bg-primary-subtle border-primary' : selectedDocType ? 'bg-light' : 'bg-light opacity-50'
             }`}
             onDragOver={(e) => e.preventDefault()}
             onDragEnter={handleDragEnter}
             onDragLeave={handleDragLeave}
             onDrop={handleFileDrop}
             style={{ 
-              cursor: 'pointer',
+              cursor: selectedDocType ? 'pointer' : 'not-allowed',
               transition: 'all 0.3s ease',
               minHeight: '250px',
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              pointerEvents: selectedDocType ? 'auto' : 'none'
             }}
           >
-            <i className={`bi bi-cloud-arrow-up fs-1 mb-3 d-block ${dragActive ? 'text-primary' : 'text-primary'}`}></i>
+            <i className={`bi bi-cloud-arrow-up fs-1 mb-3 d-block ${dragActive ? 'text-primary' : selectedDocType ? 'text-primary' : 'text-muted'}`}></i>
             <h6 className="fw-bold">{dragActive ? 'Drop files here' : 'Drag and drop files here'}</h6>
             <p className="text-muted small">or click to browse from your device</p>
             
@@ -122,10 +196,15 @@ const DocumentUpload = () => {
               className="d-none" 
               id="fileInput"
               accept=".pdf,.jpg,.jpeg,.png"
-              onChange={(e) => updateFiles(e.target.files)} 
+              onChange={(e) => updateFiles(e.target.files)}
+              disabled={!selectedDocType}
             />
             
-            <label htmlFor="fileInput" className="btn btn-outline-primary btn-sm px-4 rounded-pill" style={{ cursor: 'pointer' }}>
+            <label 
+              htmlFor="fileInput" 
+              className={`btn btn-outline-primary btn-sm px-4 rounded-pill ${!selectedDocType ? 'disabled' : ''}`}
+              style={{ cursor: selectedDocType ? 'pointer' : 'not-allowed' }}
+            >
               <i className="bi bi-folder2-open me-2"></i>Select Files
             </label>
             <div className="mt-3 text-muted" style={{ fontSize: '11px' }}>
@@ -134,85 +213,99 @@ const DocumentUpload = () => {
             </div>
           </div>
 
-          {/* Uploaded Files List */}
-          {files.length > 0 && (
-            <div className="mt-4">
-              <div className="d-flex justify-content-between align-items-center mb-3">
-                <h6 className="fw-bold small mb-0">
-                  <i className="bi bi-file-earmark-check me-2 text-success"></i>
-                  Uploaded Documents ({files.length})
-                </h6>
-                <span className="badge bg-success-subtle text-success">
-                  {(files.reduce((acc, file) => acc + file.size, 0) / 1024 / 1024).toFixed(2)} MB Total
-                </span>
-              </div>
-              <div className="list-group shadow-sm">
-                {files.map((file, index) => (
-                  <div key={index} className="list-group-item d-flex justify-content-between align-items-center border-0 bg-white mb-2 rounded-3 shadow-sm p-3">
-                    <div className="d-flex align-items-center flex-grow-1">
-                      <i className={`bi ${getFileIcon(file.name)} me-3 fs-4`}></i>
-                      <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                        <div className="small fw-bold text-truncate">{file.name}</div>
-                        <small className="text-muted">
-                          <i className="bi bi-hdd me-1"></i>
-                          {(file.size / 1024 / 1024).toFixed(2)} MB
-                        </small>
-                      </div>
-                    </div>
-                    <button 
-                      type="button" 
-                      className="btn btn-sm btn-outline-danger rounded-circle ms-3" 
-                      onClick={() => removeFile(index)}
-                      style={{ width: '32px', height: '32px', padding: 0 }}
-                      title="Remove file"
-                    >
-                      <i className="bi bi-trash"></i>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {files.length === 0 && (
-            <div className="mt-4 text-center text-muted">
-              <i className="bi bi-inbox fs-2 d-block mb-2"></i>
-              <p className="small">No documents uploaded yet</p>
+          {/* Summary */}
+              {documents.length > 0 && (
+            <div className="mt-3 p-3 bg-success-subtle rounded-3 d-flex justify-content-between align-items-center">
+              <span className="fw-semibold text-success">
+                <i className="bi bi-check-circle-fill me-2"></i>
+                {documents.length} document{documents.length !== 1 ? 's' : ''} uploaded
+              </span>
+              <span className="badge bg-success">
+                {(documents.reduce((acc, doc) => acc + doc.size, 0) / 1024 / 1024).toFixed(2)} MB
+              </span>
             </div>
           )}
         </div>
 
-        {/* Right Side: Required Checklist */}
+        {/* Right Side: Uploaded Documents by Type */}
         <div className="col-lg-5">
-          <div className="card border-0 shadow-sm p-4" style={{ borderRadius: '12px', backgroundColor: '#f8f9fa' }}>
-            <h6 className="fw-bold mb-3" style={{ color: '#667eea' }}>
-              <i className="bi bi-list-check me-2"></i>Document Checklist
-            </h6>
-            <div className="list-group list-group-flush bg-transparent">
-              {requiredDocs.map((doc) => (
-                <div key={doc.id} className="bg-transparent border-0 mb-3 pb-3 border-bottom">
-                  <div className="d-flex align-items-start">
-                    <div className="me-3 mt-1">
-                      <i className="bi bi-check-circle-fill" style={{ color: '#667eea', fontSize: '1.1rem' }}></i>
-                    </div>
-                    <div className="flex-grow-1">
-                      <div className="fw-bold small text-dark">{doc.label}</div>
-                      <div className="text-muted" style={{ fontSize: '12px' }}>{doc.desc}</div>
-                    </div>
-                  </div>
+          <div className="card border-0 shadow-sm" style={{ borderRadius: '12px', maxHeight: '600px', overflowY: 'auto' }}>
+            <div className="card-body p-4">
+              <h6 className="fw-bold mb-3" style={{ color: '#667eea' }}>
+                <i className="bi bi-files me-2"></i>Uploaded Documents ({documents.length})
+              </h6>
+              
+              {documents.length === 0 ? (
+                <div className="text-center text-muted py-5">
+                  <i className="bi bi-inbox fs-2 d-block mb-2"></i>
+                  <p className="small">No documents uploaded yet</p>
                 </div>
-              ))}
+              ) : (
+                <div className="accordion accordion-flush" id="documentsAccordion">
+                  {groupedDocuments.filter(group => group.docs.length > 0).map((group, groupIdx) => (
+                    <div key={group.id} className="accordion-item border-0 mb-2">
+                      <h2 className="accordion-header">
+                        <button 
+                          className="accordion-button collapsed shadow-sm rounded-3 py-2 px-3 bg-light" 
+                          type="button" 
+                          data-bs-toggle="collapse" 
+                          data-bs-target={`#collapse${group.id}`}
+                        >
+                          <i className={`bi ${group.icon} me-2 text-primary`}></i>
+                          <strong className="small">{group.label}</strong>
+                          <span className="badge bg-primary ms-auto me-2">{group.docs.length}</span>
+                        </button>
+                      </h2>
+                      <div 
+                        id={`collapse${group.id}`} 
+                        className="accordion-collapse collapse" 
+                        data-bs-parent="#documentsAccordion"
+                      >
+                        <div className="accordion-body p-2">
+                          {group.docs.map((doc, docIdx) => {
+                            const originalIndex = documents.findIndex(d => d === doc);
+                            return (
+                              <div key={docIdx} className="d-flex justify-content-between align-items-center border rounded-3 p-2 mb-2 bg-white">
+                                <div className="d-flex align-items-center flex-grow-1" style={{ minWidth: 0 }}>
+                                  <i className={`bi ${getFileIcon(doc.name)} me-2 fs-5`}></i>
+                                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                                    <div className="small fw-semibold text-truncate">{doc.name}</div>
+                                    <small className="text-muted">
+                                      {(doc.size / 1024 / 1024).toFixed(2)} MB
+                                    </small>
+                                  </div>
+                                </div>
+                                <button 
+                                  type="button" 
+                                  className="btn btn-sm btn-outline-danger rounded-circle ms-2" 
+                                  onClick={() => removeDocument(originalIndex)}
+                                  style={{ width: '28px', height: '28px', padding: 0 }}
+                                  title="Remove"
+                                >
+                                  <i className="bi bi-x"></i>
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+          </div>
 
-            {/* Upload Tips */}
-            <div className="mt-3 p-3 rounded-3" style={{ backgroundColor: '#fff3cd' }}>
+          {/* Upload Tips */}
+          <div className="mt-3 card border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+            <div className="card-body p-3" style={{ backgroundColor: '#fff3cd' }}>
               <h6 className="small fw-bold mb-2 text-warning-emphasis">
                 <i className="bi bi-lightbulb me-2"></i>Upload Tips
               </h6>
               <ul className="small mb-0 ps-3" style={{ fontSize: '11px', color: '#856404' }}>
-                <li>Ensure all documents are clearly visible</li>
-                <li>Upload original copies, not photocopies</li>
-                <li>Files must be properly signed and stamped</li>
+                <li>Select document type before uploading</li>
+                <li>Ensure documents are clearly visible</li>
+                <li>Upload signed and stamped copies</li>
                 <li>Compress large files before uploading</li>
               </ul>
             </div>

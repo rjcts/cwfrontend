@@ -2,6 +2,7 @@ import React from 'react';
 import { jsPDF } from 'jspdf';
 // Changed: Import the autoTable function directly
 import autoTable from 'jspdf-autotable';
+import toast from 'react-hot-toast';
 
 const FraudPDFService = ({ children, record }) => {
     
@@ -184,7 +185,7 @@ const FraudPDFService = ({ children, record }) => {
 
         } catch (err) {
             console.error("❌ PDF Generation Error:", err);
-            alert(`Unable to generate fraud report: ${err.message}`);
+            toast.error(`Unable to generate fraud report: ${err.message}`);
         }
     };
 

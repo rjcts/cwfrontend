@@ -4,7 +4,7 @@ import { FaShieldAlt, FaDownload, FaFileDownload, FaEye } from "react-icons/fa";
 import FraudPDFService from './FraudPDFService';
 
 export default function FraudAlert() {
-    const [allClaims, setAllClaims] = useState([]);
+    const [allFrauds, setAllFrauds] = useState([]);
     const [allUsers, setAllUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -16,13 +16,13 @@ export default function FraudAlert() {
         const fetchData = async () => {
             try {
                 setLoading(true);
-                const [claimsRes, usersRes] = await Promise.all([
-                    fetch('http://localhost:5000/allClaims'),
+                const [fraudsRes, usersRes] = await Promise.all([
+                    fetch('http://localhost:5000/allFrauds'),
                     fetch('http://localhost:5000/users')
                 ]);
-                const claimsData = await claimsRes.json();
+                const fraudsData = await fraudsRes.json();
                 const usersData = await usersRes.json();
-                setAllClaims(claimsData);
+                setAllFrauds(fraudsData);
                 setAllUsers(usersData);
                 setLoading(false);
             } catch (err) {
@@ -34,13 +34,6 @@ export default function FraudAlert() {
         fetchData();
     }, []);
 
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-IN', {
-            style: 'currency',
-            currency: 'INR',
-            maximumFractionDigits: 0
-        }).format(amount);
-    };
 
     const formatDate = (dateString) => {
         if (!dateString) return 'N/A';
@@ -53,11 +46,8 @@ export default function FraudAlert() {
         });
     };
 
-    const getRiskLevel = (claim) => {
-        const amount = claim.billing?.claimedAmount || 0;
-        if (amount > 200000 || claim.status === 'Pending') return 'High';
-        if (amount > 100000) return 'Medium';
-        return 'Low';
+    const getRiskLevel = (fraud) => {
+        return fraud.fraudInfo?.riskLevel || 'Low';
     };
 
     const getRiskBadge = (risk) => {
@@ -76,7 +66,7 @@ export default function FraudAlert() {
                     fontSize: '0.75rem',
                     fontWeight: '600',
                     display: 'inline-block',
-                    minWidth: '80px',
+                    minWidth: '90px',
                     textAlign: 'center'
                 }}
             >
@@ -85,29 +75,30 @@ export default function FraudAlert() {
         );
     };
 
-    // Transform claims into alert format (always run this, even during loading)
-    const claimsReport = useMemo(() => {
-        return allClaims.map(claim => ({
-            ClaimID: claim.claimId,
-            PatientName: claim.patientName,
-            Hospital: claim.hospitalDetails?.name || 'N/A',
-            Risk: getRiskLevel(claim),
-            Type: claim.treatmentDetails?.treatmentType || 'General',
-            Diagnosis: claim.treatmentDetails?.diagnosis || 'N/A',
-            Amount: claim.billing?.claimedAmount || 0,
-            Status: claim.status,
-            AdmissionDate: claim.hospitalDetails?.admissionDate,
-            DischargeDate: claim.hospitalDetails?.dischargeDate,
-            PolicyNumber: claim.policyNumber
+    // Transform frauds into report format
+    const fraudsReport = useMemo(() => {
+        return allFrauds.map(fraud => ({
+            FraudID: fraud.fraudId,
+            ClaimID: fraud.claimId,
+            PolicyholderName: fraud.policyholderName,
+            PolicyholderID: fraud.policyholderId,
+            PolicyNumber: fraud.policyNumber,
+            Risk: getRiskLevel(fraud),
+            FraudType: fraud.fraudInfo?.fraudType || 'N/A',
+            Observations: fraud.fraudInfo?.observations || 'No observations',
+            Status: fraud.status,
+            InvestigationStatus: fraud.investigationStatus,
+            CreatedAt: fraud.createdAt,
+            LastUpdated: fraud.lastUpdated
         }));
-    }, [allClaims]);
+    }, [allFrauds]);
 
     // Apply filters and sorting
-    const sortedAndFilteredClaims = useMemo(() => {
-        let filtered = claimsReport;
+    const sortedAndFilteredFrauds = useMemo(() => {
+        let filtered = fraudsReport;
 
         if (statusFilter !== 'all') {
-            filtered = filtered.filter(c => c.Status.toLowerCase() === statusFilter.toLowerCase());
+            filtered = filtered.filter(f => f.Status.toLowerCase().includes(statusFilter.toLowerCase()));
         }
 
         return [...filtered].sort((a, b) => {
@@ -116,29 +107,29 @@ export default function FraudAlert() {
             switch (sortBy) {
                 case 'risk':
                     return (riskOrder[a.Risk] || 99) - (riskOrder[b.Risk] || 99);
-                case 'amount':
-                    return b.Amount - a.Amount;
                 case 'date':
-                    return new Date(b.AdmissionDate) - new Date(a.AdmissionDate);
+                    return new Date(b.CreatedAt) - new Date(a.CreatedAt);
+                case 'type':
+                    return (a.FraudType || '').localeCompare(b.FraudType || '');
                 default:
                     return 0;
             }
         });
-    }, [claimsReport, sortBy, statusFilter]);
+    }, [fraudsReport, sortBy, statusFilter]);
 
     // Calculate stats
     const stats = useMemo(() => {
-        const totalFlagged = claimsReport.length;
-        const highRiskAlerts = claimsReport.filter((c) => c.Risk === "High").length;
-        const pendingClaims = claimsReport.filter((c) => c.Status === "Pending").length;
-        const totalAmount = claimsReport.reduce((s, c) => s + (c.Amount || 0), 0);
+        const totalCases = fraudsReport.length;
+        const highRisk = fraudsReport.filter((f) => f.Risk === "High").length;
+        const mediumRisk = fraudsReport.filter((f) => f.Risk === "Medium").length;
+        const underInvestigation = fraudsReport.filter((f) => f.Status === "Under Investigation").length;
         return {
-            totalFlagged,
-            highRiskAlerts,
-            pendingClaims,
-            totalAmount,
+            totalCases,
+            highRisk,
+            mediumRisk,
+            underInvestigation,
         };
-    }, [claimsReport]);
+    }, [fraudsReport]);
 
     if (loading) {
         return (
@@ -170,16 +161,16 @@ export default function FraudAlert() {
 
     function handleGenerateReport() {
         const csvContent = [
-            ['Claim ID', 'Patient Name', 'Hospital', 'Risk Level', 'Treatment Type', 'Amount (INR)', 'Status', 'Admission Date'],
-            ...sortedAndFilteredClaims.map(c => [
-                c.ClaimID,
-                c.PatientName,
-                c.Hospital,
-                c.Risk,
-                c.Type,
-                c.Amount,
-                c.Status,
-                formatDate(c.AdmissionDate)
+            ['Fraud ID', 'Claim ID', 'Policyholder', 'Policy Number', 'Risk Level', 'Fraud Type', 'Status', 'Flagged Date'],
+            ...sortedAndFilteredFrauds.map(f => [
+                f.FraudID,
+                f.ClaimID,
+                f.PolicyholderName,
+                f.PolicyNumber,
+                f.Risk,
+                f.FraudType,
+                f.Status,
+                formatDate(f.CreatedAt)
             ])
         ].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
 
@@ -194,10 +185,10 @@ export default function FraudAlert() {
             {/* Header */}
             <div className="mb-4">
                 <h2 className="mb-0" style={{ color: '#111827', fontWeight: '700', fontSize: '1.5rem' }}>
-                    Fraud Alerts & Investigation
+                    Fraud Alerts
                 </h2>
                 <p style={{ color: '#6b7280', fontSize: '0.85rem', marginTop: '4px' }}>
-                    Comprehensive claims analytics and insights
+                    Real-time monitoring and analysis of flagged fraudulent activities
                 </p>
             </div>
 
@@ -207,9 +198,9 @@ export default function FraudAlert() {
                     <Card style={{ border: '1px solid #e0e0e0', borderRadius: '8px' }}>
                         <Card.Body className="text-center p-4">
                             <div style={{ fontSize: '0.8rem', color: '#666', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '600' }}>
-                                Total Claims
+                                Total Cases
                             </div>
-                            <h3 style={{ fontWeight: '600', color: '#1976d2', margin: 0 }}>{stats.totalFlagged}</h3>
+                            <h3 style={{ fontWeight: '600', color: '#1976d2', margin: 0 }}>{stats.totalCases}</h3>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -219,7 +210,7 @@ export default function FraudAlert() {
                             <div style={{ fontSize: '0.8rem', color: '#666', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '600' }}>
                                 High Risk
                             </div>
-                            <h3 style={{ fontWeight: '600', color: '#d32f2f', margin: 0 }}>{stats.highRiskAlerts}</h3>
+                            <h3 style={{ fontWeight: '600', color: '#d32f2f', margin: 0 }}>{stats.highRisk}</h3>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -227,9 +218,9 @@ export default function FraudAlert() {
                     <Card style={{ border: '1px solid #e0e0e0', borderRadius: '8px' }}>
                         <Card.Body className="text-center p-4">
                             <div style={{ fontSize: '0.8rem', color: '#666', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '600' }}>
-                                Pending Review
+                                Medium Risk
                             </div>
-                            <h3 style={{ fontWeight: '600', color: '#f57c00', margin: 0 }}>{stats.pendingClaims}</h3>
+                            <h3 style={{ fontWeight: '600', color: '#f57c00', margin: 0 }}>{stats.mediumRisk}</h3>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -237,9 +228,9 @@ export default function FraudAlert() {
                     <Card style={{ border: '1px solid #e0e0e0', borderRadius: '8px' }}>
                         <Card.Body className="text-center p-4">
                             <div style={{ fontSize: '0.8rem', color: '#666', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '600' }}>
-                                Total Amount
+                                Under Investigation
                             </div>
-                            <h3 style={{ fontWeight: '600', color: '#2e7d32', margin: 0, fontSize: '1.5rem' }}>{formatCurrency(stats.totalAmount)}</h3>
+                            <h3 style={{ fontWeight: '600', color: '#1976d2', margin: 0 }}>{stats.underInvestigation}</h3>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -250,35 +241,29 @@ export default function FraudAlert() {
                     {/* Filters */}
                     <Row className="mb-4 g-3">
                         <Col md={3}>
-                            <Form.Label style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1a1a1a', marginBottom: '8px' }}>
-                                Sort By
-                            </Form.Label>
                             <Form.Select
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value)}
-                                style={{ border: '1px solid #e0e0e0', borderRadius: '8px', fontSize: '0.9rem' }}
+                                style={{ border: '1px solid #e0e0e0', borderRadius: '8px' }}
                             >
                                 <option value="risk">Risk Level</option>
-                                <option value="amount">Highest Amount</option>
                                 <option value="date">Latest First</option>
+                                <option value="type">Fraud Type</option>
                             </Form.Select>
                         </Col>
                         <Col md={3}>
-                            <Form.Label style={{ fontSize: '0.85rem', fontWeight: '600', color: '#1a1a1a', marginBottom: '8px' }}>
-                                Filter Status
-                            </Form.Label>
                             <Form.Select
                                 value={statusFilter}
                                 onChange={(e) => setStatusFilter(e.target.value)}
-                                style={{ border: '1px solid #e0e0e0', borderRadius: '8px', fontSize: '0.9rem' }}
+                                style={{ border: '1px solid #e0e0e0', borderRadius: '8px' }}
                             >
-                                <option value="all">All Claims</option>
-                                <option value="success">Success</option>
-                                <option value="pending">Pending</option>
-                                <option value="rejected">Rejected</option>
+                                <option value="all">All Status</option>
+                                <option value="investigation">Under Investigation</option>
+                                <option value="confirmed">Confirmed Fraud</option>
+                                <option value="cleared">Cleared</option>
                             </Form.Select>
                         </Col>
-                        <Col md={6} className="d-flex align-items-end">
+                        <Col md={6} className="text-end">
                             <Button
                                 onClick={handleGenerateReport}
                                 style={{
@@ -286,12 +271,11 @@ export default function FraudAlert() {
                                     color: '#1976d2',
                                     border: '1px solid #1976d2',
                                     borderRadius: '8px',
-                                    fontWeight: '600',
-                                    padding: '8px 20px'
+                                    fontWeight: '600'
                                 }}
                             >
                                 <FaDownload className="me-2" />
-                                Export Report
+                                Export
                             </Button>
                         </Col>
                     </Row>
@@ -300,44 +284,55 @@ export default function FraudAlert() {
                     <Table hover responsive style={{ marginBottom: 0 }}>
                         <thead style={{ borderBottom: '2px solid #e0e0e0' }}>
                             <tr>
+                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Fraud ID</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Claim ID</th>
-                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Patient</th>
-                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Hospital</th>
+                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Policyholder</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px', textAlign: 'center' }}>Risk</th>
-                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Type</th>
-                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Amount</th>
+                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Fraud Type</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px', textAlign: 'center' }}>Status</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px', textAlign: 'center' }}>Action</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {sortedAndFilteredClaims.length > 0 ? sortedAndFilteredClaims.map((c) => (
-                                <tr key={c.ClaimID} style={{ borderBottom: '1px solid #f0f0f0' }}>
+                            {sortedAndFilteredFrauds.length > 0 ? sortedAndFilteredFrauds.map((f, index) => (
+                                <tr key={f.FraudID} style={{ borderBottom: '1px solid #f0f0f0' }}>
                                     <td style={{ fontWeight: '600', fontSize: '0.9rem', color: '#1a1a1a', padding: '12px' }}>
-                                        {c.ClaimID}
+                                        {f.FraudID}
                                     </td>
                                     <td style={{ fontSize: '0.9rem', color: '#1a1a1a', padding: '12px' }}>
-                                        {c.PatientName}
+                                        {f.ClaimID}
                                     </td>
-                                    <td style={{ fontSize: '0.9rem', color: '#666', padding: '12px' }}>
-                                        {c.Hospital}
+                                    <td style={{ fontSize: '0.9rem', color: '#1a1a1a', padding: '12px' }}>
+                                        <div style={{ fontWeight: '600' }}>{f.PolicyholderName}</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#666' }}>
+                                            {f.PolicyNumber}
+                                        </div>
                                     </td>
                                     <td style={{ padding: '12px', textAlign: 'center' }}>
-                                        {getRiskBadge(c.Risk)}
+                                        {getRiskBadge(f.Risk)}
                                     </td>
                                     <td style={{ fontSize: '0.9rem', color: '#666', padding: '12px' }}>
-                                        {c.Type}
-                                    </td>
-                                    <td style={{ fontWeight: '600', fontSize: '0.9rem', color: '#1a1a1a', padding: '12px' }}>
-                                        {formatCurrency(c.Amount)}
+                                        <div>{f.FraudType}</div>
+                                        <div style={{ fontSize: '0.75rem', color: '#999' }}>
+                                            {formatDate(f.CreatedAt)}
+                                        </div>
                                     </td>
                                     <td style={{ fontSize: '0.85rem', color: '#666', padding: '12px', textAlign: 'center' }}>
-                                        {c.Status}
+                                        <span style={{
+                                            backgroundColor: f.Status === 'Under Investigation' ? '#fff3cd' : '#d1ecf1',
+                                            color: f.Status === 'Under Investigation' ? '#856404' : '#0c5460',
+                                            padding: '4px 12px',
+                                            borderRadius: '4px',
+                                            fontSize: '0.75rem',
+                                            fontWeight: '600'
+                                        }}>
+                                            {f.Status}
+                                        </span>
                                     </td>
                                     <td style={{ padding: '12px', textAlign: 'center' }}>
                                         <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                                             <Button
-                                                onClick={() => handleInvestigate(c)}
+                                                onClick={() => handleInvestigate(f)}
                                                 size="sm"
                                                 style={{
                                                     backgroundColor: '#fff',
@@ -352,15 +347,15 @@ export default function FraudAlert() {
                                                 View
                                             </Button>
                                             <FraudPDFService record={{
-                                                ClaimID: c.ClaimID,
-                                                PayoutID: c.PolicyNumber,
-                                                Amount: c.Amount,
-                                                RiskLevel: c.Risk,
-                                                Action: c.Status,
-                                                ActionBy: 'System',
-                                                Timestamp: formatDate(c.AdmissionDate),
-                                                Comments: `Patient: ${c.PatientName}, Hospital: ${c.Hospital}, Diagnosis: ${c.Diagnosis}`,
-                                                ComplianceStatus: c.Status === 'Success' ? 'Passed' : c.Status === 'Pending' ? 'Under Review' : 'Failed'
+                                                ClaimID: f.ClaimID,
+                                                PayoutID: f.PolicyNumber,
+                                                Amount: 0,
+                                                RiskLevel: f.Risk,
+                                                Action: f.Status,
+                                                ActionBy: 'Admin',
+                                                Timestamp: formatDate(f.CreatedAt),
+                                                Comments: `Fraud Type: ${f.FraudType}, Observations: ${f.Observations}`,
+                                                ComplianceStatus: f.InvestigationStatus
                                             }}>
                                                 <Button
                                                     size="sm"
@@ -382,8 +377,10 @@ export default function FraudAlert() {
                                 </tr>
                             )) : (
                                 <tr>
-                                    <td colSpan={8} style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
-                                        No claims found
+                                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                                        {sortedAndFilteredFrauds.length === 0 && allFrauds.length === 0 
+                                            ? '🎉 No fraud cases detected - All claims are clean!'
+                                            : 'No fraud cases match your filters'}
                                     </td>
                                 </tr>
                             )}
@@ -423,7 +420,7 @@ export default function FraudAlert() {
                         <Card.Header style={{ backgroundColor: '#fff', borderBottom: '1px solid #e0e0e0', padding: '20px' }}>
                             <div className="d-flex justify-content-between align-items-center">
                                 <h5 style={{ margin: 0, fontWeight: '600', color: '#1a1a1a' }}>
-                                    Claim Details
+                                    🚨 Fraud Case Details
                                 </h5>
                                 <button 
                                     onClick={closeModal}
@@ -442,40 +439,58 @@ export default function FraudAlert() {
                         <Card.Body style={{ padding: '20px' }}>
                             <Row className="g-3">
                                 <Col md={6}>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Fraud ID</div>
+                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.FraudID}</div>
+                                </Col>
+                                <Col md={6}>
                                     <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Claim ID</div>
                                     <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.ClaimID}</div>
+                                </Col>
+                                <Col md={6}>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Policyholder</div>
+                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.PolicyholderName}</div>
+                                    <div style={{ fontSize: '0.75rem', color: '#666' }}>ID: {selected.PolicyholderID}</div>
+                                </Col>
+                                <Col md={6}>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Policy Number</div>
+                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.PolicyNumber}</div>
                                 </Col>
                                 <Col md={6}>
                                     <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Risk Level</div>
                                     <div>{getRiskBadge(selected.Risk)}</div>
                                 </Col>
                                 <Col md={6}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Patient Name</div>
-                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.PatientName}</div>
-                                </Col>
-                                <Col md={6}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Hospital</div>
-                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.Hospital}</div>
-                                </Col>
-                                <Col md={6}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Treatment Type</div>
-                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.Type}</div>
-                                </Col>
-                                <Col md={6}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Amount</div>
-                                    <div style={{ fontWeight: '600', color: '#2e7d32' }}>{formatCurrency(selected.Amount)}</div>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Fraud Type</div>
+                                    <div style={{ fontWeight: '600', color: '#d32f2f' }}>{selected.FraudType}</div>
                                 </Col>
                                 <Col md={12}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Diagnosis</div>
-                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.Diagnosis}</div>
-                                </Col>
-                                <Col md={6}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Admission Date</div>
-                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{formatDate(selected.AdmissionDate)}</div>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Observations</div>
+                                    <div style={{ 
+                                        fontWeight: '500', 
+                                        color: '#1a1a1a',
+                                        backgroundColor: '#f9fafb',
+                                        padding: '12px',
+                                        borderRadius: '6px',
+                                        border: '1px solid #e0e0e0'
+                                    }}>
+                                        {selected.Observations}
+                                    </div>
                                 </Col>
                                 <Col md={6}>
                                     <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Status</div>
                                     <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.Status}</div>
+                                </Col>
+                                <Col md={6}>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Investigation Status</div>
+                                    <div style={{ fontWeight: '600', color: '#f57c00' }}>{selected.InvestigationStatus}</div>
+                                </Col>
+                                <Col md={6}>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Flagged Date</div>
+                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{formatDate(selected.CreatedAt)}</div>
+                                </Col>
+                                <Col md={6}>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Last Updated</div>
+                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{formatDate(selected.LastUpdated)}</div>
                                 </Col>
                             </Row>
                         </Card.Body>

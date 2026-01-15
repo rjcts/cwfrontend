@@ -71,15 +71,40 @@ const PersonalDetails = () => {
   };
 
   const getIdNumberValidation = () => {
-    if (idType === "aadhaar") return { pattern: { value: patterns.aadhaar, message: "12-digit Aadhaar required" } };
-    if (idType === "pan") return { pattern: { value: patterns.pan, message: "Valid PAN (ABCDE1234F) required" } };
-    if (idType === "passport") return { pattern: { value: patterns.passport, message: "Valid Passport (A1234567) required" } };
-    return { validate: (val) => idType ? true : "Select ID Type first" };
+    return {
+      required: "ID number is required",
+      validate: (value) => {
+        const currentIdType = watch("personal.kyc.idType");
+        
+        if (!currentIdType) {
+          return "Select ID Type first";
+        }
+        
+        if (!value) {
+          return "ID number is required";
+        }
+        
+        if (currentIdType === "aadhaar" && !patterns.aadhaar.test(value)) {
+          return "12-digit Aadhaar required";
+        }
+        
+        if (currentIdType === "pan" && !patterns.pan.test(value)) {
+          return "Valid PAN (ABCDE1234F) required";
+        }
+        
+        if (currentIdType === "passport" && !patterns.passport.test(value)) {
+          return "Valid Passport (A1234567) required";
+        }
+        
+        return true;
+      }
+    };
   };
 
   const handleIdTypeChange = (e) => {
     const value = e.target.value;
-    setValue("personal.kyc.idType", value, { shouldValidate: false, shouldDirty: true });
+    setValue("personal.kyc.idType", value, { shouldValidate: true, shouldDirty: true });
+    setValue("personal.kyc.idNumber", "", { shouldValidate: false, shouldDirty: true });
     clearErrors("personal.kyc.idNumber");
   };
 
@@ -88,7 +113,8 @@ const PersonalDetails = () => {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setValue("personal.photo", reader.result, { shouldDirty: true, shouldValidate: true });
+        setValue("personal.photo", reader.result, { shouldDirty: true, shouldValidate: false });
+        clearErrors("personal.photo");
       };
       reader.readAsDataURL(file);
     }
@@ -185,9 +211,12 @@ const PersonalDetails = () => {
               style={getInputStyle(errors.personal?.photo)}
               placeholder="https://example.com/photo.jpg"
               {...register("personal.photo", { 
-                pattern: {
-                  value: /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)$/i,
-                  message: "Enter a valid image URL"
+                validate: (value) => {
+                  if (!value) return true; // Allow empty (optional field)
+                  // If it starts with data:, it's a base64 image from file upload
+                  if (value.startsWith('data:image/')) return true;
+                  // Otherwise validate as URL
+                  return /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)$/i.test(value) || "Enter a valid image URL";
                 }
               })}
             />

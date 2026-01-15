@@ -74,6 +74,7 @@ const AdminClaimOverview = () => {
   const getStatusStyle = (status) => {
     const styles = {
       Pending: { color: '#ffffff', bg: '#f59e0b' },
+      'Transaction Pending': { color: '#ffffff', bg: '#3b82f6' },
       Success: { color: '#ffffff', bg: '#10b981' },
       Rejected: { color: '#ffffff', bg: '#ef4444' }
     };
@@ -114,6 +115,26 @@ const AdminClaimOverview = () => {
     if (!nameObj) return 'N/A';
     if (typeof nameObj === 'string') return nameObj;
     return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+  };
+
+  // Download document handler
+  const handleDownloadDocument = (doc) => {
+    if (!doc || !doc.path) {
+      console.error('No file data available');
+      return;
+    }
+
+    try {
+      // Create a temporary link element
+      const link = document.createElement('a');
+      link.href = doc.path; // base64 data URL
+      link.download = doc.name || 'document';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error('Error downloading file:', error);
+    }
   };
 
   // Loading state
@@ -490,7 +511,7 @@ const AdminClaimOverview = () => {
                       backgroundColor: '#fafafa'
                     }}>
                       <div style={{ fontSize: '2rem', color: COLORS.primary }}>
-                        {doc.name.endsWith('.pdf') ? (
+                        {doc.name?.endsWith('.pdf') ? (
                           <i className="bi bi-file-earmark-pdf-fill" style={{ color: '#ef4444' }}></i>
                         ) : (
                           <i className="bi bi-file-earmark-image-fill" style={{ color: '#10b981' }}></i>
@@ -498,10 +519,10 @@ const AdminClaimOverview = () => {
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: '600', fontSize: '0.85rem', color: COLORS.textMain, marginBottom: '0.25rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {doc.name}
+                          {doc.name || 'Unnamed Document'}
                         </div>
                         <div style={{ fontSize: '0.7rem', color: COLORS.textMuted }}>
-                          {doc.type} • {formatFileSize(doc.size)}
+                          {doc.type || 'N/A'} • {formatFileSize(doc.size || 0)}
                         </div>
                         <div style={{ fontSize: '0.65rem', color: COLORS.textMuted }}>
                           Uploaded: {formatDate(doc.uploadedDate)}
@@ -510,10 +531,11 @@ const AdminClaimOverview = () => {
                       <Button 
                         size="sm" 
                         variant="outline-primary"
+                        onClick={() => handleDownloadDocument(doc)}
                         style={{ borderRadius: '6px', fontSize: '0.7rem', padding: '0.25rem 0.75rem' }}
                       >
                         <i className="bi bi-download me-1"></i>
-                        View
+                        Download
                       </Button>
                     </div>
                   </Col>
@@ -536,18 +558,33 @@ const AdminClaimOverview = () => {
 
           {/* Actions */}
           <div className="d-flex gap-3 mt-5 pt-4" style={{ borderTop: `1px solid ${COLORS.border}` }}>
-            <Button 
-              style={{ backgroundColor: COLORS.primary, border: 'none', padding: '0.6rem 2rem', fontWeight: '600', borderRadius: '8px' }}
-              onClick={() => navigate(`/admin/claims/${claim.claimId}/approve`)}
-            >
-              Review Claim
-            </Button>
-            { claim.attachedDocuments.length>0 && <Button 
-              variant="outline-secondary" 
-              style={{ borderRadius: '8px', padding: '0.6rem 2rem', fontWeight: '500' }}
-            >
-              Download Documents
-            </Button> }
+            {claim.status === 'Pending' ? (
+              <>
+                <Button 
+                  style={{ backgroundColor: COLORS.primary, border: 'none', padding: '0.6rem 2rem', fontWeight: '600', borderRadius: '8px' }}
+                  onClick={() => navigate(`/admin/claims/${claim.claimId}/approve`)}
+                >
+                  Review Claim
+                </Button>
+                {claim.attachedDocuments.length > 0 && (
+                  <Button 
+                    variant="outline-secondary" 
+                    style={{ borderRadius: '8px', padding: '0.6rem 2rem', fontWeight: '500' }}
+                  >
+                    Download Documents
+                  </Button>
+                )}
+              </>
+            ) : (
+              <Button 
+                variant="outline-secondary"
+                style={{ borderRadius: '8px', padding: '0.6rem 2rem', fontWeight: '500' }}
+                onClick={() => navigate('/admin/claims')}
+              >
+                <i className="bi bi-arrow-left me-2"></i>
+                Back to Claims
+              </Button>
+            )}
           </div>
 
         </div>
