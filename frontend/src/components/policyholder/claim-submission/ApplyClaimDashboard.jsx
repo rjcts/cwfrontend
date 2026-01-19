@@ -48,7 +48,8 @@ const ApplyClaimDashboard = () => {
         approvedAmount: 0,
         transactionId: ''
       },
-      attachedDocuments: []
+      attachedDocuments: [],
+      isConfirmed: false
     }
   });
 
@@ -61,6 +62,7 @@ const ApplyClaimDashboard = () => {
   // }, [user]);
 
   useEffect(() => {
+    window.scrollTo(0,0);
     const getPolicyDetails = async () => {
       try {
         // First, try to find the policy in user's registered policies
@@ -113,9 +115,12 @@ const ApplyClaimDashboard = () => {
         claimId: data.claimId,
         policyholderId: data.policyholderId,
         policyNumber: data.policyNumber,
+        // Keep patientName for backward compatibility (comma-separated list)
         patientName: data.selectedPatients && data.selectedPatients.length > 0 
-          ? data.selectedPatients[0].name 
+          ? data.selectedPatients.map(p => p.name).join(', ')
           : '',
+        // Store full array of patient objects
+        patients: data.selectedPatients || [],
         status: data.status || 'Pending',
         hospitalDetails: data.hospitalDetails,
         treatmentDetails: data.treatmentDetails,
@@ -137,17 +142,14 @@ const ApplyClaimDashboard = () => {
 
       if (response.ok) {
         // Update user's profile to add claimId to claims array
-        const updatedUser = {
-          ...user,
-          claims: [...(user.claims || []), data.claimId]
-        };
+        const updatedClaims = [...(user.claims || []), data.claimId];
 
         const userUpdateResponse = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PUT',
+          method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(updatedUser)
+          body: JSON.stringify({ claims: updatedClaims })
         });
 
         if (userUpdateResponse.ok) {
@@ -171,13 +173,38 @@ const ApplyClaimDashboard = () => {
   const nextStep = async () => {
     window.scrollTo(0,0);
     let isValid = true;
-    if (currentStep === 0) isValid = await trigger("selectedPatients");
-    if (currentStep === 1) isValid = await trigger("hospitalDetails");
-    if (currentStep === 2) isValid = await trigger("expenses");
+    
+    // Validate each step's fields
+    if (currentStep === 0) {
+      isValid = await trigger("selectedPatients");
+    }
+    if (currentStep === 1) {
+      // Validate both hospital and treatment details
+      const hospitalValid = await trigger("hospitalDetails");
+      const treatmentValid = await trigger("treatmentDetails");
+      isValid = hospitalValid && treatmentValid;
+    }
+    if (currentStep === 2) {
+      isValid = await trigger("billing");
+    }
+    if (currentStep === 3) {
+      isValid = await trigger("attachedDocuments");
+    }
+    if (currentStep === 4) {
+      // Validate confirmation checkbox on review page
+      isValid = await trigger("isConfirmed");
+    }
 
     if (isValid && currentStep < steps.length - 1) {
       window.scrollTo(0, 0);
       setCurrentStep((s) => s + 1);
+    } else if (!isValid) {
+      // Show error toast when validation fails
+      if (currentStep === 4) {
+        toast.error("Please confirm the declaration before submitting");
+      } else {
+        toast.error("Please fill all required fields correctly");
+      }
     } else if (currentStep === steps.length - 1) {
       // If on last step, call the handleSubmit provided by react-hook-form
       handleSubmit(onFinalSubmit)();

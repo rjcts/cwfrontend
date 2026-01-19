@@ -47,10 +47,48 @@ const AdminClaimOverview = () => {
           const policyData = await policyResponse.json();
           console.log('Policy data:', policyData);
           
+          // Get user's registered policy to access insured members
+          const policyholder = userData && userData.length > 0 ? userData[0] : null;
+          const userPolicy = policyholder?.registeredPolicies?.find(p => p.policyNumber === claimInfo.policyNumber);
+          
+          // If claim doesn't have patients array but has patientName, try to reconstruct it
+          if (!claimInfo.patients || claimInfo.patients.length === 0) {
+            if (claimInfo.patientName && userPolicy?.insuredMembers) {
+              console.log('Trying to match patient(s):', claimInfo.patientName);
+              console.log('Available insured members:', userPolicy.insuredMembers);
+              
+              // patientName might be comma-separated list of names
+              const patientNames = claimInfo.patientName.split(',').map(name => name.trim());
+              const matchedPatients = [];
+              
+              for (const pName of patientNames) {
+                const matchingMember = userPolicy.insuredMembers.find(m => 
+                  m.name.trim().toLowerCase() === pName.toLowerCase()
+                );
+                
+                if (matchingMember) {
+                  console.log('Found matching member:', matchingMember);
+                  matchedPatients.push(matchingMember);
+                } else {
+                  console.log('No match for:', pName, '- checking Self');
+                  // If no match found, try to find Self
+                  const selfMember = userPolicy.insuredMembers.find(m => m.relationship === 'Self');
+                  if (selfMember && selfMember.name.toLowerCase().includes(pName.toLowerCase())) {
+                    matchedPatients.push(selfMember);
+                  }
+                }
+              }
+              
+              if (matchedPatients.length > 0) {
+                claimInfo.patients = matchedPatients;
+              }
+            }
+          }
+          
           // Combine all data
           const combinedData = {
             ...claimInfo,
-            policyholder: userData && userData.length > 0 ? userData[0] : null,
+            policyholder: policyholder,
             policy: policyData && policyData.length > 0 ? policyData[0] : null
           };
           console.log('Final combined claim data:', combinedData);
@@ -352,56 +390,127 @@ const AdminClaimOverview = () => {
             <h3 style={{ fontSize: '0.75rem', color: COLORS.textMuted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1.5rem', borderBottom: `1px solid ${COLORS.border}`, paddingBottom: '0.5rem' }}>
               Patient & Treatment Information
             </h3>
-            <Row className="g-4">
-              <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Patient Name</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>{claim.patientName}</span>
-              </Col>
-              <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Diagnosis</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.treatmentDetails?.diagnosis || 'N/A'}
-                </span>
-              </Col>
-              <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Treatment Type</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.treatmentDetails?.treatmentType || 'N/A'}
-                </span>
-              </Col>
-              <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Procedure Performed</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.treatmentDetails?.procedurePerformed || 'N/A'}
-                </span>
-              </Col>
-              <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Room Type</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.treatmentDetails?.stayType || 'N/A'}
-                </span>
-              </Col>
-              <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Critical Condition</label>
-                <span style={{ 
-                  fontWeight: '600', 
-                  color: claim.treatmentDetails?.isCritical ? '#ef4444' : '#10b981',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.3rem'
-                }}>
-                  {claim.treatmentDetails?.isCritical ? (
-                    <>
-                      <i className="bi bi-exclamation-triangle-fill"></i> Yes
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-check-circle-fill"></i> No
-                    </>
-                  )}
-                </span>
-              </Col>
-            </Row>
+            
+            {/* Patient Details */}
+            {claim.patients && claim.patients.length > 0 ? (
+              <div className="mb-4">
+                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem', marginBottom: '1rem' }}>
+                  Patient Details ({claim.patients.length} {claim.patients.length === 1 ? 'Patient' : 'Patients'})
+                </label>
+                {claim.patients.map((patient, index) => (
+                  <div 
+                    key={index}
+                    style={{
+                      marginBottom: index < claim.patients.length - 1 ? '1.5rem' : '0',
+                      paddingBottom: index < claim.patients.length - 1 ? '1.5rem' : '0',
+                      borderBottom: index < claim.patients.length - 1 ? `1px solid ${COLORS.border}` : 'none'
+                    }}
+                  >
+                    <Row className="g-4">
+                      <Col md={4}>
+                        <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>
+                          Patient Name {claim.patients.length > 1 && `(${index + 1})`}
+                        </label>
+                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>{patient.name}</span>
+                      </Col>
+                      <Col md={4}>
+                        <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Relationship</label>
+                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>{patient.relationship}</span>
+                      </Col>
+                      <Col md={4}>
+                        <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Date of Birth</label>
+                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>{formatDate(patient.dob)}</span>
+                      </Col>
+                      {patient.preExistingDiseases && patient.preExistingDiseases.length > 0 && 
+                       patient.preExistingDiseases[0] !== 'None' && (
+                        <Col md={12}>
+                          <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem', marginBottom: '0.5rem' }}>
+                            Pre-existing Conditions
+                          </label>
+                          <div className="d-flex flex-wrap gap-2">
+                            {patient.preExistingDiseases.map((disease, idx) => (
+                              <span 
+                                key={idx} 
+                                style={{
+                                  fontSize: '0.75rem',
+                                  padding: '0.3rem 0.6rem',
+                                  borderRadius: '4px',
+                                  backgroundColor: '#fef3c7',
+                                  color: '#92400e',
+                                  fontWeight: '500'
+                                }}
+                              >
+                                {disease}
+                              </span>
+                            ))}
+                          </div>
+                        </Col>
+                      )}
+                    </Row>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Row className="g-4 mb-4">
+                <Col md={6}>
+                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Patient Name</label>
+                  <span style={{ fontWeight: '600', color: COLORS.textMain }}>{claim.patientName}</span>
+                </Col>
+              </Row>
+            )}
+
+            {/* Treatment Details */}
+            <div style={{ borderTop: `1px solid ${COLORS.border}`, paddingTop: '1.5rem' }}>
+              <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem', marginBottom: '1rem' }}>
+                Treatment Details
+              </label>
+              <Row className="g-4">
+                <Col md={6}>
+                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Diagnosis</label>
+                  <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                    {claim.treatmentDetails?.diagnosis || 'N/A'}
+                  </span>
+                </Col>
+                <Col md={6}>
+                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Treatment Type</label>
+                  <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                    {claim.treatmentDetails?.treatmentType || 'N/A'}
+                  </span>
+                </Col>
+                <Col md={6}>
+                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Procedure Performed</label>
+                  <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                    {claim.treatmentDetails?.procedurePerformed || 'N/A'}
+                  </span>
+                </Col>
+                <Col md={6}>
+                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Room Type</label>
+                  <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                    {claim.treatmentDetails?.stayType || 'N/A'}
+                  </span>
+                </Col>
+                <Col md={6}>
+                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Critical Condition</label>
+                  <span style={{ 
+                    fontWeight: '600', 
+                    color: claim.treatmentDetails?.isCritical ? '#ef4444' : '#10b981',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem'
+                  }}>
+                    {claim.treatmentDetails?.isCritical ? (
+                      <>
+                        <i className="bi bi-exclamation-triangle-fill"></i> Yes
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-check-circle-fill"></i> No
+                      </>
+                    )}
+                  </span>
+                </Col>
+              </Row>
+            </div>
           </section>
 
           {/* Section: Hospital Details */}
@@ -566,7 +675,7 @@ const AdminClaimOverview = () => {
                 >
                   Review Claim
                 </Button>
-                {claim.attachedDocuments.length > 0 && (
+                {claim.attachedDocuments && claim.attachedDocuments.length > 0 && (
                   <Button 
                     variant="outline-secondary" 
                     style={{ borderRadius: '8px', padding: '0.6rem 2rem', fontWeight: '500' }}

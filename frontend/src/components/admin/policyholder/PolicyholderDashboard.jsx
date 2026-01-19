@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Form, Row, Col, Table, Button } from 'react-bootstrap';
+import { Container, Form, Row, Col, Table, Button, Pagination } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 
 const AdminPolicyholderList = () => {
@@ -9,6 +9,8 @@ const AdminPolicyholderList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [policyFilter, setPolicyFilter] = useState('All Policies');
   const [statusFilter, setStatusFilter] = useState('All Status');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   
   const COLORS = {
     bg: '#f9fafb',
@@ -44,7 +46,14 @@ const AdminPolicyholderList = () => {
           })
         );
         
-        setPolicyholders(usersWithPolicies);
+        // Sort policyholders by registration date (most recent first)
+        const sortedPolicyholders = usersWithPolicies.sort((a, b) => {
+          const dateA = new Date(a.dateJoined || a.personalDetails?.dateOfBirth || 0);
+          const dateB = new Date(b.dateJoined || b.personalDetails?.dateOfBirth || 0);
+          return dateB - dateA; // Descending order (newest first)
+        });
+        
+        setPolicyholders(sortedPolicyholders);
         setLoading(false);
       } catch (error) {
         console.error('Error fetching policyholders:', error);
@@ -103,6 +112,10 @@ const AdminPolicyholderList = () => {
     return matchesSearch && matchesPolicy && matchesStatus;
   });
 
+  // Pagination
+  const totalPages = Math.ceil(filteredPolicyholders.length / itemsPerPage);
+  const currentItems = filteredPolicyholders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   // Get unique policy names for filter
   const uniquePolicies = [...new Set(policyholders.map(ph => ph.primaryPolicy?.policyName).filter(Boolean))];
 
@@ -145,14 +158,14 @@ const AdminPolicyholderList = () => {
                 placeholder="Search by name, email or ID..." 
                 style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
               />
             </Col>
             <Col md={3}>
               <Form.Select 
                 style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}
                 value={policyFilter}
-                onChange={(e) => setPolicyFilter(e.target.value)}
+                onChange={(e) => { setPolicyFilter(e.target.value); setCurrentPage(1); }}
               >
                 <option>All Policies</option>
                 {uniquePolicies.map((policy, index) => (
@@ -164,7 +177,7 @@ const AdminPolicyholderList = () => {
               <Form.Select 
                 style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
               >
                 <option>All Status</option>
                 <option>Paid</option>
@@ -194,8 +207,8 @@ const AdminPolicyholderList = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredPolicyholders.length > 0 ? (
-                filteredPolicyholders.map((ph) => {
+              {currentItems.length > 0 ? (
+                currentItems.map((ph) => {
                   const premiumStatus = getPremiumStatus(ph.registeredPolicies);
                   const joinedDate = ph.registeredPolicies && ph.registeredPolicies.length > 0
                     ? formatDate(ph.registeredPolicies[0].validity.startDate)
@@ -257,15 +270,26 @@ const AdminPolicyholderList = () => {
               )}
             </tbody>
           </Table>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="d-flex justify-content-center py-3 border-top">
+              <Pagination size="sm" className="mb-0">
+                <Pagination.Prev disabled={currentPage === 1} onClick={() => setCurrentPage(prev => prev - 1)} />
+                {[...Array(totalPages)].map((_, i) => (
+                  <Pagination.Item key={i + 1} active={i + 1 === currentPage} onClick={() => setCurrentPage(i + 1)}>
+                    {i + 1}
+                  </Pagination.Item>
+                ))}
+                <Pagination.Next disabled={currentPage === totalPages} onClick={() => setCurrentPage(prev => prev + 1)} />
+              </Pagination>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
         <div className="d-flex justify-content-between align-items-center mt-3" style={{ fontSize: '0.8rem', color: COLORS.textMuted }}>
-          <div>Showing {filteredPolicyholders.length} of {policyholders.length} policyholders</div>
-          <div className="d-flex gap-2">
-            <Button variant="outline-secondary" size="sm" disabled>Previous</Button>
-            <Button variant="outline-secondary" size="sm" disabled>Next</Button>
-          </div>
+          <div>Showing {currentItems.length} of {filteredPolicyholders.length} policyholders</div>
         </div>
       </Container>
     </div>

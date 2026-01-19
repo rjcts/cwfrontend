@@ -97,6 +97,7 @@ const ClaimApprovalWorkflow = () => {
 
   const onStepSubmit = (stepKey, nextStepKey, data) => {
     setApprovalData(prev => ({ ...prev, [stepKey]: data }));
+    window.scrollTo(0,0);
     setActiveTab(nextStepKey);
   };
 

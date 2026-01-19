@@ -6,7 +6,8 @@ const PatientIdentity = ({ user, policy }) => {
   const { control, setValue, watch } = useFormContext();
   const selectedPatients = watch('selectedPatients'); 
   
-  const isFloater = policy?.policyType === 'Floater';
+  // Check if policy is NOT Individual (includes Family Floater, Senior Citizen, etc.)
+  const isNonIndividual = policy?.policyType && policy.policyType !== 'Individual';
   
   // Create self member object for policyholder
   const getSelfMember = () => {
@@ -17,7 +18,7 @@ const PatientIdentity = ({ user, policy }) => {
     const selfMemberData = userPolicy?.insuredMembers?.find(m => m.relationship === 'Self');
     
     return {
-      memberId: 'SELF',
+      memberId: selfMemberData?.memberId || 'SELF',
       name: getFullName(user.personal.name),
       relationship: 'Self',
       dob: user.personal.dateOfBirth || user.personal.dob,
@@ -32,15 +33,15 @@ const PatientIdentity = ({ user, policy }) => {
     // Only run once on mount, not when selectedPatients changes
     if (selectedPatients && selectedPatients.length > 0) return;
     
-    if (!isFloater && user.personal) {
+    if (!isNonIndividual && user.personal) {
       // For individual plans, use policyholder details
       const selfMember = getSelfMember();
       if (selfMember) {
         setValue('selectedPatients', [selfMember]);
       }
     }
-    // For floater plans, leave empty (user will select)
-  }, [isFloater, policy, user, setValue]); // Removed selectedPatients from dependencies
+    // For non-individual plans (Family Floater, etc.), leave empty (user will select)
+  }, [isNonIndividual, policy, user, setValue]); // Removed selectedPatients from dependencies
 
   // Safety check to ensure data exists - after all hooks
   if (!user || !policy) {
@@ -150,12 +151,12 @@ const PatientIdentity = ({ user, policy }) => {
       <div className="mb-4">
         <h5 className="text-secondary fw-bold mb-3">
           <i className="bi bi-people-fill me-2 text-primary"></i>
-          {isFloater ? 'Select Patients for Claim' : 'Patient Details'}
-          {isFloater && <span className="text-danger">*</span>}
+          {isNonIndividual ? 'Select Patients for Claim' : 'Patient Details'}
+          {isNonIndividual && <span className="text-danger">*</span>}
         </h5>
 
-        {isFloater ? (
-          // Floater Plan: Show selection UI with Self + Insured Members
+        {isNonIndividual ? (
+          // Non-Individual Plan (Family Floater, etc.): Show selection UI with all insured members
           <Controller
             name="selectedPatients"
             control={control}
@@ -168,7 +169,9 @@ const PatientIdentity = ({ user, policy }) => {
               }
             }}
             render={({ field, fieldState: { error } }) => {
-              const allMembers = policy.insuredMembers || [];
+              // Get insured members from the user's registered policy
+              const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policy.policyNumber);
+              const allMembers = userPolicy?.insuredMembers || [];
               const selectedIds = (field.value || []).map(p => p.memberId);
               
               const togglePatient = (member) => {
@@ -192,7 +195,7 @@ const PatientIdentity = ({ user, policy }) => {
                   <div className="card border-0 bg-light shadow-sm" style={{ borderRadius: '12px' }}>
                     <div className="card-body p-4">
                       <p className="text-muted small mb-3">
-                        This is a Floater plan. Select all patients for whom you're filing this claim:
+                        This is a {policy.policyType} plan. Select all patients for whom you're filing this claim:
                       </p>
                       
                       {/* Button Selection Grid */}
@@ -314,8 +317,8 @@ const PatientIdentity = ({ user, policy }) => {
         )}
       </div>
 
-      {/* Selected Patients Details - Only for Floater */}
-      {isFloater && selectedPatients && selectedPatients.length > 0 && (
+      {/* Selected Patients Details - Only for Non-Individual Plans */}
+      {isNonIndividual && selectedPatients && selectedPatients.length > 0 && (
         <div className="mb-4">
           <h5 className="text-secondary fw-bold mb-3">
             <i className="bi bi-check-circle me-2 text-success"></i>Selected Patient Details ({selectedPatients.length})

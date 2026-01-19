@@ -8,7 +8,7 @@ const ClaimsDashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const itemsPerPage = 6;
+  const itemsPerPage = 10;
 
   const COLORS = {
     bg: '#f9fafb',

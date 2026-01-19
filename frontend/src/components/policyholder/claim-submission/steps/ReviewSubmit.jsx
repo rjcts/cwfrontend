@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useFormContext } from 'react-hook-form';
 import { getFullName, formatCurrency } from '../../../../utils/formatters';
 
 const ReviewSubmit = ({ user, policy, formData }) => {
-  const [isConfirmed, setIsConfirmed] = useState(false);
+  const { register, formState: { errors } } = useFormContext();
 
   // Destructuring for easier access
   const { hospitalDetails, treatmentDetails, billing, attachedDocuments, selectedPatients } = formData;
@@ -234,12 +234,12 @@ const ReviewSubmit = ({ user, policy, formData }) => {
               
               <div className="form-check">
                 <input 
-                  className="form-check-input" 
+                  {...register("isConfirmed", {
+                    required: "You must confirm the declaration before submitting"
+                  })}
+                  className={`form-check-input ${errors.isConfirmed ? 'is-invalid' : ''}`}
                   type="checkbox" 
-                  id="confirmData" 
-                  checked={isConfirmed}
-                  onChange={(e) => setIsConfirmed(e.target.checked)}
-                  required 
+                  id="confirmData"
                   style={{ width: '20px', height: '20px', cursor: 'pointer' }}
                 />
                 <label className="form-check-label ms-2" htmlFor="confirmData" style={{ cursor: 'pointer', lineHeight: '1.6' }}>
@@ -247,6 +247,11 @@ const ReviewSubmit = ({ user, policy, formData }) => {
                   I understand that any false or misleading information may result in claim rejection and legal action. 
                   I authorize the insurance company to verify the details with the hospital and medical professionals.
                 </label>
+                {errors.isConfirmed && (
+                  <div className="invalid-feedback d-block">
+                    {errors.isConfirmed.message}
+                  </div>
+                )}
               </div>
               
               <div className="mt-3 p-3 rounded" style={{ backgroundColor: '#fff3cd', border: '1px solid #ffc107' }}>

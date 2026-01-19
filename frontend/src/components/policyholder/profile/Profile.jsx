@@ -104,7 +104,7 @@ const styles = {
 
 const ProfilePage = () => {
 
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('policy');
   const [profileData, setProfileData] = useState(mockProfileData);
@@ -191,38 +191,102 @@ const ProfilePage = () => {
 
 
   // Submit Handlers
-  const onCoreSubmit = (data) => {
+  const onCoreSubmit = async (data) => {
     const nameParts = data.fullName.trim().split(/\s+/);
     const firstName = nameParts[0] || '';
     const lastName = nameParts.length > 1 ? nameParts.pop() : '';
     const middleName = nameParts.slice(1).join(' ');
 
+    const updatedPersonal = {
+      ...profileData.personal,
+      name: { firstName, middleName, lastName },
+      dateOfBirth: data.dateOfBirth,
+      mobileNo: data.mobileNo,
+      altMobileNo: data.altMobileNo,
+      maritalStatus: data.maritalStatus,
+      photo: data.photo,
+    };
+
+    // Update local state
     setProfileData(prev => ({
       ...prev,
-      personal: {
-        ...prev.personal,
-        name: { firstName, middleName, lastName },
-        dateOfBirth: data.dateOfBirth,
-        mobileNo: data.mobileNo,
-        altMobileNo: data.altMobileNo,
-        maritalStatus: data.maritalStatus,
-        photo: data.photo,
-      },
+      personal: updatedPersonal,
     }));
-    toast("Profile updated", { icon: '👤' });
+
+    // Update db.json
+    if (user?.id) {
+      try {
+        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ personal: updatedPersonal })
+        });
+        
+        if (response.ok) {
+          // Update AuthContext
+          updateUser({ personal: updatedPersonal });
+          toast.success("Profile updated and saved!");
+        } else {
+          toast.error("Failed to save profile to database");
+        }
+      } catch (error) {
+        toast.error("Error updating database");
+        console.error(error);
+      }
+    } else {
+      toast("Profile updated", { icon: '👤' });
+    }
+
     setShowCoreModal(false);
   };
 
-  const onAddressKycSubmit = (data) => {
+  const onAddressKycSubmit = async (data) => {
+    const updatedPersonal = {
+      ...profileData.personal,
+      address: { 
+        roomNo: data.roomNo, 
+        street: data.street, 
+        city: data.city, 
+        state: data.state, 
+        zipCode: data.zipCode 
+      },
+      kyc: { 
+        idType: data.idType, 
+        idNumber: data.idNumber, 
+        fullNameAsPerId: data.fullNameAsPerId 
+      },
+    };
+
+    // Update local state
     setProfileData(prev => ({
       ...prev,
-      personal: {
-        ...prev.personal,
-        address: { roomNo: data.roomNo, street: data.street, city: data.city, state: data.state, zipCode: data.zipCode },
-        kyc: { idType: data.idType, idNumber: data.idNumber, fullNameAsPerId: data.fullNameAsPerId },
-      },
+      personal: updatedPersonal,
     }));
-    toast("Profile updated", { icon: '👤' });
+
+    // Update db.json
+    if (user?.id) {
+      try {
+        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ personal: updatedPersonal })
+        });
+        
+        if (response.ok) {
+          // Update AuthContext
+          updateUser({ personal: updatedPersonal });
+          toast.success("Address & KYC updated and saved!");
+        } else {
+          toast.error("Failed to save address & KYC to database");
+        }
+      } catch (error) {
+        toast.error("Error updating database");
+        console.error(error);
+      }
+    } else {
+      toast("Profile updated", { icon: '👤' });
+    }
+
     setShowAddressKycModal(false);
   };
 
@@ -257,6 +321,8 @@ const ProfilePage = () => {
         });
         
         if (response.ok) {
+          // Update AuthContext
+          updateUser({ nominee: nomineeData });
           toast.success("Nominee details updated and saved!");
         } else {
           toast.error("Failed to save nominee details to database");
@@ -286,6 +352,8 @@ const ProfilePage = () => {
         });
         
         if (response.ok) {
+          // Update AuthContext
+          updateUser({ payoutDetails: data });
           toast.success("Payout details updated and saved!");
         } else {
           toast.error("Failed to save payout details to database");
@@ -318,6 +386,8 @@ const ProfilePage = () => {
         });
         
         if (response.ok) {
+          // Update AuthContext
+          updateUser({ registeredPolicies: updatedPolicies });
           toast.success("Policy added and saved!");
         } else {
           toast.error("Failed to save policy to database");
@@ -347,6 +417,8 @@ const ProfilePage = () => {
         });
         
         if (response.ok) {
+          // Update AuthContext
+          updateUser({ registeredPolicies: updatedPolicies });
           toast.error("Policy removed!");
         } else {
           toast.error("Failed to remove policy from database");

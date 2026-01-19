@@ -8,6 +8,8 @@ const ResetPassword = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     const otp = Math.floor(100000 + Math.random() * 900000);
@@ -77,23 +79,43 @@ const ResetPassword = () => {
           {/* New Password */}
           <Form.Group className="mb-3">
             <Form.Label>New Password</Form.Label>
-            <Form.Control
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
+            <div className="position-relative">
+              <Form.Control
+                type={showNewPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="btn btn-sm position-absolute end-0 top-50 translate-middle-y border-0 shadow-none"
+                style={{ color: '#6b7280' }}
+                onClick={() => setShowNewPassword(!showNewPassword)}
+              >
+                <i className={`bi ${showNewPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
+              </button>
+            </div>
           </Form.Group>
 
           {/* Confirm Password */}
           <Form.Group className="mb-3">
             <Form.Label>Confirm Password</Form.Label>
-            <Form.Control
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
+            <div className="position-relative">
+              <Form.Control
+                type={showConfirmPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="btn btn-sm position-absolute end-0 top-50 translate-middle-y border-0 shadow-none"
+                style={{ color: '#6b7280' }}
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              >
+                <i className={`bi ${showConfirmPassword ? "bi-eye-slash" : "bi-eye"}`}></i>
+              </button>
+            </div>
           </Form.Group>
 
           <Button type="submit" variant="primary" className="w-100 mt-2">

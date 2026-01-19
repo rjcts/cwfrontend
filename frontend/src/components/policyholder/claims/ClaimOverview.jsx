@@ -9,6 +9,7 @@ const ClaimOverview = () => {
   const [claim, setClaim] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [policyDetails, setPolicyDetails] = useState(null);
 
   useEffect(() => {
     const fetchClaimData = async () => {
@@ -25,7 +26,55 @@ const ClaimOverview = () => {
           return;
         }
 
-        setClaim(data[0]);
+        const claimData = data[0];
+
+        // Fetch user data to get policy details with insured members
+        const userResponse = await fetch(`http://localhost:5000/users/${claimData.policyholderId}`);
+        const userData = await userResponse.json();
+        
+        if (userData) {
+          // Find the policy from user's registered policies
+          const userPolicy = userData.registeredPolicies?.find(p => p.policyNumber === claimData.policyNumber);
+          if (userPolicy) {
+            setPolicyDetails(userPolicy);
+            
+            // If claim doesn't have patients array but has patientName, try to reconstruct it
+            if (!claimData.patients || claimData.patients.length === 0) {
+              if (claimData.patientName && userPolicy.insuredMembers) {
+                console.log('Trying to match patient(s):', claimData.patientName);
+                console.log('Available insured members:', userPolicy.insuredMembers);
+                
+                // patientName might be comma-separated list of names
+                const patientNames = claimData.patientName.split(',').map(name => name.trim());
+                const matchedPatients = [];
+                
+                for (const pName of patientNames) {
+                  const matchingMember = userPolicy.insuredMembers.find(m => 
+                    m.name.trim().toLowerCase() === pName.toLowerCase()
+                  );
+                  
+                  if (matchingMember) {
+                    console.log('Found matching member:', matchingMember);
+                    matchedPatients.push(matchingMember);
+                  } else {
+                    console.log('No match for:', pName, '- checking Self');
+                    // If no match found, try to find Self
+                    const selfMember = userPolicy.insuredMembers.find(m => m.relationship === 'Self');
+                    if (selfMember && selfMember.name.toLowerCase().includes(pName.toLowerCase())) {
+                      matchedPatients.push(selfMember);
+                    }
+                  }
+                }
+                
+                if (matchedPatients.length > 0) {
+                  claimData.patients = matchedPatients;
+                }
+              }
+            }
+          }
+        }
+
+        setClaim(claimData);
         setLoading(false);
       } catch (err) {
         console.error('Error fetching claim data:', err);
@@ -91,7 +140,7 @@ const ClaimOverview = () => {
           <p>{error}</p>
           <Button
             variant="outline-danger"
-            onClick={() => navigate('/policyholder/claims')}
+            onClick={() => navigate('/policyholder?tab=claims')}
             style={{ fontSize: '0.9rem' }}
           >
             Back to Claims
@@ -198,46 +247,119 @@ const ClaimOverview = () => {
           </h5>
         </Card.Header>
         <Card.Body style={{ padding: '1.5rem' }}>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '1.5rem'
-          }}>
-            <div>
-              <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Patient Name</p>
-              <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                {claim.patientName}
-              </p>
+          {/* Patient Details */}
+          {claim.patients && claim.patients.length > 0 ? (
+            <div className="mb-4">
+              <h6 className="mb-3" style={{ fontSize: '0.95rem', fontWeight: '600', color: '#666' }}>
+                Patient Details ({claim.patients.length} {claim.patients.length === 1 ? 'Patient' : 'Patients'})
+              </h6>
+              {claim.patients.map((patient, index) => (
+                <div 
+                  key={index} 
+                  className={`${index > 0 ? 'mt-3 pt-3' : ''}`}
+                  style={index > 0 ? { borderTop: '1px solid #f0f0f0' } : {}}
+                >
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: '1rem'
+                  }}>
+                    <div>
+                      <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>
+                        Patient Name {claim.patients.length > 1 && `(${index + 1})`}
+                      </p>
+                      <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                        {patient.name}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>Relationship</p>
+                      <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                        {patient.relationship}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>Date of Birth</p>
+                      <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                        {formatDate(patient.dob)}
+                      </p>
+                    </div>
+                    {patient.preExistingDiseases && patient.preExistingDiseases.length > 0 && 
+                     patient.preExistingDiseases[0] !== 'None' && (
+                      <div style={{ gridColumn: '1 / -1' }}>
+                        <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>Pre-existing Conditions</p>
+                        <div className="d-flex flex-wrap gap-1">
+                          {patient.preExistingDiseases.map((disease, idx) => (
+                            <span 
+                              key={idx} 
+                              className="badge"
+                              style={{ 
+                                backgroundColor: '#fff3cd',
+                                color: '#856404',
+                                fontSize: '0.75rem',
+                                padding: '0.25rem 0.5rem'
+                              }}
+                            >
+                              {disease}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-            <div>
-              <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Diagnosis</p>
-              <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                {claim.treatmentDetails?.diagnosis || 'N/A'}
-              </p>
+          ) : (
+            <div className="mb-4">
+              <h6 className="mb-3" style={{ fontSize: '0.95rem', fontWeight: '600', color: '#666' }}>Patient Details</h6>
+              <div>
+                <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>Patient Name</p>
+                <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                  {claim.patientName}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Treatment Type</p>
-              <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                {claim.treatmentDetails?.treatmentType || 'N/A'}
-              </p>
-            </div>
-            <div>
-              <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Procedure Performed</p>
-              <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                {claim.treatmentDetails?.procedurePerformed || 'N/A'}
-              </p>
-            </div>
-            <div>
-              <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Stay Type</p>
-              <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                {claim.treatmentDetails?.stayType || 'N/A'}
-              </p>
-            </div>
-            <div>
-              <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Critical Case</p>
-              <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                {claim.treatmentDetails?.isCritical ? 'Yes' : 'No'}
-              </p>
+          )}
+
+          {/* Treatment Details */}
+          <div style={{ borderTop: '1px solid #e0e0e0', paddingTop: '1.5rem', marginTop: '0.5rem' }}>
+            <h6 className="mb-3" style={{ fontSize: '0.95rem', fontWeight: '600', color: '#666' }}>Treatment Details</h6>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: '1.5rem'
+            }}>
+              <div>
+                <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Diagnosis</p>
+                <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                  {claim.treatmentDetails?.diagnosis || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Treatment Type</p>
+                <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                  {claim.treatmentDetails?.treatmentType || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Procedure Performed</p>
+                <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                  {claim.treatmentDetails?.procedurePerformed || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Stay Type</p>
+                <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                  {claim.treatmentDetails?.stayType || 'N/A'}
+                </p>
+              </div>
+              <div>
+                <p className="mb-2" style={{ fontSize: '0.875rem', color: '#666' }}>Critical Case</p>
+                <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
+                  {claim.treatmentDetails?.isCritical ? 'Yes' : 'No'}
+                </p>
+              </div>
             </div>
           </div>
         </Card.Body>
@@ -355,6 +477,7 @@ const ClaimOverview = () => {
                   <th style={{ padding: '1rem', fontWeight: '600', color: '#666', fontSize: '0.85rem' }}>Type</th>
                   <th style={{ padding: '1rem', fontWeight: '600', color: '#666', fontSize: '0.85rem' }}>Size</th>
                   <th style={{ padding: '1rem', fontWeight: '600', color: '#666', fontSize: '0.85rem' }}>Uploaded Date</th>
+                  <th style={{ padding: '1rem', fontWeight: '600', color: '#666', fontSize: '0.85rem', textAlign: 'center' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -364,6 +487,32 @@ const ClaimOverview = () => {
                     <td style={{ padding: '1rem', color: '#666' }}>{doc.type}</td>
                     <td style={{ padding: '1rem', color: '#666' }}>{formatFileSize(doc.size)}</td>
                     <td style={{ padding: '1rem', color: '#666' }}>{formatDate(doc.uploadedDate)}</td>
+                    <td style={{ padding: '1rem', textAlign: 'center' }}>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => {
+                          // Create a temporary link to trigger download
+                          const link = document.createElement('a');
+                          link.href = doc.url || '#';
+                          link.download = doc.name;
+                          link.click();
+                        }}
+                        style={{
+                          backgroundColor: '#1976d2',
+                          border: 'none',
+                          padding: '0.375rem 0.875rem',
+                          fontSize: '0.85rem',
+                          fontWeight: '500',
+                          borderRadius: '5px',
+                          transition: 'all 0.2s'
+                        }}
+                        onMouseEnter={(e) => e.target.style.backgroundColor = '#1565c0'}
+                        onMouseLeave={(e) => e.target.style.backgroundColor = '#1976d2'}
+                      >
+                        Download
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Table, Button, Form, Row, Col, Modal, ProgressBar, Spinner } from 'react-bootstrap';
+import { Container, Table, Button, Form, Row, Col, Modal, ProgressBar, Spinner, Pagination } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import toast from "react-hot-toast";
 
@@ -18,6 +18,8 @@ const PayoutDashboard = () => {
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const COLORS = {
     bg: '#f9fafb',
@@ -60,6 +62,7 @@ const PayoutDashboard = () => {
             date: transaction.paymentDetails?.processedDate 
               ? new Date(transaction.paymentDetails.processedDate).toISOString().split('T')[0]
               : new Date().toISOString().split('T')[0],
+            createdAt: transaction.createdAt || transaction.paymentDetails?.processedDate || new Date().toISOString(),
             bankDetails: {
               accountNumber: user?.payoutDetails?.accountNumber 
                 ? `****${user.payoutDetails.accountNumber.slice(-4)}` 
@@ -73,7 +76,14 @@ const PayoutDashboard = () => {
           };
         });
         
-        setPayouts(payoutsData);
+        // Sort payouts by creation date (most recent first)
+        const sortedPayouts = payoutsData.sort((a, b) => {
+          const dateA = new Date(a.createdAt);
+          const dateB = new Date(b.createdAt);
+          return dateB - dateA; // Descending order (newest first)
+        });
+        
+        setPayouts(sortedPayouts);
         setTransactions(transactionsData);
         setLoading(false);
       } catch (error) {
@@ -108,6 +118,9 @@ const PayoutDashboard = () => {
     (p.id.toLowerCase().includes(searchTerm.toLowerCase()) || 
      p.policyholder.toLowerCase().includes(searchTerm.toLowerCase()))
   );
+
+  const totalPages = Math.ceil(filteredPayouts.length / itemsPerPage);
+  const currentItems = filteredPayouts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   const processPayment = async () => {
     if (!paymentAmount || paymentAmount <= 0) {
@@ -313,13 +326,13 @@ const PayoutDashboard = () => {
             <Form.Control 
               placeholder="Search by ID or Recipient..." 
               style={{ border: 'none', backgroundColor: 'transparent', boxShadow: 'none', fontSize: '0.9rem' }}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
             />
           </div>
           <div style={{ minWidth: '150px' }}>
             <Form.Select 
               style={{ border: 'none', backgroundColor: 'transparent', boxShadow: 'none', fontSize: '0.85rem', fontWeight: '600', color: COLORS.textMuted }}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
             >
               <option value="All">All Statuses</option>
               <option value="Pending">Pending</option>
@@ -352,14 +365,13 @@ const PayoutDashboard = () => {
                 <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>RECIPIENT</th>
                 <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>CLAIM ID</th>
                 <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>AMOUNT</th>
-                <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>METHOD</th>
                 <th style={{ padding: '1rem', color: COLORS.textMuted, fontWeight: '600', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>STATUS</th>
                 <th style={{ padding: '1rem', textAlign: 'right' }}></th>
               </tr>
             </thead>
             <tbody>
-              {filteredPayouts.length > 0 ? (
-                filteredPayouts.map((payout) => (
+              {currentItems.length > 0 ? (
+                currentItems.map((payout) => (
                   <tr key={payout.id} style={{ verticalAlign: 'middle', borderBottom: `1px solid #f9fafb` }}>
                     <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.85rem' }}>
                       <div>{payout.id}</div>
@@ -386,17 +398,6 @@ const PayoutDashboard = () => {
                       </Button>
                     </td>
                     <td style={{ padding: '1rem', fontWeight: '600', color: COLORS.textMain, fontSize: '0.85rem' }}>{formatCurrency(payout.amount)}</td>
-                    <td style={{ padding: '1rem' }}>
-                      <span style={{ 
-                        fontSize: '0.75rem', 
-                        color: COLORS.textMain,
-                        backgroundColor: '#f3f4f6',
-                        padding: '2px 8px',
-                        borderRadius: '4px'
-                      }}>
-                        {payout.bankDetails?.method || 'N/A'}
-                      </span>
-                    </td>
                     <td style={{ padding: '1rem' }}>
                       <span style={{ 
                         backgroundColor: getStatusStyle(payout.status).bg, 
@@ -439,11 +440,26 @@ const PayoutDashboard = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="7" style={{ padding: '3rem', textAlign: 'center', color: COLORS.textMuted, fontSize: '0.9rem' }}>No transactions found</td>
+                  <td colSpan="6" style={{ padding: '3rem', textAlign: 'center', color: COLORS.textMuted, fontSize: '0.9rem' }}>No transactions found</td>
                 </tr>
               )}
             </tbody>
           </Table>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="d-flex justify-content-center py-3 border-top">
+              <Pagination size="sm" className="mb-0">
+                <Pagination.Prev disabled={currentPage === 1} onClick={() => setCurrentPage(prev => prev - 1)} />
+                {[...Array(totalPages)].map((_, i) => (
+                  <Pagination.Item key={i + 1} active={i + 1 === currentPage} onClick={() => setCurrentPage(i + 1)}>
+                    {i + 1}
+                  </Pagination.Item>
+                ))}
+                <Pagination.Next disabled={currentPage === totalPages} onClick={() => setCurrentPage(prev => prev + 1)} />
+              </Pagination>
+            </div>
+          )}
         </div>
         )}
       </Container>

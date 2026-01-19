@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, Controller } from 'react-hook-form';
 
 const DocumentUpload = () => {
-  const { setValue, watch } = useFormContext();
+  const { setValue, watch, control, formState: { errors } } = useFormContext();
   const documents = watch("attachedDocuments") || [];
   const [dragActive, setDragActive] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -133,6 +133,15 @@ const DocumentUpload = () => {
         <i className="bi bi-file-earmark-medical me-2 text-primary"></i>Supporting Documents
       </h5>
 
+      {/* Validation Error */}
+      {errors.attachedDocuments && (
+        <div className="alert alert-danger alert-dismissible fade show" role="alert">
+          <i className="bi bi-exclamation-triangle-fill me-2"></i>
+          {errors.attachedDocuments.message}
+          <button type="button" className="btn-close" onClick={() => {}}></button>
+        </div>
+      )}
+
       {/* Error Alert */}
       {uploadError && (
         <div className="alert alert-danger alert-dismissible fade show" role="alert">
@@ -143,6 +152,28 @@ const DocumentUpload = () => {
       )}
 
       <div className="row g-4">
+        {/* Wrap the entire upload section with Controller for validation */}
+        <Controller
+          name="attachedDocuments"
+          control={control}
+          rules={{
+            validate: (value) => {
+              if (!value || value.length === 0) {
+                return "Please upload at least one supporting document";
+              }
+              // Check for required document types
+              const hasDischarge = value.some(doc => doc.type === 'discharge');
+              const hasBill = value.some(doc => doc.type === 'finalBill');
+              
+              if (!hasDischarge && !hasBill) {
+                return "Please upload at least a Discharge Summary or Final Hospital Bill";
+              }
+              
+              return true;
+            }
+          }}
+          render={({ field }) => (
+            <>
         {/* Left Side: Upload Section */}
         <div className="col-lg-7">
           {/* Document Type Selection */}
@@ -311,6 +342,9 @@ const DocumentUpload = () => {
             </div>
           </div>
         </div>
+            </>
+          )}
+        />
       </div>
     </div>
   );

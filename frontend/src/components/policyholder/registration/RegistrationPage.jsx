@@ -234,16 +234,16 @@ const RegistrationPage = () => {
 
   const nextStep = async () => {
     // Validate current step before proceeding
-    // const isValid = await validateCurrentStep();
+    const isValid = await validateCurrentStep();
     
-    // if (!isValid) {
-    //   // Show toast error message
-    //   toast.error('Please fill in all required fields correctly before proceeding.', {
-    //     duration: 4000,
-    //     position: 'top-center',
-    //   });
-    //   return;
-    // }
+    if (!isValid) {
+      // Show toast error message
+      toast.error('Please fill in all required fields correctly before proceeding.', {
+        duration: 4000,
+        position: 'top-center',
+      });
+      return;
+    }
     
     if (currentStep < steps.length - 1) updateUrlStep(currentStep + 1);
   };

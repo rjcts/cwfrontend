@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 
 const ExpensesSettlement = ({ bank }) => {
 
-  const {register, watch, setValue} = useFormContext();
+  const {register, watch, setValue, formState: { errors }} = useFormContext();
 
   const totalBillAmount = watch("billing.totalBillAmount") || 0;
   const roomRentPerDay = watch("billing.roomRentPerDay") || 0;
@@ -61,27 +61,43 @@ const ExpensesSettlement = ({ bank }) => {
                 <input 
                   {...register("billing.totalBillAmount", { 
                     required: "Total bill amount is required",
-                    min: { value: 1, message: "Amount must be greater than 0" }
+                    min: { value: 1, message: "Amount must be greater than 0" },
+                    valueAsNumber: true
                   })} 
                   type="number" 
-                  className="form-control border-primary-subtle bg-white shadow-sm fw-bold" 
+                  className={`form-control border-primary-subtle bg-white shadow-sm fw-bold ${errors.billing?.totalBillAmount ? 'is-invalid' : ''}`}
                   id="totalBillAmount" 
                   placeholder="0" 
                 />
-                <label htmlFor="totalBillAmount" className="text-primary">Total Bill Amount</label>
+                <label htmlFor="totalBillAmount" className="text-primary">Total Bill Amount <span className="text-danger">*</span></label>
               </div>
+              {errors.billing?.totalBillAmount && (
+                <div className="text-danger small mt-1">
+                  <i className="bi bi-exclamation-circle me-1"></i>
+                  {errors.billing.totalBillAmount.message}
+                </div>
+              )}
             </div>
             <div className="col-md-4">
               <div className="form-floating mb-3">
                 <input 
-                  {...register("billing.roomRentPerDay")} 
+                  {...register("billing.roomRentPerDay", {
+                    min: { value: 0, message: "Room rent cannot be negative" },
+                    valueAsNumber: true
+                  })} 
                   type="number" 
-                  className="form-control border-0 bg-light shadow-sm" 
+                  className={`form-control border-0 bg-light shadow-sm ${errors.billing?.roomRentPerDay ? 'is-invalid' : ''}`}
                   id="roomRentPerDay" 
                   placeholder="0" 
                 />
                 <label htmlFor="roomRentPerDay">Room Rent (Per Day)</label>
               </div>
+              {errors.billing?.roomRentPerDay && (
+                <div className="text-danger small mt-1">
+                  <i className="bi bi-exclamation-circle me-1"></i>
+                  {errors.billing.roomRentPerDay.message}
+                </div>
+              )}
             </div>
             <div className="col-md-4">
               <div className="form-floating mb-3">

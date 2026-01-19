@@ -172,8 +172,7 @@ const PolicyList = ({ user }) => {
       setShowDeleteConfirm(false);
       setPolicyToDelete(null);
 
-      // Update user object and trigger refresh
-      user.registeredPolicies = updatedPolicies;
+      // Trigger refresh
       setRefreshTrigger(prev => prev + 1);
     } catch (error) {
       console.error('Error deleting policy:', error);
