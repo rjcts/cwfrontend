@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Card, Table, Badge, Button, Accordion, OverlayTrigger, Tooltip, Spinner, Alert } from 'react-bootstrap';
 import { formatPremium } from '../../../utils/formatters';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 export default function PolicyOverview() {
   const { policyNumber } = useParams();
@@ -22,18 +23,19 @@ export default function PolicyOverview() {
     const fetchPolicyData = async () => {
       try {
         setLoading(true);
-        
-        // Fetch policy from allPolicies
-        const response = await fetch(`http://localhost:5000/allPolicies?policyNumber=${policyNumber}`);
-        const data = await response.json();
 
-        if (!data || data.length === 0) {
-          setError('Policy not found');
+        const response = await fetch(API_ENDPOINTS.POLICIES.GET_BY_NUMBER(policyNumber));
+        const payload = await response.json();
+
+        const policyData = payload?.data ?? (Array.isArray(payload) && payload.length > 0 ? payload[0] : null);
+
+        if (!policyData) {
+          setError(payload?.message || 'Policy not found');
           setLoading(false);
           return;
         }
 
-        setPolicy(data[0]);
+        setPolicy(policyData);
         setLoading(false);
       } catch (err) {
         console.error('Error fetching policy data:', err);
@@ -55,33 +57,61 @@ export default function PolicyOverview() {
     }).format(amount);
   };
 
-  const getPolicyRules = () => {
+  const getPolicyRulesList = () => {
     if (!policy) return [];
-    
-    const rules = [];
-    
+
+    if (Array.isArray(policy.rules) && policy.rules.length > 0) {
+      return policy.rules.map((rule) => ({
+        title: rule.name,
+        description: rule.description,
+      }));
+    }
+
+    const fallbackRules = [];
+
     if (policy.coPayPercentage > 0) {
-      rules.push(`Co-payment of ${policy.coPayPercentage}% applicable on all claims`);
+      fallbackRules.push({
+        title: 'Co-payment',
+        description: `Co-payment of ${policy.coPayPercentage}% applicable on all claims`,
+      });
     } else {
-      rules.push(`Zero co-payment - Full claim amount payable`);
+      fallbackRules.push({
+        title: 'Co-payment',
+        description: 'Zero co-payment - Full claim amount payable',
+      });
     }
-    
+
     if (policy.maxInsuredMembers) {
-      rules.push(`Maximum ${policy.maxInsuredMembers} member(s) can be covered under this policy`);
+      fallbackRules.push({
+        title: 'Insured Members',
+        description: `Maximum ${policy.maxInsuredMembers} member(s) can be covered under this policy`,
+      });
     }
-    
+
     if (policy.waitingPeriodDays) {
-      rules.push(`Waiting period of ${policy.waitingPeriodDays} days applies for certain conditions`);
+      fallbackRules.push({
+        title: 'Waiting Period',
+        description: `Waiting period of ${policy.waitingPeriodDays} days applies for certain conditions`,
+      });
     }
-    
+
     if (policy.roomRentLimit) {
-      rules.push(`Room rent coverage limited to ${formatCurrency(policy.roomRentLimit)} per day`);
+      fallbackRules.push({
+        title: 'Room Rent Limit',
+        description: `Room rent coverage limited to ${formatCurrency(policy.roomRentLimit)} per day`,
+      });
     }
-    
-    rules.push(`Total coverage amount: ${formatCurrency(policy.coverageAmount)}`);
-    rules.push(`Cashless treatment available at network hospitals`);
-    
-    return rules;
+
+    fallbackRules.push({
+      title: 'Coverage',
+      description: `Total coverage amount: ${formatCurrency(policy.coverageAmount)}`,
+    });
+    fallbackRules.push({
+      title: 'Network Hospitals',
+      description: 'Cashless treatment available at network hospitals',
+    });
+
+    return fallbackRules;
   };
 
   const getPolicyExclusions = () => {
@@ -131,6 +161,8 @@ export default function PolicyOverview() {
       </Container>
     );
   }
+
+  const policyRulesList = getPolicyRulesList();
   
   return (
     <Container className="mt-5 mb-5" style={{ maxWidth: '1200px' }}>
@@ -286,15 +318,20 @@ export default function PolicyOverview() {
                   padding: 0, 
                   margin: 0 
                 }}>
-                  {getPolicyRules().map((rule, idx) => (
+                  {policyRulesList.map((rule, idx) => (
                     <li key={idx} style={{ 
-                      padding: '0.5rem 0', 
+                      padding: '0.75rem 0', 
                       fontSize: '0.9rem', 
                       color: '#4a4a4a',
-                      borderBottom: idx !== getPolicyRules().length - 1 ? '1px solid #f5f5f5' : 'none'
+                      borderBottom: idx !== policyRulesList.length - 1 ? '1px solid #f5f5f5' : 'none'
                     }}>
-                      <span style={{ color: '#2e7d32', marginRight: '0.5rem' }}>✓</span>
-                      {rule}
+                      <div className="d-flex align-items-start gap-2">
+                        <span style={{ color: '#2e7d32', fontSize: '1rem' }}>✓</span>
+                        <div>
+                          <strong style={{ display: 'block', fontSize: '0.95rem', color: '#1a1a1a' }}>{rule.title}</strong>
+                          <p className="mb-0" style={{ fontSize: '0.85rem', color: '#444' }}>{rule.description}</p>
+                        </div>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -329,7 +366,7 @@ export default function PolicyOverview() {
           {/* Action Button */}
           <div className="mt-4 pt-3" style={{ borderTop: '1px solid #e0e0e0' }}>
             <Button
-              onClick={() => navigate('/policyholder/apply-claim')}
+              onClick={() => navigate(`/policyholder/claims/new/${policyNumber}`)}
               style={{
                 backgroundColor: '#1976d2',
                 border: 'none',

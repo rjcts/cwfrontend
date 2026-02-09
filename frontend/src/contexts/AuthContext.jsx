@@ -1,27 +1,45 @@
 import { createContext, useState, useContext } from 'react';
-import { mockProfileData  } from '../constants/mockProfileData';
 
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
 
-  const [user, setUser] = useState( mockProfileData );
+  const [userId, setUserId] = useState( localStorage.getItem("userid") || null );
 
-  const login = (user) => {
-    setUser(user);
+  const [user, setUser] = useState( JSON.parse(localStorage.getItem("user")) || null );
+
+  const login = (userId) => {
+    setUserId(userId);
+    localStorage.setItem("userid", userId);
   };
 
-  const logout = () => setUser( mockProfileData );
+  const logout = () => {
+    setUserId(null);
+    setUser(null);
+    localStorage.removeItem("userid");
+    localStorage.removeItem("user");
+  };
 
-  const updateUser = (updatedData) => {
-    setUser(prev => ({ ...prev, ...updatedData }));
+  const setUserInfo = (user) => {
+    setUser(user);
+    localStorage.setItem("user", JSON.stringify(user));
+  };
+
+  const updateUser = (updates) => {
+    setUser(prev => {
+      const newUser = { ...prev, ...updates };
+      localStorage.setItem("user", JSON.stringify(newUser));
+      return newUser;
+    });
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ userId, user, login, logout, setUserInfo, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
+
+
 };
 
 export const useAuth = () => useContext(AuthContext);

@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { formatPremium } from '../../../utils/formatters';
 import { generatePolicyId } from '../../../utils/generators';
 import toast from "react-hot-toast";
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const PolicyDashboard = () => {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ const PolicyDashboard = () => {
     defaultValues: {
       policyName: '',
       policyNumber: '',
-      policyType: 'Individual',
+      policyType: 'INDIVIDUAL',
       coverageAmount: '',
       waitingPeriodDays: '',
       premium: '',
@@ -48,21 +49,61 @@ const PolicyDashboard = () => {
     fetchData();
   }, []);
 
+  // Sync form when selectedPolicy changes (for edit mode)
+  useEffect(() => {
+    if (editMode && selectedPolicy) {
+      reset({
+        policyName: selectedPolicy.policyName,
+        policyNumber: selectedPolicy.policyNumber,
+        policyType: selectedPolicy.policyType || 'INDIVIDUAL',
+        coverageAmount: selectedPolicy.coverageAmount,
+        waitingPeriodDays: selectedPolicy.waitingPeriodDays,
+        premium: selectedPolicy.premium,
+        roomRentLimit: selectedPolicy.roomRentLimit,
+        coPayPercentage: selectedPolicy.coPayPercentage || 0,
+        maxInsuredMembers: selectedPolicy.maxInsuredMembers,
+        summary: selectedPolicy.summary
+      });
+    }
+  }, [editMode, selectedPolicy, reset]);
+
   const fetchData = async () => {
     setLoading(true);
     setError(null);
     
     try {
       const [policiesRes, rulesRes] = await Promise.all([
-        fetch('http://localhost:5000/allPolicies'),
-        fetch('http://localhost:5000/allRules')
+        fetch(API_ENDPOINTS.POLICIES.GET_ALL()),
+        fetch(API_ENDPOINTS.RULES.GET_ALL())
       ]);
       
-      const policiesData = await policiesRes.json();
-      const rulesData = await rulesRes.json();
+      const policiesResult = await policiesRes.json();
+      const rulesResult = await rulesRes.json();
       
-      setAllPolicies(policiesData || []);
-      setAllRules(rulesData || []);
+      // Handle different response formats for policies
+      let policiesData = [];
+      if (policiesResult.data && Array.isArray(policiesResult.data)) {
+        policiesData = policiesResult.data;
+      } else if (Array.isArray(policiesResult)) {
+        policiesData = policiesResult;
+      } else {
+        console.error('Unexpected policies response format:', policiesResult);
+        policiesData = [];
+      }
+      
+      // Handle different response formats for rules
+      let rulesData = [];
+      if (rulesResult.data && Array.isArray(rulesResult.data)) {
+        rulesData = rulesResult.data;
+      } else if (Array.isArray(rulesResult)) {
+        rulesData = rulesResult;
+      } else {
+        console.error('Unexpected rules response format:', rulesResult);
+        rulesData = [];
+      }
+      
+      setAllPolicies(policiesData);
+      setAllRules(rulesData);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -79,9 +120,17 @@ const PolicyDashboard = () => {
     }).format(amount);
   };
 
-  const getRuleDetails = (ruleIds) => {
-    if (!ruleIds || ruleIds.length === 0) return [];
-    return ruleIds.map(ruleId => {
+  const getRuleDetails = (rules) => {
+    if (!rules || rules.length === 0) return [];
+    
+    // Check if rules contain full rule objects or just IDs
+    if (rules[0] && typeof rules[0] === 'object' && rules[0].name) {
+      // Rules are full objects from the API response
+      return rules;
+    }
+    
+    // Rules are IDs, look them up from allRules
+    return rules.map(ruleId => {
       const rule = allRules.find(r => r.ruleId === ruleId);
       return rule || { ruleId, name: ruleId, description: 'Rule not found' };
     });
@@ -139,21 +188,19 @@ const PolicyDashboard = () => {
   };
 
   const handleEditPolicy = (policy) => {
-    setEditMode(true);
+    // Extract rule IDs from the policy rules
+    let ruleIds = [];
+    if (policy.rules && policy.rules.length > 0) {
+      ruleIds = policy.rules.map(rule => {
+        // If rule is an object with ruleId, use that; otherwise use the rule itself as ID
+        return typeof rule === 'object' && rule.ruleId ? rule.ruleId : rule;
+      });
+    }
+    
+    // Set selected policy and rules
     setSelectedPolicy(policy);
-    reset({
-      policyName: policy.policyName,
-      policyNumber: policy.policyNumber,
-      policyType: policy.policyType,
-      coverageAmount: policy.coverageAmount,
-      waitingPeriodDays: policy.waitingPeriodDays,
-      premium: policy.premium,
-      roomRentLimit: policy.roomRentLimit,
-      coPayPercentage: policy.coPayPercentage,
-      maxInsuredMembers: policy.maxInsuredMembers,
-      summary: policy.summary
-    });
-    setSelectedRules(policy.rules || []);
+    setEditMode(true);
+    setSelectedRules(ruleIds);
     setShowModal(true);
   };
 
@@ -169,7 +216,7 @@ const PolicyDashboard = () => {
     reset({
       policyName: '',
       policyNumber: '',
-      policyType: 'Individual',
+      policyType: 'INDIVIDUAL',
       coverageAmount: '',
       waitingPeriodDays: '',
       premium: '',
@@ -191,8 +238,13 @@ const PolicyDashboard = () => {
     console.log('Form data:', data);
     console.log('Selected rules:', selectedRules);
 
-    // Set coPayPercentage to 0 if not Family Floater
-    const coPayValue = data.policyType === 'Family Floater' ? parseFloat(data.coPayPercentage) : 0;
+    // Set coPayPercentage to 0 if not Family Floater (only in create mode)
+    // In edit mode, allow any policy type to have co-pay percentage
+    const coPayValue = editMode 
+      ? parseFloat(data.coPayPercentage || 0)
+      : data.policyType === 'FAMILY_FLOATER' 
+        ? parseFloat(data.coPayPercentage) 
+        : 0;
 
     const policyData = {
       policyName: data.policyName,
@@ -212,8 +264,8 @@ const PolicyDashboard = () => {
 
     try {
       const url = editMode 
-        ? `http://localhost:5000/allPolicies/${selectedPolicy.id}`
-        : 'http://localhost:5000/allPolicies';
+        ? API_ENDPOINTS.POLICIES.UPDATE(selectedPolicy.id)
+        : API_ENDPOINTS.POLICIES.CREATE();
       
       const method = editMode ? 'PUT' : 'POST';
 
@@ -364,14 +416,22 @@ const PolicyDashboard = () => {
                     <span style={{ 
                       fontSize: '0.75rem', 
                       fontWeight: '600',
-                      color: p.policyType === 'Family Floater' ? '#059669' : 
-                             p.policyType === 'Senior Citizen' ? '#dc2626' : '#4f46e5',
-                      backgroundColor: p.policyType === 'Family Floater' ? '#d1fae5' : 
-                                      p.policyType === 'Senior Citizen' ? '#fee2e2' : '#e0e7ff',
+                      color: p.policyType === 'FAMILY_FLOATER' ? '#059669' : 
+                             p.policyType === 'SENIOR_CITIZEN' ? '#dc2626' : 
+                             p.policyType === 'CRITICAL_ILLNESS' ? '#ea580c' :
+                             p.policyType === 'GROUP' ? '#7c3aed' : '#4f46e5',
+                      backgroundColor: p.policyType === 'FAMILY_FLOATER' ? '#d1fae5' : 
+                                      p.policyType === 'SENIOR_CITIZEN' ? '#fee2e2' : 
+                                      p.policyType === 'CRITICAL_ILLNESS' ? '#fed7aa' :
+                                      p.policyType === 'GROUP' ? '#ede9fe' : '#e0e7ff',
                       padding: '4px 10px',
                       borderRadius: '6px'
                     }}>
-                      {p.policyType}
+                      {p.policyType === 'INDIVIDUAL' ? 'Individual' :
+                       p.policyType === 'FAMILY_FLOATER' ? 'Family Floater' :
+                       p.policyType === 'SENIOR_CITIZEN' ? 'Senior Citizen' :
+                       p.policyType === 'CRITICAL_ILLNESS' ? 'Critical Illness' :
+                       p.policyType === 'GROUP' ? 'Group' : p.policyType}
                     </span>
                   </div>
                   <h5 style={{ 
@@ -591,12 +651,15 @@ const PolicyDashboard = () => {
                   </Form.Label>
                   <Form.Select 
                     {...register('policyType', { required: 'Policy type is required' })}
+                    value={watch('policyType')}
                     style={{ fontSize: '0.9rem', padding: '10px', borderColor: errors.policyType ? '#ef4444' : COLORS.border }} 
                     isInvalid={!!errors.policyType}
                   >
-                    <option value="Individual">Individual</option>
-                    <option value="Senior Citizen">Senior Citizen</option>
-                    <option value="Family Floater">Family Floater</option>
+                    <option value="INDIVIDUAL">Individual</option>
+                    <option value="FAMILY_FLOATER">Family Floater</option>
+                    <option value="SENIOR_CITIZEN">Senior Citizen</option>
+                    <option value="CRITICAL_ILLNESS">Critical Illness</option>
+                    <option value="GROUP">Group</option>
                   </Form.Select>
                   {errors.policyType && <Form.Control.Feedback type="invalid">{errors.policyType.message}</Form.Control.Feedback>}
                 </Form.Group>
@@ -679,26 +742,28 @@ const PolicyDashboard = () => {
               <Col md={4}>
                 <Form.Group>
                   <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
-                    Co-pay Percentage (%) {selectedPolicyType === 'Family Floater' && '*'}
+                    Co-pay Percentage (%) {selectedPolicyType === 'FAMILY_FLOATER' && !editMode && '*'}
                   </Form.Label>
                   <Form.Control 
                     type="number" 
                     {...register('coPayPercentage', { 
-                      required: selectedPolicyType === 'Family Floater' ? 'Co-pay percentage is required for Family Floater' : false,
+                      required: selectedPolicyType === 'FAMILY_FLOATER' && !editMode ? 'Co-pay percentage is required for Family Floater' : false,
                       min: { value: 0, message: 'Must be between 0-100' },
                       max: { value: 100, message: 'Must be between 0-100' }
                     })}
-                    placeholder={selectedPolicyType === 'Family Floater' ? "e.g. 10" : "0 (Not applicable)"}
-                    disabled={selectedPolicyType !== 'Family Floater'}
-                    value={selectedPolicyType !== 'Family Floater' ? 0 : undefined}
+                    placeholder={selectedPolicyType === 'FAMILY_FLOATER' && !editMode ? "e.g. 10" : "0"}
+                    disabled={selectedPolicyType !== 'FAMILY_FLOATER' && !editMode}
                     style={{ 
                       fontSize: '0.9rem', 
                       padding: '10px', 
                       borderColor: errors.coPayPercentage ? '#ef4444' : COLORS.border,
-                      backgroundColor: selectedPolicyType !== 'Family Floater' ? '#f3f4f6' : 'white'
+                      backgroundColor: selectedPolicyType !== 'FAMILY_FLOATER' && !editMode ? '#f3f4f6' : 'white'
                     }} 
                     isInvalid={!!errors.coPayPercentage}
                   />
+                  {/* <Form.Text style={{ fontSize: '0.7rem', color: COLORS.textMuted, marginTop: '4px' }}>
+                    {editMode ? 'You can modify co-pay for any policy type' : selectedPolicyType === 'Family Floater' ? 'Required for Family Floater policies' : 'Not applicable for this policy type'}
+                  </Form.Text> */}
                   {errors.coPayPercentage && <Form.Control.Feedback type="invalid">{errors.coPayPercentage.message}</Form.Control.Feedback>}
                 </Form.Group>
               </Col>

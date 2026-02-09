@@ -179,14 +179,14 @@ const DocumentVerificationStep = ({ claim, documentsForm, onNext, onPrevious, on
             id="id-verify"
             label={<span>Identity proof matches policyholder database <span style={{ color: '#ef4444' }}>*</span></span>}
             style={{ fontSize: '0.9rem' }}
-            {...documentsForm.register('idVerified', { required: true })}
+            {...documentsForm.register('identityVerified', { required: true })}
           />
-          {documentsForm.formState.errors.idVerified && (
+          {documentsForm.formState.errors.identityVerified && (
             <p style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '-10px' }}>This field is required</p>
           )}
         </div>
 
-        {/* Auditor Notes */}
+        {/* Auditor Notes - No Validation */}
         <div className="mb-5">
           <Form.Label style={{ fontSize: '0.75rem', fontWeight: '700', color: COLORS.textMuted, textTransform: 'uppercase' }}>
             Document Audit Remarks

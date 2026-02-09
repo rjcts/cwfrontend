@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Button, ProgressBar } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '../../../utils/formatters';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
-const Hero = ({ user }) => {
+const Hero = ({ user, onViewClaimsClick = () => {} }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [claimsData, setClaimsData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -12,21 +13,32 @@ const Hero = ({ user }) => {
   // Fetch all claims data for the user
   useEffect(() => {
     const fetchClaimsData = async () => {
-      if (!user?.claims || user.claims.length === 0) {
+      if (!user?.userId) {
         setLoading(false);
         return;
       }
 
       try {
         setLoading(true);
-        const claimPromises = user.claims.map(claimId =>
-          fetch(`http://localhost:5000/allClaims?claimId=${claimId}`)
-            .then(res => res.json())
-            .then(data => data[0]) // Get first item since API returns array
-        );
+        const response = await fetch(API_ENDPOINTS.CLAIMS.POLICYHOLDER(user.userId));
+        if (!response.ok) {
+          console.warn(`Claims fetch returned status ${response.status}`);
+          setLoading(false);
+          return;
+        }
         
-        const fetchedClaims = await Promise.all(claimPromises);
-        setClaimsData(fetchedClaims.filter(claim => claim)); // Filter out any undefined
+        const data = await response.json().catch(error => {
+          console.warn('Unable to parse claims response:', error);
+          return { data: [] };
+        });
+        
+        if (!data) {
+          setLoading(false);
+          return;
+        }
+        
+        const claims = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);
+        setClaimsData(claims);
       } catch (error) {
         console.error('Error fetching claims:', error);
       } finally {
@@ -35,31 +47,34 @@ const Hero = ({ user }) => {
     };
 
     fetchClaimsData();
-  }, [user?.claims]);
+  }, [user?.userId]);
 
   // Data Extraction
-  const firstName = user?.personal?.name?.firstName || "Member";
+  const firstName = user?.personal?.firstName || "Member";
   const policyCount = user?.registeredPolicies?.length || 0;
-  const lastName = user?.personal?.name?.lastName || "";
+  const lastName = user?.personal?.lastName || "";
+  const statusLabel = user?.personal?.martialStatus || "Status Unknown";
+  const email = user?.account?.emailId;
+  const profilePhoto = user?.personal?.photo;
   
   // Calculate total coverage from all policies
   const totalCoverage = user?.registeredPolicies?.reduce((sum, policy) => 
     sum + (policy?.totalSumInsured || 0), 0) || 500000;
   
-  // Calculate used amount from Success claims
+  // Calculate used amount from Approved claims (case-insensitive)
   const usedAmount = claimsData
-    .filter(claim => claim?.status === 'Success')
+    .filter(claim => (claim?.status || '').toLowerCase() === 'success')
     .reduce((sum, claim) => sum + (claim?.billing?.approvedAmount || 0), 0);
   
-  // Get recent approved claim
-  const recentApprovedClaim = claimsData.find(claim => claim?.status === 'Success');
+  // Get recent approved claim (case-insensitive)
+  const recentApprovedClaim = claimsData.find(claim => (claim?.status || '').toLowerCase() === 'success');
   
   // Get most recent claim (any status)
   const mostRecentClaim = claimsData[0];
   
-  // Pending claims count
+  // Pending claims count (case-insensitive)
   const pendingClaimsCount = claimsData.filter(claim => 
-    claim?.status === 'Pending').length;
+    (claim?.status || '').toLowerCase() === 'pending').length;
 
   const styles = {
     heroSection: {
@@ -104,6 +119,32 @@ const Hero = ({ user }) => {
       color: "#2e7d32",
       fontWeight: "700",
       textTransform: "uppercase"
+    },
+    avatar: {
+      width: '64px',
+      height: '64px',
+      borderRadius: '50%',
+      objectFit: 'cover',
+      border: '3px solid #ffffff',
+      boxShadow: '0 4px 18px rgba(0,0,0,0.2)'
+    },
+    statusTag: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '6px',
+      padding: '4px 10px',
+      borderRadius: '999px',
+      backgroundColor: '#e3f2fd',
+      color: '#0d47a1',
+      fontWeight: 700,
+      fontSize: '0.75rem',
+      letterSpacing: '0.08em',
+      textTransform: 'uppercase'
+    },
+    emailHint: {
+      fontSize: '0.85rem',
+      color: '#5b5f77',
+      marginTop: '4px'
     },
     primaryBtn: {
       backgroundColor: "darkgreen",
@@ -153,7 +194,7 @@ const Hero = ({ user }) => {
             <div className="d-flex gap-3 mt-4">
               <Button 
                 style={styles.primaryBtn}
-                onClick={() => navigate('/policyholder/?tab=claims')}
+                onClick={onViewClaimsClick}
               >
                 <i className="bi bi-file-earmark-medical me-2"></i>
                 View My Claims

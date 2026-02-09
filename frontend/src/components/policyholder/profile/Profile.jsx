@@ -9,6 +9,7 @@ import PayoutTab from './PayoutTab';
 import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { getFullName } from '../../../utils/formatters.js';
 import { mockProfileData } from "../../../constants/mockProfileData.js"
+import API_ENDPOINTS from "../../../config/apiConfig";
 
 // Reusable component for displaying a detail item in a column
 const DetailItem = ({ label, value, size = 6, boldLabel = false }) => (
@@ -109,6 +110,35 @@ const ProfilePage = () => {
   const [activeTab, setActiveTab] = useState('policy');
   const [profileData, setProfileData] = useState(mockProfileData);
 
+  // Default avatar image
+  const DEFAULT_AVATAR = "https://cdn-icons-png.flaticon.com/512/3607/3607444.png";
+  const API_BASE_URL = "http://localhost:9090";
+
+  // Helper to get photo URL with fallback
+  const getPhotoUrl = () => {
+    let photo = profileData.personal?.photo;
+    
+    // Clean up the photo URL - remove extra quotes or whitespace
+    if (photo && typeof photo === 'string') {
+      photo = photo.trim().replace(/^["']|["']$/g, '');
+    }
+    
+    // Check if photo exists and is not empty
+    if (photo && photo.trim() !== '') {
+      console.log('Photo URL:', photo);
+      // If photo URL starts with /photos, prepend the API base URL
+      if (photo.startsWith('/photos')) {
+        const fullUrl = `${API_BASE_URL}${photo}`;
+        console.log('Full Photo URL:', fullUrl);
+        return fullUrl;
+      }
+      return photo;
+    }
+    
+    // Return default avatar
+    return DEFAULT_AVATAR;
+  };
+
   // visibility states
   const [showCoreModal, setShowCoreModal] = useState(false);
   const [showAddressKycModal, setShowAddressKycModal] = useState(false);
@@ -125,11 +155,11 @@ const ProfilePage = () => {
   const syncForms = useCallback((data) => {
     if (!data?.personal) return;
     coreForm.reset({
-      fullName: getFullName(data.personal.name),
+      fullName: getFullName(data.personal),
       dateOfBirth: data.personal.dateOfBirth,
       mobileNo: data.personal.mobileNo,
       altMobileNo: data.personal.altMobileNo,
-      maritalStatus: data.personal.maritalStatus,
+      martialStatus: data.personal.martialStatus,
       photo: data.personal.photo || '',
     });
     addressKycForm.reset({
@@ -148,8 +178,12 @@ const ProfilePage = () => {
       contactNo: data.nominee?.contactNo || '',
       dob: data.nominee?.dob || '',
       gender: data.nominee?.gender || '',
-      maritalStatus: data.nominee?.maritalStatus || '',
-      address: data.nominee?.address || '',
+      martialStatus: data.nominee?.martialStatus || '',
+      roomNo: data.nominee?.address?.roomNo || '',
+      street: data.nominee?.address?.street || '',
+      city: data.nominee?.address?.city || '',
+      state: data.nominee?.address?.state || '',
+      zipCode: data.nominee?.address?.zipCode || '',
       bankAccountHolderName: data.nominee?.bankDetails?.accountHolderName || '',
       bankBankName: data.nominee?.bankDetails?.bankName || '',
       bankAccountNumber: data.nominee?.bankDetails?.accountNumber || '',
@@ -159,6 +193,43 @@ const ProfilePage = () => {
     payoutForm.reset(data.payoutDetails || {});
   }, [coreForm, addressKycForm, nomineeForm, payoutForm]);
 
+
+  const persistUserData = async (nextProfile, successMessage, failureMessage) => {
+    if (!nextProfile) return;
+
+    const payload = {
+      ...nextProfile,
+      id: user?.id ?? nextProfile.id,
+    };
+
+    setProfileData(payload);
+
+    if (user?.id) {
+      try {
+        const response = await fetch(API_ENDPOINTS.USERS.UPDATE(user.id), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          toast.error(failureMessage);
+          return false;
+        }
+
+        updateUser(payload);
+        toast.success(successMessage);
+        return true;
+      } catch (error) {
+        toast.error(failureMessage);
+        console.error(error);
+        return false;
+      }
+    }
+
+    toast(successMessage);
+    return true;
+  };
 
   // Fetch Logic
   useEffect(() => {
@@ -180,12 +251,12 @@ const ProfilePage = () => {
   }
 
   const personal = profileData?.personal || {};
-  const account = profileData?.account || {};
+  const emailId = profileData?.emailId || '';
   const nominee = profileData?.nominee || {};
   const payout = profileData?.payoutDetails || {};
   const policy = profileData?.registeredPolicies || [];
 
-  const fullName = getFullName(personal?.name);
+  const fullName = getFullName(personal);
   const address = personal?.address || {};
   const kyc = personal?.kyc || {};
 
@@ -199,43 +270,22 @@ const ProfilePage = () => {
 
     const updatedPersonal = {
       ...profileData.personal,
-      name: { firstName, middleName, lastName },
+      firstName,
+      middleName,
+      lastName,
       dateOfBirth: data.dateOfBirth,
       mobileNo: data.mobileNo,
       altMobileNo: data.altMobileNo,
-      maritalStatus: data.maritalStatus,
+      martialStatus: data.martialStatus,
       photo: data.photo,
     };
 
-    // Update local state
-    setProfileData(prev => ({
-      ...prev,
-      personal: updatedPersonal,
-    }));
-
-    // Update db.json
-    if (user?.id) {
-      try {
-        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ personal: updatedPersonal })
-        });
-        
-        if (response.ok) {
-          // Update AuthContext
-          updateUser({ personal: updatedPersonal });
-          toast.success("Profile updated and saved!");
-        } else {
-          toast.error("Failed to save profile to database");
-        }
-      } catch (error) {
-        toast.error("Error updating database");
-        console.error(error);
-      }
-    } else {
-      toast("Profile updated", { icon: '👤' });
-    }
+    const nextProfile = { ...profileData, personal: updatedPersonal };
+    await persistUserData(
+      nextProfile,
+      'Profile updated and saved!',
+      'Failed to save profile to database'
+    );
 
     setShowCoreModal(false);
   };
@@ -257,35 +307,12 @@ const ProfilePage = () => {
       },
     };
 
-    // Update local state
-    setProfileData(prev => ({
-      ...prev,
-      personal: updatedPersonal,
-    }));
-
-    // Update db.json
-    if (user?.id) {
-      try {
-        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ personal: updatedPersonal })
-        });
-        
-        if (response.ok) {
-          // Update AuthContext
-          updateUser({ personal: updatedPersonal });
-          toast.success("Address & KYC updated and saved!");
-        } else {
-          toast.error("Failed to save address & KYC to database");
-        }
-      } catch (error) {
-        toast.error("Error updating database");
-        console.error(error);
-      }
-    } else {
-      toast("Profile updated", { icon: '👤' });
-    }
+    const nextProfile = { ...profileData, personal: updatedPersonal };
+    await persistUserData(
+      nextProfile,
+      'Address & KYC updated and saved!',
+      'Failed to save address & KYC to database'
+    );
 
     setShowAddressKycModal(false);
   };
@@ -297,8 +324,14 @@ const ProfilePage = () => {
       contactNo: data.contactNo,
       dob: data.dob,
       gender: data.gender,
-      maritalStatus: data.maritalStatus,
-      address: data.address,
+      martialStatus: data.martialStatus,
+      address: {
+        roomNo: data.roomNo || '',
+        street: data.street || '',
+        city: data.city || '',
+        state: data.state || '',
+        zipCode: data.zipCode || ''
+      },
       bankDetails: {
         accountHolderName: data.bankAccountHolderName,
         bankName: data.bankBankName,
@@ -308,126 +341,48 @@ const ProfilePage = () => {
       }
     };
     
-    // Update local state
-    setProfileData(prev => ({ ...prev, nominee: nomineeData }));
-    
-    // Update db.json
-    if (user?.id) {
-      try {
-        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nominee: nomineeData })
-        });
-        
-        if (response.ok) {
-          // Update AuthContext
-          updateUser({ nominee: nomineeData });
-          toast.success("Nominee details updated and saved!");
-        } else {
-          toast.error("Failed to save nominee details to database");
-        }
-      } catch (error) {
-        toast.error("Error updating database");
-        console.error(error);
-      }
-    } else {
-      toast("Nominee details updated", { icon: '👤' });
-    }
-    
+    const nextProfile = { ...profileData, nominee: nomineeData };
+    await persistUserData(
+      nextProfile,
+      'Nominee details updated and saved!',
+      'Failed to save nominee details to database'
+    );
+
     setShowNomineeModal(false);
   };
 
   const onPayoutSubmit = async (data) => {
-    // Update local state
-    setProfileData(prev => ({ ...prev, payoutDetails: data }));
-    
-    // Update db.json
-    if (user?.id) {
-      try {
-        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ payoutDetails: data })
-        });
-        
-        if (response.ok) {
-          // Update AuthContext
-          updateUser({ payoutDetails: data });
-          toast.success("Payout details updated and saved!");
-        } else {
-          toast.error("Failed to save payout details to database");
-        }
-      } catch (error) {
-        toast.error("Error updating database");
-        console.error(error);
-      }
-    } else {
-      toast("Payout details updated", { icon: '💰' });
-    }
-    
+    const nextProfile = { ...profileData, payoutDetails: data };
+    await persistUserData(
+      nextProfile,
+      'Payout details updated and saved!',
+      'Failed to save payout details to database'
+    );
+
     setShowPayoutModal(false);
   };
 
   // Policy handlers - to update both state and db.json
   const handleAddPolicy = async (policyData) => {
     const updatedPolicies = [...(profileData.registeredPolicies || []), policyData];
-    
-    // Update local state
-    setProfileData(prev => ({ ...prev, registeredPolicies: updatedPolicies }));
-    
-    // Update db.json
-    if (user?.id) {
-      try {
-        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ registeredPolicies: updatedPolicies })
-        });
-        
-        if (response.ok) {
-          // Update AuthContext
-          updateUser({ registeredPolicies: updatedPolicies });
-          toast.success("Policy added and saved!");
-        } else {
-          toast.error("Failed to save policy to database");
-        }
-      } catch (error) {
-        toast.error("Error updating database");
-        console.error(error);
-      }
-    }
+    const nextProfile = { ...profileData, registeredPolicies: updatedPolicies };
+    await persistUserData(
+      nextProfile,
+      'Policy added and saved!',
+      'Failed to save policy to database'
+    );
   };
 
   const handleRemovePolicy = async (policyNumber) => {
     const updatedPolicies = (profileData.registeredPolicies || []).filter(
       p => p.policyNumber !== policyNumber
     );
-    
-    // Update local state
-    setProfileData(prev => ({ ...prev, registeredPolicies: updatedPolicies }));
-    
-    // Update db.json
-    if (user?.id) {
-      try {
-        const response = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ registeredPolicies: updatedPolicies })
-        });
-        
-        if (response.ok) {
-          // Update AuthContext
-          updateUser({ registeredPolicies: updatedPolicies });
-          toast.error("Policy removed!");
-        } else {
-          toast.error("Failed to remove policy from database");
-        }
-      } catch (error) {
-        toast.error("Error updating database");
-        console.error(error);
-      }
-    }
+    const nextProfile = { ...profileData, registeredPolicies: updatedPolicies };
+    await persistUserData(
+      nextProfile,
+      'Policy removed!',
+      'Failed to remove policy from database'
+    );
   };
 
   // cancel modal handlers
@@ -471,6 +426,7 @@ const ProfilePage = () => {
 
   return (
     <div style={styles.pageContainer}>
+      {console.log('Rendering ProfilePage with data:', profileData)}
       <div className="container py-4">
         {/* Header Section */}
         <div className="mb-4">
@@ -504,7 +460,7 @@ const ProfilePage = () => {
               <div className="p-4 text-center" style={{ background: 'linear-gradient(180deg, #f8f9fa 0%, #ffffff 100%)' }}>
                 <div className="position-relative d-inline-block mb-3">
                   <img
-                    src={profileData.personal?.photo || "https://ui-avatars.com/api/?name=" + encodeURIComponent(fullName) + "&size=200&background=667eea&color=fff&bold=true"}
+                    src={getPhotoUrl()}
                     alt="Profile"
                     className="rounded-circle border border-4 border-white shadow"
                     style={{ 
@@ -512,6 +468,10 @@ const ProfilePage = () => {
                       height: '140px', 
                       objectFit: 'cover',
                       boxShadow: '0 8px 24px rgba(102, 126, 234, 0.3)'
+                    }}
+                    onError={(e) => {
+                      // Fallback if image URL is broken
+                      e.currentTarget.src = DEFAULT_AVATAR;
                     }}
                   />
                   <div className="position-absolute bottom-0 end-0 bg-success rounded-circle border border-3 border-white" 
@@ -524,10 +484,10 @@ const ProfilePage = () => {
                 </h2>
                 <p className="text-muted mb-2" style={{ fontSize: '0.9rem' }}>
                   <i className="bi bi-envelope me-1"></i>
-                  {account.emailId}
+                  {emailId}
                 </p>
                 <p className="text-muted mb-3" style={{ fontSize: '0.85rem' }}>
-                  ID: <span className="fw-semibold text-primary">{profileData.id}</span>
+                  ID: <span className="fw-semibold text-primary">{profileData.userId}</span>
                 </p>
 
                 <button 
@@ -575,7 +535,7 @@ const ProfilePage = () => {
                         Status
                       </span>
                       <span className="badge bg-primary" style={{ fontSize: '0.7rem' }}>
-                        {personal.maritalStatus || 'Not Set'}
+                        {personal.martialStatus || 'Not Set'}
                       </span>
                     </div>
                   </div>
@@ -697,7 +657,7 @@ const ProfilePage = () => {
               </div>
               <div className="col-md-6 mb-3">
                 <Form.Label>Marital Status</Form.Label>
-                <Form.Control type="text" {...coreForm.register('maritalStatus')} />
+                <Form.Control type="text" {...coreForm.register('martialStatus')} />
               </div>
               <div className="col-md-12 mb-3">
                 <Form.Label>Profile Photo URL</Form.Label>
@@ -824,24 +784,44 @@ const ProfilePage = () => {
                 <Form.Label>Gender</Form.Label>
                 <Form.Select {...nomineeForm.register('gender')}>
                   <option value="">Select Gender</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
+                  <option value="MALE">Male</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="OTHER">Other</option>
                 </Form.Select>
               </div>
               <div className="col-md-6 mb-3">
                 <Form.Label>Marital Status</Form.Label>
-                <Form.Select {...nomineeForm.register('maritalStatus')}>
+                <Form.Select {...nomineeForm.register('martialStatus')}>
                   <option value="">Select Status</option>
-                  <option value="single">Single</option>
-                  <option value="married">Married</option>
-                  <option value="divorced">Divorced</option>
-                  <option value="widowed">Widowed</option>
+                  <option value="SINGLE">Single</option>
+                  <option value="MARRIED">Married</option>
+                  <option value="DIVORCED">Divorced</option>
+                  <option value="WIDOWED">Widowed</option>
                 </Form.Select>
               </div>
-              <div className="col-md-12 mb-3">
-                <Form.Label>Address</Form.Label>
-                <Form.Control type="text" {...nomineeForm.register('address')} />
+            </div>
+
+            <h6 className="mt-4 mb-3 border-top pt-3">Residential Address</h6>
+            <div className="row">
+              <div className="col-md-6 mb-3">
+                <Form.Label>Room/Flat No</Form.Label>
+                <Form.Control type="text" {...nomineeForm.register('roomNo')} />
+              </div>
+              <div className="col-md-6 mb-3">
+                <Form.Label>Street/Locality</Form.Label>
+                <Form.Control type="text" {...nomineeForm.register('street')} />
+              </div>
+              <div className="col-md-6 mb-3">
+                <Form.Label>City</Form.Label>
+                <Form.Control type="text" {...nomineeForm.register('city')} />
+              </div>
+              <div className="col-md-6 mb-3">
+                <Form.Label>State</Form.Label>
+                <Form.Control type="text" {...nomineeForm.register('state')} />
+              </div>
+              <div className="col-md-6 mb-3">
+                <Form.Label>ZIP Code</Form.Label>
+                <Form.Control type="text" {...nomineeForm.register('zipCode')} />
               </div>
             </div>
 

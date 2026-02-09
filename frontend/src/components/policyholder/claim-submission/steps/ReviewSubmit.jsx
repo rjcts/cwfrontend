@@ -5,16 +5,68 @@ const ReviewSubmit = ({ user, policy, formData }) => {
   const { register, formState: { errors } } = useFormContext();
 
   // Destructuring for easier access
-  const { hospitalDetails, treatmentDetails, billing, attachedDocuments, selectedPatients } = formData;
+  const { patientName, patients, hospitalDetails, treatmentDetails, billing, attachedDocuments } = formData;
 
-  // Get patients info - use selectedPatients array
-  const patientsInfo = selectedPatients && selectedPatients.length > 0 
-    ? selectedPatients 
-    : [{
-        name: getFullName(user?.personal?.name),
+  // Get patients info - lookup from policy insuredMembers or use policyholder
+  const getPatientsInfo = () => {
+    // For individual policies or when no patientName is selected, show the policyholder (Self)
+    if (!patientName || patientName === '-' || patientName.trim() === '') {
+      return [{
+        name: getFullName(user?.personal) || 'N/A',
         dob: user?.personal?.dateOfBirth || user?.personal?.dob,
         relationship: 'Self'
       }];
+    }
+    
+    // For non-individual policies, lookup from insured members
+    if (policy?.insuredMembers && policy.insuredMembers.length > 0) {
+      // patientName can be a single name or comma-separated names
+      const patientNames = patientName.split(',').map(n => n.trim()).filter(n => n && n !== '-');
+      
+      if (patientNames.length === 0) {
+        // If no valid patient names, show policyholder
+        return [{
+          name: getFullName(user?.personal) || 'N/A',
+          dob: user?.personal?.dateOfBirth || user?.personal?.dob,
+          relationship: 'Self'
+        }];
+      }
+      
+      const results = patientNames.map(name => {
+        // Find member by name
+        const member = policy.insuredMembers.find(m => {
+          const memberName = m.name || `${m.firstName} ${m.lastName}`.trim();
+          return memberName === name;
+        });
+        
+        if (member) {
+          return {
+            name: member.name || name,
+            dob: member.dateOfBirth || member.dob,
+            relationship: member.relationship || 'N/A'
+          };
+        }
+        
+        // If no match found, return the name we have
+        return {
+          name: name || 'N/A',
+          dob: 'N/A',
+          relationship: 'N/A'
+        };
+      });
+      
+      return results;
+    }
+    
+    // Fallback: show policyholder for individual policies
+    return [{
+      name: getFullName(user?.personal) || 'N/A',
+      dob: user?.personal?.dateOfBirth || user?.personal?.dob,
+      relationship: 'Self'
+    }];
+  };
+
+  const patientsInfo = getPatientsInfo();
 
   // Format date for display
   const formatDate = (dateString) => {
@@ -61,7 +113,9 @@ const ReviewSubmit = ({ user, policy, formData }) => {
                   <div className="row g-3">
                     <div className="col-md-4">
                       <label className="small text-muted mb-1">Name</label>
-                      <p className="mb-0 fw-semibold">{patientInfo.name}</p>
+                      <p className="mb-0 fw-semibold">
+                        {patientInfo.name && patientInfo.name !== '-' ? patientInfo.name : 'N/A'}
+                      </p>
                     </div>
                     <div className="col-md-4">
                       <label className="small text-muted mb-1">Date of Birth</label>
@@ -69,7 +123,7 @@ const ReviewSubmit = ({ user, policy, formData }) => {
                     </div>
                     <div className="col-md-4">
                       <label className="small text-muted mb-1">Relationship</label>
-                      <p className="mb-0 fw-semibold">{patientInfo.relationship}</p>
+                      <p className="mb-0 fw-semibold">{patientInfo.relationship || 'N/A'}</p>
                     </div>
                   </div>
                 </div>

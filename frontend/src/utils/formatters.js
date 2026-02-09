@@ -1,6 +1,6 @@
 
-export const getFullName = (name) => {
-  return [name?.firstName, name?.middleName, name?.lastName]
+export const getFullName = (personal) => {
+  return [personal?.firstName, personal?.middleName, personal?.lastName]
     .filter(Boolean)
     .join(" ") || "-";
 };
@@ -22,10 +22,12 @@ export const formatAddress = (address) => {
 
 
 export const formatUserPolicyDetails = (registeredPolicies, allPolicies) => {
-  if (!registeredPolicies || !allPolicies) return [];
+  if (!registeredPolicies || registeredPolicies.length === 0) return [];
+
+  const masterPolicies = Array.isArray(allPolicies) ? allPolicies : [];
 
   return registeredPolicies.map(userPolicy => {
-    const masterDetails = allPolicies.find(master => master.policyNumber === userPolicy.policyNumber);
+    const masterDetails = masterPolicies.find(master => master?.policyNumber === userPolicy.policyNumber) || {};
     return { ...masterDetails, ...userPolicy };
   });
 }
@@ -60,4 +62,15 @@ export const formatPremium = (premium) => {
   }).format(numericPremium);
 
   return `${formattedAmount}/month`;
+};
+
+export const formatPolicyType = (policyType) => {
+  const typeMap = {
+    'INDIVIDUAL': 'Individual',
+    'FAMILY_FLOATER': 'Family Floater',
+    'SENIOR_CITIZEN': 'Senior Citizen',
+    'CRITICAL_ILLNESS': 'Critical Illness',
+    'GROUP': 'Group'
+  };
+  return typeMap[policyType] || policyType || 'Individual';
 };

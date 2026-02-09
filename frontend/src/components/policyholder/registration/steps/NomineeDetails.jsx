@@ -78,9 +78,14 @@ const NomineeDetails = () => {
   const { register, formState: { errors }, trigger, getValues, setValue } = useFormContext();
 
   const formatPersonalAddress = (address) => {
-    if (!address) return "";
-    const parts = [address.roomNo, address.street, address.city, address.state, address.zipCode];
-    return parts.filter((p) => p && p.trim() !== "").join(", ");
+    if (!address) return { roomNo: "", street: "", city: "", state: "", zipCode: "" };
+    return {
+      roomNo: address.roomNo || "",
+      street: address.street || "",
+      city: address.city || "",
+      state: address.state || "",
+      zipCode: address.zipCode || ""
+    };
   };
 
   const hasPersonalAddress = useMemo(() => {
@@ -90,14 +95,15 @@ const NomineeDetails = () => {
 
   const copyAddressToNominee = async () => {
     const personalAddr = getValues("personal.address");
-    setValue("nominee.address", formatPersonalAddress(personalAddr), { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+    const formattedAddr = formatPersonalAddress(personalAddr);
+    setValue("nominee.address", formattedAddr, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
     await trigger("nominee.address");
   };
 
   return (
     <div className="py-5" style={{ maxWidth: "1000px", margin: "0 auto", fontFamily: "Inter, sans-serif" }}>
       <style>{placeholderStyle}</style>
-      
+
       <div className="mb-5 px-3 text-center">
         <h2 className="fw-light m-0" style={{ letterSpacing: "-1px" }}>Nominee Details</h2>
         <p className="text-muted small">Update designation for account succession.</p>
@@ -114,7 +120,18 @@ const NomineeDetails = () => {
           </div>
           <div className="col-12 col-md-4">
             <label style={labelStyle}>Relation</label>
-            <input className="form-control" style={getInputStyle(errors.nominee?.relation)} placeholder="e.g., Spouse, Son, Daughter" {...register("nominee.relation", { required: "Required" })} />
+            <select className="form-select" style={getInputStyle(errors.nominee?.relation)} {...register("nominee.relation", { required: "Required" })}>
+              <option value="">Select relation</option>
+              <option value="MOTHER">Mother</option>
+              <option value="FATHER">Father</option>
+              <option value="SPOUSE">Spouse</option>
+              <option value="SON">Son</option>
+              <option value="DAUGHTER">Daughter</option>
+              <option value="SIBLING">Sibling</option>
+              <option value="GRANDPARENT">Grandparent</option>
+              <option value="GRANDCHILD">Grandchild</option>
+              <option value="OTHER">Other</option>
+            </select>
             <ErrorMessage error={errors.nominee?.relation} />
           </div>
           <div className="col-12 col-md-4">
@@ -135,40 +152,89 @@ const NomineeDetails = () => {
             <label style={labelStyle}>Gender</label>
             <select className="form-select" style={getInputStyle(errors.nominee?.gender)} {...register("nominee.gender", { required: "Required" })}>
               <option value="">Select gender</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="OTHER">Other</option>
             </select>
             <ErrorMessage error={errors.nominee?.gender} />
           </div>
           <div className="col-12 col-md-4">
             <label style={labelStyle}>Marital Status</label>
-            <select className="form-select" style={getInputStyle(errors.nominee?.maritalStatus)} {...register("nominee.maritalStatus", { required: "Required" })}>
+            <select className="form-select" style={getInputStyle(errors.nominee?.martialStatus)} {...register("nominee.martialStatus", { required: "Required" })}>
               <option value="">Select status</option>
-              <option value="single">Single</option>
-              <option value="married">Married</option>
-              <option value="divorced">Divorced</option>
-              <option value="widowed">Widowed</option>
+              <option value="SINGLE">Single</option>
+              <option value="MARRIED">Married</option>
+              <option value="DIVORCED">Divorced</option>
+              <option value="WIDOWED">Widowed</option>
             </select>
-            <ErrorMessage error={errors.nominee?.maritalStatus} />
+            <ErrorMessage error={errors.nominee?.martialStatus} />
           </div>
         </div>
 
         {/* Address Section */}
-        <div className="row g-5 mb-4 align-items-end">
+        <div className="row g-5 mb-4">
           <div className="col-12">
             <div className="d-flex justify-content-between align-items-center mb-1">
               <label style={labelStyle}>Residential Address</label>
-              <button 
-                type="button" 
-                onClick={copyAddressToNominee} 
-                disabled={!hasPersonalAddress} 
+              <button
+                type="button"
+                onClick={copyAddressToNominee}
+                disabled={!hasPersonalAddress}
                 style={actionButtonStyle}
               >
                 <span>⎘</span> Same as Personal Address
               </button>
             </div>
-            <input className="form-control" style={getInputStyle(errors.nominee?.address)} placeholder="Full residential address" {...register("nominee.address", { required: "Required" })} />
-            <ErrorMessage error={errors.nominee?.address} />
+          </div>
+          <div className="col-12 col-md-3">
+            <label style={labelStyle}>Room No</label>
+            <input 
+              className="form-control" 
+              style={getInputStyle(errors.nominee?.address?.roomNo)} 
+              placeholder="Room number" 
+              {...register("nominee.address.roomNo")} 
+            />
+            <ErrorMessage error={errors.nominee?.address?.roomNo} />
+          </div>
+          <div className="col-12 col-md-3">
+            <label style={labelStyle}>Street</label>
+            <input 
+              className="form-control" 
+              style={getInputStyle(errors.nominee?.address?.street)} 
+              placeholder="Street address" 
+              {...register("nominee.address.street", { required: "Required" })} 
+            />
+            <ErrorMessage error={errors.nominee?.address?.street} />
+          </div>
+          <div className="col-12 col-md-3">
+            <label style={labelStyle}>City</label>
+            <input 
+              className="form-control" 
+              style={getInputStyle(errors.nominee?.address?.city)} 
+              placeholder="City" 
+              {...register("nominee.address.city", { required: "Required" })} 
+            />
+            <ErrorMessage error={errors.nominee?.address?.city} />
+          </div>
+          <div className="col-12 col-md-3">
+            <label style={labelStyle}>State</label>
+            <input 
+              className="form-control" 
+              style={getInputStyle(errors.nominee?.address?.state)} 
+              placeholder="State" 
+              {...register("nominee.address.state", { required: "Required" })} 
+            />
+            <ErrorMessage error={errors.nominee?.address?.state} />
+          </div>
+          <div className="col-12 col-md-3">
+            <label style={labelStyle}>Zip Code</label>
+            <input 
+              className="form-control" 
+              style={getInputStyle(errors.nominee?.address?.zipCode)} 
+              placeholder="Zip code" 
+              {...register("nominee.address.zipCode", { required: "Required" })} 
+            />
+            <ErrorMessage error={errors.nominee?.address?.zipCode} />
           </div>
         </div>
 
@@ -177,21 +243,21 @@ const NomineeDetails = () => {
         <div className="row g-5 mb-4">
           <div className="col-12 col-md-6">
             <label style={labelStyle}>Account Holder Name</label>
-            <input 
-              className="form-control" 
-              style={getInputStyle(errors.nominee?.bankDetails?.accountHolderName)} 
-              placeholder="Name as per bank account" 
-              {...register("nominee.bankDetails.accountHolderName", { required: "Required" })} 
+            <input
+              className="form-control"
+              style={getInputStyle(errors.nominee?.bankDetails?.accountHolderName)}
+              placeholder="Name as per bank account"
+              {...register("nominee.bankDetails.accountHolderName", { required: "Required" })}
             />
             <ErrorMessage error={errors.nominee?.bankDetails?.accountHolderName} />
           </div>
           <div className="col-12 col-md-6">
             <label style={labelStyle}>Bank Name</label>
-            <input 
-              className="form-control" 
-              style={getInputStyle(errors.nominee?.bankDetails?.bankName)} 
-              placeholder="e.g., HDFC Bank, SBI" 
-              {...register("nominee.bankDetails.bankName", { required: "Required" })} 
+            <input
+              className="form-control"
+              style={getInputStyle(errors.nominee?.bankDetails?.bankName)}
+              placeholder="e.g., HDFC Bank, SBI"
+              {...register("nominee.bankDetails.bankName", { required: "Required" })}
             />
             <ErrorMessage error={errors.nominee?.bankDetails?.bankName} />
           </div>
@@ -200,46 +266,46 @@ const NomineeDetails = () => {
         <div className="row g-5 mb-4">
           <div className="col-12 col-md-4">
             <label style={labelStyle}>Account Number</label>
-            <input 
-              type="text" 
-              className="form-control" 
-              style={getInputStyle(errors.nominee?.bankDetails?.accountNumber)} 
-              placeholder="Bank account number" 
-              {...register("nominee.bankDetails.accountNumber", { 
+            <input
+              type="text"
+              className="form-control"
+              style={getInputStyle(errors.nominee?.bankDetails?.accountNumber)}
+              placeholder="Bank account number"
+              {...register("nominee.bankDetails.accountNumber", {
                 required: "Required",
                 pattern: { value: /^\d{9,18}$/, message: "Enter valid account number (9-18 digits)" }
-              })} 
+              })}
             />
             <ErrorMessage error={errors.nominee?.bankDetails?.accountNumber} />
           </div>
           <div className="col-12 col-md-4">
             <label style={labelStyle}>IFSC Code</label>
-            <input 
-              type="text" 
-              className="form-control" 
-              style={getInputStyle(errors.nominee?.bankDetails?.ifscCode)} 
-              placeholder="11-character IFSC code" 
-              {...register("nominee.bankDetails.ifscCode", { 
+            <input
+              type="text"
+              className="form-control"
+              style={getInputStyle(errors.nominee?.bankDetails?.ifscCode)}
+              placeholder="11-character IFSC code"
+              {...register("nominee.bankDetails.ifscCode", {
                 required: "Required",
                 pattern: { value: /^[A-Z]{4}0[A-Z0-9]{6}$/, message: "Enter valid IFSC code" }
-              })} 
+              })}
             />
             <ErrorMessage error={errors.nominee?.bankDetails?.ifscCode} />
           </div>
           <div className="col-12 col-md-4">
             <label style={labelStyle}>Branch Name</label>
-            <input 
-              className="form-control" 
-              style={getInputStyle(errors.nominee?.bankDetails?.branchName)} 
-              placeholder="Bank branch location" 
-              {...register("nominee.bankDetails.branchName", { required: "Required" })} 
+            <input
+              className="form-control"
+              style={getInputStyle(errors.nominee?.bankDetails?.branchName)}
+              placeholder="Bank branch location"
+              {...register("nominee.bankDetails.branchName", { required: "Required" })}
             />
             <ErrorMessage error={errors.nominee?.bankDetails?.branchName} />
           </div>
         </div>
       </form>
 
-    
+
       <style>{`
         button:hover { opacity: 0.8; }
         button:disabled { opacity: 0.5; cursor: not-allowed; }

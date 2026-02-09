@@ -1,9 +1,12 @@
 
 import { useFormContext } from "react-hook-form";
 import { useState } from "react";
+import { uploadFile } from "../../../../utils/fileUploadService";
 
 const PersonalDetails = () => {
   const { register, watch, setValue, clearErrors, formState: { errors } } = useFormContext();
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [photoFile, setPhotoFile] = useState(null);
 
   const idType = watch("personal.kyc.idType");
   const photoUrl = watch("personal.photo");
@@ -108,15 +111,24 @@ const PersonalDetails = () => {
     clearErrors("personal.kyc.idNumber");
   };
 
-  const handlePhotoUpload = (e) => {
+  const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setValue("personal.photo", reader.result, { shouldDirty: true, shouldValidate: false });
-        clearErrors("personal.photo");
-      };
-      reader.readAsDataURL(file);
+      try {
+        const uploadResult = await uploadFile(file, 'photos');
+        
+        if (uploadResult.success) {
+          // Store base64 data URL in form
+          setValue("personal.photo", uploadResult.data, { shouldDirty: true, shouldValidate: false });
+          clearErrors("personal.photo");
+          
+          // Store preview for display
+          setPhotoPreview(uploadResult.data);
+          setPhotoFile(file);
+        }
+      } catch (error) {
+        // Handle error silently
+      }
     }
   };
 
@@ -137,12 +149,12 @@ const PersonalDetails = () => {
             <label style={labelStyle}>First Name</label>
             <input
               type="text"
-              style={getInputStyle(errors.personal?.name?.firstName)}
+              style={getInputStyle(errors.personal?.firstName)}
               className="form-control"
               placeholder="Enter first name"
-              {...register("personal.name.firstName", { required: "First name is required" })}
+              {...register("personal.firstName", { required: "First name is required" })}
             />
-            <ErrorMessage error={errors.personal?.name?.firstName} />
+            <ErrorMessage error={errors.personal?.firstName} />
           </div>
 
           <div className="col-12 col-md-4">
@@ -152,7 +164,7 @@ const PersonalDetails = () => {
               className="form-control" 
               style={getInputStyle(null)}
               placeholder="Enter middle name (optional)" 
-              {...register("personal.name.middleName")} 
+              {...register("personal.middleName")} 
             />
           </div>
 
@@ -160,12 +172,12 @@ const PersonalDetails = () => {
             <label style={labelStyle}>Last Name</label>
             <input
               type="text"
-              style={getInputStyle(errors.personal?.name?.lastName)}
+              style={getInputStyle(errors.personal?.lastName)}
               className="form-control"
               placeholder="Enter last name"
-              {...register("personal.name.lastName", { required: "Last name is required" })}
+              {...register("personal.lastName", { required: "Last name is required" })}
             />
-            <ErrorMessage error={errors.personal?.name?.lastName} />
+            <ErrorMessage error={errors.personal?.lastName} />
           </div>
         </div>
 
@@ -182,9 +194,9 @@ const PersonalDetails = () => {
                 overflow: 'hidden'
               }}
             >
-              {photoUrl ? (
+              {photoPreview ? (
                 <img 
-                  src={photoUrl} 
+                  src={photoPreview} 
                   alt="Profile Preview" 
                   style={{ 
                     maxWidth: '100%', 
@@ -204,28 +216,6 @@ const PersonalDetails = () => {
           </div>
 
           <div className="col-12 col-md-8">
-            <label style={labelStyle}>Photo URL</label>
-            <input
-              type="url"
-              className="form-control"
-              style={getInputStyle(errors.personal?.photo)}
-              placeholder="https://example.com/photo.jpg"
-              {...register("personal.photo", { 
-                validate: (value) => {
-                  if (!value) return true; // Allow empty (optional field)
-                  // If it starts with data:, it's a base64 image from file upload
-                  if (value.startsWith('data:image/')) return true;
-                  // Otherwise validate as URL
-                  return /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp)$/i.test(value) || "Enter a valid image URL";
-                }
-              })}
-            />
-            <ErrorMessage error={errors.personal?.photo} />
-
-            <div className="text-center my-3">
-              <div className="fw-bold text-muted" style={{ fontSize: '0.9rem' }}>OR</div>
-            </div>
-
             <label style={labelStyle}>Upload Photo</label>
             <div className="position-relative">
               <input
@@ -284,8 +274,9 @@ const PersonalDetails = () => {
               {...register("personal.gender", { required: "Please select gender" })}
             >
               <option value="">Select gender</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
+              <option value="MALE">Male</option>
+              <option value="FEMALE">Female</option>
+              <option value="OTHER">Other</option>
             </select>
             <ErrorMessage error={errors.personal?.gender} />
           </div>
@@ -293,16 +284,16 @@ const PersonalDetails = () => {
             <label style={labelStyle}>Marital Status</label>
             <select 
               className="form-select" 
-              style={getInputStyle(errors.personal?.maritalStatus)}
-              {...register("personal.maritalStatus", { required: "Please select marital status" })}
+              style={getInputStyle(errors.personal?.martialStatus)}
+              {...register("personal.martialStatus", { required: "Please select marital status" })}
             >
               <option value="">Select marital status</option>
-              <option value="single">Single</option>
-              <option value="married">Married</option>
-              <option value="divorced">Divorced</option>
-              <option value="widowed">Widowed</option>
+              <option value="SINGLE">Single</option>
+              <option value="MARRIED">Married</option>
+              <option value="DIVORCED">Divorced</option>
+              <option value="WIDOWED">Widowed</option>
             </select>
-            <ErrorMessage error={errors.personal?.maritalStatus} />
+            <ErrorMessage error={errors.personal?.martialStatus} />
           </div>
         </div>
 
@@ -415,9 +406,9 @@ const PersonalDetails = () => {
               {...register("personal.kyc.idType", { required: "Select ID type", onChange: handleIdTypeChange })}
             >
               <option value="">Select ID type</option>
-              <option value="aadhaar">Aadhaar</option>
-              <option value="pan">PAN</option>
-              <option value="passport">Passport</option>
+              <option value="AADHAAR">Aadhaar</option>
+              <option value="PAN">PAN</option>
+              <option value="PASSPORT">Passport</option>
             </select>
             <ErrorMessage error={errors.personal?.kyc?.idType} />
           </div>

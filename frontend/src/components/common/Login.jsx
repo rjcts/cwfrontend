@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { Container, Row, Col, Form, Button, Alert } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import API_ENDPOINTS from "../../config/apiConfig";
+import toast from "react-hot-toast";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { userId, login, setUserInfo } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -65,14 +67,12 @@ export default function Login() {
 
   const isFormValid = () => !validateEmail(email) && !validatePassword(password);
 
-  const sanitizeUser = (user) => {
-    const { account, ...rest } = user;
-    const { password, confirmPassword, ...sanitizedAccount } = account || {};
-    return { ...rest, account: sanitizedAccount };
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    setUserInfo(null);  
+    login(null);
+
     const eErr = validateEmail(email);
     const pErr = validatePassword(password);
     setEmailError(eErr);
@@ -84,26 +84,56 @@ export default function Login() {
     }
 
     try {
-      const response = await fetch("http://localhost:5000/users");
-      const allUsers = await response.json();
-      const foundUser = allUsers.find((user) => {
-        if (!user || !user.account) return false;
-        return user.account.emailId?.toLowerCase() === email.trim().toLowerCase() && 
-               user.account.password === password.trim();
+
+      const res = await fetch(API_ENDPOINTS.AUTH.LOGIN, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emailId: email.trim(), password: password.trim() }),
       });
 
-      if (foundUser) {
-        setFormError("");
-        login(sanitizeUser(foundUser));
-        navigate(foundUser.role === "admin" ? "/admin" : "/policyholder");
-      } else {
-        setFormError("Invalid credentials.");
+      const data = await res.json();
+
+      if( data.success ) {
+          const id = data.data.id; 
+          login(id);
+          console.log("Logged in user ID:", id);
+          toast.success("Login success");
+          
+          const role = data.data.role;
+          
+          role==="POLICYHOLDER" && await getUserDetails(id);
+
+          navigate(role.toLowerCase() === "admin" ? "/admin" : "/policyholder");
+      }
+      else {
+        toast.error( data.error || "An unexpected error occurred." );
+        setFormError( data.error || "Login failed. Please try again.");
       }
     } catch (err) {
       setFormError("Server error. Please try again later.");
     }
+
+    
+
   };
 
+  const getUserDetails = async ( id ) => {
+    try {
+      const res = await fetch(API_ENDPOINTS.USERS.GET_BY_ID(id), {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      if( data.success ){
+        setUserInfo(data.data);
+        console.log("login user: ", data.data );
+      }
+    } catch (err) {
+      toast.error("Failed to fetch user details.");
+    }
+  }
+
+  
   return (
     <Container fluid className=" d-flex flex-column align-items-center justify-content-center min-vh-100 bg-white">
       {/* Brand title - Unchanged */}
@@ -185,9 +215,9 @@ export default function Login() {
                <a href="/register" className="small text-decoration-none fw-bold text-dark">
                 Create Account
               </a>
-              <a href="/forgot-password" size="sm" className="small text-muted text-decoration-none">
+              {/* <a href="/forgot-password" size="sm" className="small text-muted text-decoration-none">
                 Forgot Password?
-              </a>
+              </a> */}
             </div>
           </div>
         </Col>

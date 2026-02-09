@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Button, Table } from 'react-bootstrap';
 import { useParams, useNavigate } from 'react-router-dom';
 import { formatPremium } from '../../../utils/formatters';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const AdminPolicyholderOverview = () => {
   const { policyholderId } = useParams();
@@ -27,37 +28,46 @@ const AdminPolicyholderOverview = () => {
       
       try {
         // Fetch user details
-        const userResponse = await fetch(`http://localhost:5000/users?id=${policyholderId}`);
-        const userData = await userResponse.json();
+        const userResponse = await fetch(API_ENDPOINTS.USERS.GET_BY_USER_ID(policyholderId));
+        const userResult = await userResponse.json();
         
-        if (!userData || userData.length === 0) {
+        // Extract user data - handle both array and object responses
+        let user = null;
+        if (Array.isArray(userResult)) {
+          user = userResult.length > 0 ? userResult[0] : null;
+        } else if (userResult.data) {
+          user = Array.isArray(userResult.data) ? userResult.data[0] : userResult.data;
+        } else if (userResult.id) {
+          user = userResult;
+        }
+        
+        if (!user) {
           setError('Policyholder not found');
           setLoading(false);
           return;
         }
         
-        const user = userData[0];
-        
-        // Fetch policy details for all registered policies
-        const policiesWithDetails = await Promise.all(
-          (user.registeredPolicies || []).map(async (regPolicy) => {
-            const policyResponse = await fetch(`http://localhost:5000/allPolicies?policyNumber=${regPolicy.policyNumber}`);
-            const policyData = await policyResponse.json();
-            return {
-              ...regPolicy,
-              details: policyData && policyData.length > 0 ? policyData[0] : null
-            };
-          })
-        );
+        // Use registered policies directly from the user object
+        const policiesWithDetails = (user.registeredPolicies || []).map((regPolicy) => ({
+          ...regPolicy,
+          details: regPolicy // Policy details are already in registeredPolicies
+        }));
         
         // Fetch claims for this user
-        const claimsResponse = await fetch(`http://localhost:5000/allClaims?policyholderId=${policyholderId}`);
-        const claimsData = await claimsResponse.json();
+        const claimsResponse = await fetch(API_ENDPOINTS.CLAIMS.POLICYHOLDER(policyholderId));
+        const claimsResult = await claimsResponse.json();
+        
+        let claimsData = [];
+        if (Array.isArray(claimsResult)) {
+          claimsData = claimsResult;
+        } else if (claimsResult.data && Array.isArray(claimsResult.data)) {
+          claimsData = claimsResult.data;
+        }
         
         setHolderData({
           ...user,
           policiesWithDetails,
-          claimsHistory: claimsData || []
+          claimsHistory: claimsData
         });
         setLoading(false);
       } catch (error) {
@@ -73,10 +83,11 @@ const AdminPolicyholderOverview = () => {
   }, [policyholderId]);
 
   // Helper functions
-  const getFullName = (nameObj) => {
-    if (!nameObj) return 'N/A';
-    if (typeof nameObj === 'string') return nameObj;
-    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+  const getFullName = (personal) => {
+    if (!personal) return 'N/A';
+    if (typeof personal === 'string') return personal;
+    const { firstName = '', middleName = '', lastName = '' } = personal;
+    return `${firstName} ${middleName} ${lastName}`.trim();
   };
 
   const formatCurrency = (amount) => {
@@ -171,19 +182,19 @@ const AdminPolicyholderOverview = () => {
           <Row>
             <Col md={8}>
               <h2 style={{ fontSize: '1.75rem', fontWeight: '700', color: COLORS.textMain, margin: 0 }}>
-                {getFullName(holderData.personal?.name)}
+                {getFullName(holderData.personal)}
               </h2>
               <p style={{ color: COLORS.textMuted, fontSize: '0.9rem' }}>
-                Member ID: {holderData.id} • Registered since {
+                Member ID: {holderData.userId} • Registered since {
                   holderData.registeredPolicies && holderData.registeredPolicies.length > 0
-                    ? formatDate(holderData.registeredPolicies[0].validity.startDate)
+                    ? formatDate(holderData.registeredPolicies[0].startDate)
                     : 'N/A'
                 }
               </p>
               
               <Row className="mt-4">
                 <Col md={6}>
-                  <InfoField label="Email Address" value={holderData.account?.emailId || 'N/A'} />
+                  <InfoField label="Email Address" value={holderData.emailId || 'N/A'} />
                 </Col>
                 <Col md={6}>
                   <InfoField label="Phone Number" value={holderData.personal?.mobileNo || 'N/A'} />
@@ -204,17 +215,18 @@ const AdminPolicyholderOverview = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                       <div style={{ fontSize: '0.65rem', fontWeight: '700', color: COLORS.textMuted }}>{p.policyNumber}</div>
-                      <div style={{ fontWeight: '700', color: COLORS.textMain }}>{p.details?.policyName || 'N/A'}</div>
+                      <div style={{ fontWeight: '700', color: COLORS.textMain }}>{p.policyName || 'N/A'}</div>
                     </div>
                     <span style={{ 
                       fontSize: '0.7rem', 
                       fontWeight: '700', 
-                      color: p.status === 'Active' ? COLORS.success : COLORS.textMuted, 
-                      backgroundColor: p.status === 'Active' ? '#ecfdf5' : '#f3f4f6', 
+                      // color:  COLORS.success, 
+                      backgroundColor: p.status.toUpperCase() === 'ACTIVE' ? '#ecfdf5' : '#f3f4f6', 
+                      color: p.status.toUpperCase() === 'ACTIVE' ? COLORS.success : COLORS.textMuted, 
                       padding: '2px 8px', 
                       borderRadius: '4px' 
                     }}>
-                      {p.status}
+                      {p.status === 'ACTIVE' ? 'Active' : p.status}
                     </span>
                   </div>
                   <hr style={{ margin: '15px 0', borderTop: `1px solid ${COLORS.border}` }} />
@@ -227,13 +239,13 @@ const AdminPolicyholderOverview = () => {
                     </div>
                     <div>
                       <span style={{ color: COLORS.textMuted }}>Premium:</span>{' '}
-                      <span style={{ fontWeight: '600' }}>{p.details?.premium ? formatPremium(p.details.premium) : 'N/A'}</span>
+                      <span style={{ fontWeight: '600' }}>{p.premium ? formatPremium(p.premium) : 'N/A'}</span>
                     </div>
                   </div>
                   <div className="mt-2" style={{ fontSize: '0.75rem' }}>
                     <span style={{ color: COLORS.textMuted }}>Valid:</span>{' '}
                     <span style={{ fontWeight: '500' }}>
-                      {formatDate(p.validity?.startDate)} - {formatDate(p.validity?.endDate)}
+                      {formatDate(p.startDate)} - {formatDate(p.endDate)}
                     </span>
                   </div>
                 </div>
@@ -281,9 +293,9 @@ const AdminPolicyholderOverview = () => {
                       <span style={{ 
                         fontSize: '0.7rem', 
                         fontWeight: '700', 
-                        color: claim.status === 'Success' ? COLORS.success : 
-                               claim.status === 'Pending' ? COLORS.warning :
-                               claim.status === 'Rejected' ? '#ef4444' : COLORS.textMuted,
+                        color: claim.status === 'SUCCESS' ? COLORS.success : 
+                               claim.status === 'PENDING' ? COLORS.warning :
+                               claim.status === 'REJECTED' ? '#ef4444' : COLORS.textMuted,
                       }}>
                         ● {claim.status.toUpperCase()}
                       </span>

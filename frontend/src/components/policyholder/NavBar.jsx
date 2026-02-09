@@ -1,17 +1,16 @@
 import { Navbar, Container, Stack, Dropdown } from "react-bootstrap";
-import { Bell, Gear, PersonCircle } from "react-bootstrap-icons";
+import { Gear, PersonCircle } from "react-bootstrap-icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { getFullName } from "../../utils/formatters.js";
 
 export default function AppNavbar() {
 
+  const {logout} = useAuth();
+
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const handleOpenNotifications = () => {
-    navigate("/policyholder/notifications");
-  };
   const handleOpenNotificationSettings = () => {
     navigate("/policyholder/settings/notifications");
   };
@@ -27,13 +26,12 @@ export default function AppNavbar() {
   };
 
   const handleSignOut = () => {
-    localStorage.removeItem("userid");
+    logout();
     navigate("/");
   };
 
   const handleProfileClick = () => {
     navigate("/policyholder/profile");
-    // alert("Profile clicked / Navigate to /profile");
   };
 
 
@@ -71,23 +69,13 @@ export default function AppNavbar() {
 
               {/* Name and ID */}
               <div className="lh-sm">
-                <div className="fw-semibold text-dark small"> {user.personal ? getFullName(user.personal.name) : "John Doe"}</div>
-                <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>{user.id || "CW-2025-001"}</small>
+                <div className="fw-semibold text-dark small"> {user.personal ? getFullName(user.personal) : "John Doe"}</div>
+                <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>{user.userId || "CW-2025-001"}</small>
               </div>
             </div>
 
 
-            {/* 2. NOTIFICATION ICON BUTTON */}
-            <button
-              onClick={handleOpenNotifications}
-              className="btn btn-sm p-0"
-              aria-label="Notifications"
-            >
-              <Bell size={24} className="text-secondary" />
-            </button>
-
-
-            {/* 3. SETTINGS DROPDOWN (Gear Icon) */}
+            {/* SETTINGS DROPDOWN (Gear Icon) */}
             <Dropdown align="end">
               <Dropdown.Toggle
                 id="settingsDropdown"
@@ -103,10 +91,6 @@ export default function AppNavbar() {
                 <Dropdown.Item onClick={handleChangePassword}>
                   <i className="bi bi-key me-2" />
                   Change Password
-                </Dropdown.Item>
-                <Dropdown.Item onClick={handleOpenNotificationSettings}>
-                  <i className="bi bi-bell me-2" />
-                  Notification Settings
                 </Dropdown.Item>
                 <Dropdown.Divider />
                 <Dropdown.Item onClick={handleOpenHelp}>

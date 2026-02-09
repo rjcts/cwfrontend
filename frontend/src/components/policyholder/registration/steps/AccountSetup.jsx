@@ -82,8 +82,8 @@ const AccountSetup = () => {
             {...register("account.emailId", {
               required: "Email is required",
               pattern: {
-                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: "Please enter a valid email address",
+                value: /^[^\s@]+@gmail\.com$/,
+                message: "Please enter a valid gmail address",
               },
               onBlur: async () => { await trigger("account.emailId"); },
             }) }
@@ -102,9 +102,9 @@ const AccountSetup = () => {
               placeholder="Create a strong password"
               {...register("account.password", {
                 required: "Password is required",
-                minLength: { value: 6, message: "At least 6 characters" },
+                minLength: { value: 8, message: "At least 8 characters" },
                 pattern: {
-                  value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/,
+                  value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
                   message: "Must include uppercase, lowercase, number, and symbol",
                 },
                 onBlur: async () => { await trigger("account.password"); },

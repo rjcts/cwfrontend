@@ -15,7 +15,7 @@
       "account": {
         "emailId": "rajesh@gmail.com",
         "password": "Rajesh123@",
-        "emailVerified": true,
+        "emailVerified": true, 
         "termsAccepted": true
       },
       "personal": {

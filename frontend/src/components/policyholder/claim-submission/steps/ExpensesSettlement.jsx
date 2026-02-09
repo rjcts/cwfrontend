@@ -5,11 +5,12 @@ import { formatCurrency } from '../../../../utils/formatters';
 import toast from "react-hot-toast";
 
 const ExpensesSettlement = ({ bank }) => {
+  const { register, watch, setValue, trigger, formState: { errors } } = useFormContext();
 
-  const {register, watch, setValue, formState: { errors }} = useFormContext();
-
-  const totalBillAmount = watch("billing.totalBillAmount") || 0;
+  // Watch values for calculation and validation
+  const claimedAmount = watch("billing.claimedAmount") || 0;
   const roomRentPerDay = watch("billing.roomRentPerDay") || 0;
+  const totalBillAmount = watch("billing.totalBillAmount") || 0;
   const admissionDate = watch("hospitalDetails.admissionDate");
   const dischargeDate = watch("hospitalDetails.dischargeDate");
 
@@ -20,30 +21,38 @@ const ExpensesSettlement = ({ bank }) => {
       const discharge = new Date(dischargeDate);
       const diffTime = Math.abs(discharge - admission);
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays || 1; // At least 1 day
+      return diffDays || 1; 
     }
     return 0;
   }, [admissionDate, dischargeDate]);
 
-  // Auto-calculate claimed amount
+  // Auto-calculate Total Bill Amount and re-validate
   useEffect(() => {
-    const calculatedAmount = Number(totalBillAmount) + (Number(roomRentPerDay) * numberOfDays);
-    setValue("billing.claimedAmount", calculatedAmount);
-  }, [totalBillAmount, roomRentPerDay, numberOfDays, setValue]);
-
-  const claimedAmount = watch("billing.claimedAmount") || 0;
+    const claimed = Number(claimedAmount) || 0;
+    const roomRent = Number(roomRentPerDay) || 0;
+    
+    const roomCharges = roomRent * numberOfDays;
+    const calculatedTotalBill = claimed + roomCharges;
+    
+    // Update the field value
+    setValue("billing.totalBillAmount", calculatedTotalBill, { 
+        shouldDirty: true, 
+        shouldTouch: true 
+    });
+    
+    // Trigger validation for the calculated field specifically
+    // to catch the "Claimed cannot exceed Total" logic instantly
+    trigger("billing.totalBillAmount");
+  }, [claimedAmount, roomRentPerDay, numberOfDays, setValue, trigger]);
 
   const navigate = useNavigate();
 
-  // Debug: Log bank data
-  console.log("Bank data received:", bank);
-
   const handleChangeAccountNumber = () => {
-      toast.info("You can update payout details at profile page.", {
-        duration: 4000,
-      });
-      navigate("/policyholder/profile")
-  }
+    toast.info("You can update payout details at profile page.", {
+      duration: 4000,
+    });
+    navigate("/policyholder/profile");
+  };
 
   return (
     <div className="container-fluid px-0">
@@ -52,32 +61,37 @@ const ExpensesSettlement = ({ bank }) => {
       </h5>
 
       <div className="row g-4">
-        {/* Section 1: Billing Details */}
         <div className="col-12">
           <label className="form-label fw-bold text-dark">Billing Information</label>
           <div className="row g-3">
+            
+            {/* 1. Base Claimed Amount (The primary input) */}
             <div className="col-md-4">
               <div className="form-floating mb-3">
                 <input 
-                  {...register("billing.totalBillAmount", { 
-                    required: "Total bill amount is required",
+                  {...register("billing.claimedAmount", { 
+                    required: "Base claimed amount is required",
                     min: { value: 1, message: "Amount must be greater than 0" },
                     valueAsNumber: true
                   })} 
                   type="number" 
-                  className={`form-control border-primary-subtle bg-white shadow-sm fw-bold ${errors.billing?.totalBillAmount ? 'is-invalid' : ''}`}
-                  id="totalBillAmount" 
+                  min="0"
+                  step="0.01"
+                  className={`form-control border-primary-subtle bg-white shadow-sm fw-bold ${errors.billing?.claimedAmount ? 'is-invalid' : ''}`}
+                  id="claimedAmount" 
                   placeholder="0" 
                 />
-                <label htmlFor="totalBillAmount" className="text-primary">Total Bill Amount <span className="text-danger">*</span></label>
+                <label htmlFor="claimedAmount" className="text-primary">Base Claimed Amount <span className="text-danger">*</span></label>
               </div>
-              {errors.billing?.totalBillAmount && (
+              {errors.billing?.claimedAmount && (
                 <div className="text-danger small mt-1">
                   <i className="bi bi-exclamation-circle me-1"></i>
-                  {errors.billing.totalBillAmount.message}
+                  {errors.billing.claimedAmount.message}
                 </div>
               )}
             </div>
+
+            {/* 2. Room Rent (Input) */}
             <div className="col-md-4">
               <div className="form-floating mb-3">
                 <input 
@@ -86,38 +100,55 @@ const ExpensesSettlement = ({ bank }) => {
                     valueAsNumber: true
                   })} 
                   type="number" 
+                  min="0"
+                  step="0.01"
                   className={`form-control border-0 bg-light shadow-sm ${errors.billing?.roomRentPerDay ? 'is-invalid' : ''}`}
                   id="roomRentPerDay" 
                   placeholder="0" 
                 />
                 <label htmlFor="roomRentPerDay">Room Rent (Per Day)</label>
               </div>
-              {errors.billing?.roomRentPerDay && (
-                <div className="text-danger small mt-1">
-                  <i className="bi bi-exclamation-circle me-1"></i>
-                  {errors.billing.roomRentPerDay.message}
-                </div>
-              )}
             </div>
+
+            {/* 3. Total Bill Amount (Validation logic moved here) */}
             <div className="col-md-4">
               <div className="form-floating mb-3">
                 <input 
-                  {...register("billing.claimedAmount")} 
+                  {...register("billing.totalBillAmount", { 
+                    valueAsNumber: true,
+                    validate: (value) => {
+                        const total = Number(value) || 0;
+                        const claim = Number(claimedAmount) || 0;
+                        
+                        // Strict validation check
+                        if (claim > total) {
+                            return `Claimed amount (${claim}) cannot exceed total bill amount (${total})`;
+                        }
+                        return true;
+                    }
+                  })} 
                   type="number" 
-                  className="form-control border-success bg-light shadow-sm fw-bold text-success" 
-                  id="claimedAmount" 
-                  placeholder="0"
-                  disabled
                   readOnly
+                  className={`form-control border-success bg-light shadow-sm fw-bold text-success ${errors.billing?.totalBillAmount ? 'is-invalid' : ''}`}
+                  id="totalBillAmount" 
+                  placeholder="0"
                 />
-                <label htmlFor="claimedAmount" className="text-success">Claimed Amount </label>
-                {/* <small className="text-muted">Bill + (Room Rent × {numberOfDays} days)</small> */}
+                <label htmlFor="totalBillAmount" className="text-success">Calculated Total Bill</label>
+                <small className="text-muted d-block mt-1">
+                  Base Claim + Room Charges ({formatCurrency(roomRentPerDay * numberOfDays)})
+                </small>
               </div>
+              {errors.billing?.totalBillAmount && (
+                <div className="text-danger small mt-1">
+                  <i className="bi bi-exclamation-circle me-1"></i>
+                  {errors.billing.totalBillAmount.message}
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Section 2: Bank Account for Payout */}
+        {/* Bank Account Section */}
         <div className="col-12 mt-2">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <label className="fw-bold text-dark">Payout Bank Account</label>
@@ -157,7 +188,7 @@ const ExpensesSettlement = ({ bank }) => {
                   </span>
                 </div>
                 <div className="align-self-end">
-                  <button onClick={handleChangeAccountNumber} className="btn btn-sm btn-outline-primary rounded-pill px-3">
+                  <button type="button" onClick={handleChangeAccountNumber} className="btn btn-sm btn-outline-primary rounded-pill px-3">
                     <i className="bi bi-pencil-square me-1"></i> Change
                   </button>
                 </div>
@@ -167,15 +198,15 @@ const ExpensesSettlement = ({ bank }) => {
         </div>
       </div>
 
-      {/* Warning/Info Box */}
+      {/* Footer Alert */}
       <div className="alert alert-warning border-0 mt-4 py-3 d-flex align-items-start shadow-sm" style={{ borderRadius: '10px' }}>
         <i className="bi bi-exclamation-triangle-fill me-3 fs-4 text-warning"></i>
         <div className="small">
-          The reimbursement will be directly credited to this account. Ensure the account is active to avoid delays in the settlement of <strong>{formatCurrency(claimedAmount || totalBillAmount)}</strong>.
+          The reimbursement will be directly credited to this account. Ensure the account is active to avoid delays in the settlement of <strong>{formatCurrency(totalBillAmount)}</strong>.
         </div>
       </div>
     </div>
   );
 };
 
-export default ExpensesSettlement;  
+export default ExpensesSettlement;

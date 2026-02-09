@@ -1,90 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Form, Button, Card, Badge } from 'react-bootstrap';
 import { FileEarmarkSpreadsheet } from 'react-bootstrap-icons';
 import { formatCurrency } from '../../../utils/formatters';
-import axios from 'axios';
 
-
-
-const TransactionsList = ({ userId }) => {
+const TransactionsList = ({ transactions = [], loading }) => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterDate, setFilterDate] = useState('all');
 
-  // Mock data - Replace with API call
-  const [transactions, setTransactions] = useState([
-    {
-      transactionId: "TXN-991103",
-      claimId: "CLM-77823",
-      policyholderId: "CW-2025-4421",
-      amount: 114000,
-      status: "success",
-      paymentDetails: {
-        method: "NEFT",
-        bankName: "Axis Bank",
-        utrNumber: "AXISN24091500123",
-        processedDate: "2024-09-15T10:30:00Z"
-      },
-      failureReason: null
-    },
-    {
-      transactionId: "TXN-991104",
-      claimId: "CLM-77824",
-      policyholderId: "CW-2025-4421",
-      amount: 45000,
-      status: "rejected",
-      paymentDetails: {
-        method: "RTGS",
-        bankName: "Axis Bank",
-        utrNumber: null,
-        processedDate: "2025-01-20T14:45:00Z"
-      },
-      failureReason: "Invalid IFSC Code"
-    },
-    {
-      transactionId: "TXN-991105",
-      claimId: "CLM-77825",
-      policyholderId: "CW-2025-4421",
-      amount: 0,
-      status: "pending",
-      paymentDetails: null,
-      failureReason: null
-    }
-  ]);
-
-
-  //transactions fetching
-  useEffect( ()=>{
-    const fetchDetails = async () => {
-      const res = await axios.get(`http://localhost:5000/allTransactions?policyholderId=${userId}`);
-      setTransactions(res.data);
-    }
-    if( userId!="" ) fetchDetails();
-  }, [userId] )
-
+  const safeTransactions = Array.isArray(transactions) ? transactions : [];
+  const isLoading = Boolean(loading);
 
 
   // Filter logic
-  const filteredTransactions = transactions.filter(transaction => {
+  const filteredTransactions = safeTransactions.filter(transaction => {
+    const normalizedSearch = searchTerm.toLowerCase();
     const matchesSearch =
-      transaction.transactionId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.paymentDetails.utrNumber.toLowerCase().includes(searchTerm.toLowerCase());
+      (transaction.transactionId || '').toLowerCase().includes(normalizedSearch) ||
+      (transaction.utrNumber || '').toLowerCase().includes(normalizedSearch) ||
+      (transaction.payoutDetails?.accountNumber || '').toLowerCase().includes(normalizedSearch);
 
     const matchesStatus =
       filterStatus === 'all' ||
-      transaction.status.toLowerCase() === filterStatus.toLowerCase();
+      (transaction.status || '').toLowerCase() === filterStatus.toLowerCase();
 
     // Date filter logic
     let matchesDate = true;
     if (filterDate !== 'all') {
-      const transactionDate = new Date(transaction.paymentDetails.processedDate);
+  const rawDate = transaction.processedDate;
+      const transactionDate = rawDate ? new Date(rawDate) : null;
       const today = new Date();
       const thirtyDaysAgo = new Date(today.setDate(today.getDate() - 30));
 
       if (filterDate === 'recent') {
-        matchesDate = transactionDate >= thirtyDaysAgo;
+        matchesDate = transactionDate ? transactionDate >= thirtyDaysAgo : false;
       }
     }
 
@@ -96,24 +47,30 @@ const TransactionsList = ({ userId }) => {
   };
 
   const getStatusBadge = (status) => {
-    if (status === 'success') {
+    const normalized = (status || '').toLowerCase();
+    if (normalized === 'success') {
       return <Badge bg="success">{status}</Badge>;
-    } else if (status === 'rejected') {
-      return <Badge bg="danger">{status}</Badge>;
-    } else {
-      return <Badge bg="warning">{status}</Badge>;
     }
+
+    if (normalized === 'rejected') {
+      return <Badge bg="danger">{status}</Badge>;
+    }
+
+    return <Badge bg="warning">{status || 'Pending'}</Badge>;
   };
 
   const getStatusIcon = (status) => {
-    if (status === 'success') {
-      return <span className="status-icon success">✓</span>;
-    } else {
-      return <span className="status-icon failed">✕</span>;
-    }
+    const normalized = (status || '').toLowerCase();
+    return normalized === 'success' ? (
+      <span className="status-icon success">✓</span>
+    ) : (
+      <span className="status-icon failed">✕</span>
+    );
   };
 
-  const totalAmount = transactions.reduce((acc, t) => acc + (t.amount || 0), 0);
+  const totalAmount = safeTransactions.reduce(
+    (acc, t) => acc + ((t.approvedAmount ?? t.claimedAmount ?? 0)),
+    0);
   
 
   return (
@@ -170,27 +127,27 @@ const TransactionsList = ({ userId }) => {
         {/* Transaction Summary Stats */}
         <Row className="g-3 mb-4">
           <Col md={3}>
-            <Card className="stat-card border-0 shadow-sm bg-success bg-opacity-10">
+            <Card className="stat-card border-1 border-success bg-success bg-opacity-10">
               <Card.Body className="p-3">
                 <h6 className="text-success fw-bold mb-1">Successful</h6>
                 <h4 className="text-success mb-0">
-                  {transactions.filter(t => t.status === 'success').length}
+                  {safeTransactions.filter(t => (t.status || '').toLowerCase() === 'success').length}
                 </h4>
               </Card.Body>
             </Card>
           </Col>
           <Col md={3}>
-            <Card className="stat-card border-0 shadow-sm bg-danger bg-opacity-10">
+            <Card className="stat-card border-1 border-danger bg-danger bg-opacity-10">
               <Card.Body className="p-3">
                 <h6 className="text-danger fw-bold mb-1">Failed</h6>
                 <h4 className="text-danger mb-0">
-                  {transactions.filter(t => t.status === 'rejected').length}
+                  {safeTransactions.filter(t => (t.status || '').toLowerCase() === 'rejected').length}
                 </h4>
               </Card.Body>
             </Card>
           </Col>
           <Col md={6}>
-            <Card className="stat-card border-0 shadow-sm bg-primary bg-opacity-10">
+            <Card className="stat-card border-1 border-primary bg-primary bg-opacity-10">
               <Card.Body className="p-3">
                 <h6 className="text-primary fw-bold mb-1">Total Amount</h6>
                 <h4 className="text-primary mb-0">{formatCurrency(totalAmount)}</h4>
@@ -201,78 +158,97 @@ const TransactionsList = ({ userId }) => {
 
         {/* Transactions Cards Section */}
         <Row className="g-4">
-          {filteredTransactions.length > 0 ? (
-            filteredTransactions.map((transaction) => (
-              <Col key={transaction.transactionId} lg={6} className="mb-3">
-                <Card className="transaction-card h-100 border-0 shadow-sm hover-shadow">
-                  <Card.Body className="p-4">
-                    {/* Transaction ID and Status */}
-                    <div className="d-flex justify-content-between align-items-start mb-3">
-                      <div>
-                        <h5 className="transaction-id mb-2 fw-bold">{transaction.transactionId}</h5>
-                        <p className="transaction-type text-muted small mb-0">{ transaction.policyId  }</p>
+          {isLoading ? (
+            <Col xs={12}>
+              <div className="empty-state text-center py-5">
+                <h4 className="text-muted">Loading transactions...</h4>
+              </div>
+            </Col>
+          ) : filteredTransactions.length > 0 ? (
+            filteredTransactions.map((transaction) => {
+              const normalizedStatus = (transaction.status || '').toLowerCase();
+              const amountClass = normalizedStatus === 'success'
+                ? 'text-success'
+                : normalizedStatus === 'rejected'
+                  ? 'text-danger'
+                  : 'text-warning';
+              const processedDate = transaction.processedDate;
+              const formattedDate = processedDate
+                ? new Date(processedDate).toLocaleDateString()
+                : 'Pending';
+              const reference = transaction.utrNumber || 'No Reference available';
+              const bankName = transaction.payoutDetails?.bankName || '—';
+              const policyId = transaction.policyId || '—';
+              const description = transaction.failureReason || 'Transaction details available';
+
+              return (
+                <Col key={transaction.transactionId} lg={6} className="mb-3">
+                  <Card className="transaction-card h-100 border-0 shadow-sm hover-shadow">
+                    <Card.Body className="p-4">
+                      {/* Transaction ID and Status */}
+                      <div className="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                          <h5 className="transaction-id mb-2 fw-bold">{transaction.transactionId}</h5>
+                          {/* <p className="transaction-type text-muted small mb-0">{policyId}</p> */}
+                        </div>
+                        <div className="text-end">
+                          {getStatusIcon(transaction.status)}
+                          <br />
+                          {getStatusBadge(transaction.status)}
+                        </div>
                       </div>
-                      <div className="text-end">
-                        {getStatusIcon(transaction.status)}
-                        <br />
-                        {getStatusBadge(transaction.status)}
+
+                      {/* Amount Highlight */}
+                      <div className="amount-section mb-3 pb-3 border-bottom">
+                        <h4 className={`mb-1 ${amountClass}`}>
+                          {formatCurrency(transaction.approvedAmount ?? transaction.claimedAmount ?? 0)}
+                        </h4>
+                        <p className="detail-label mb-0">Settlement Amount</p>
                       </div>
-                    </div>
 
-                    {/* Amount Highlight */}
-                    <div className="amount-section mb-3 pb-3 border-bottom">
-                      <h4 className={`mb-1 ₹{transaction.status === 'Successful' ? 'text-success' : 'text-danger'}`}>
-                        {formatCurrency(transaction.amount)}
-                      </h4>
-                      <p className="detail-label mb-0">Transaction Amount</p>
-                    </div>
+                      {/* Transaction Details */}
+                      <div className="transaction-details mb-3 pb-3 border-bottom">
+                        <Row className="g-2">
+                          <Col xs={4}>
+                            <p className="detail-label mb-1">Date & Time</p>
+                            <p className="detail-value small">{formattedDate}</p>
+                          </Col>
+                          <Col xs={4}>
+                            <p className="detail-label mb-1">Reference</p>
+                            <p className="detail-value small fw-bold">{reference}</p>
+                          </Col>
+                          <Col xs={4}>
+                            <p className="detail-label mb-1">Bank Name</p>
+                            <p className="detail-value small">{bankName}</p>
+                          </Col>
+                          {/* <Col xs={6}>
+                            <p className="detail-label mb-1">Policy ID</p>
+                            <p className="detail-value small">{policyId}</p>
+                          </Col> */}
+                          <Col xs={12}>
+                            <p className="detail-label mb-1">Description</p>
+                            <p className="detail-value small">{description}</p>
+                          </Col>
+                        </Row>
+                      </div>
 
-                    {/* Transaction Details */}
-                    <div className="transaction-details mb-3 pb-3 border-bottom">
-                      <Row className="g-2">
-                        <Col xs={6}>
-                          <p className="detail-label mb-1">Date & Time</p>
-                          <p className="detail-value small">{transaction.paymentDetails ?. 
-                                  processedDate ? 
-                                  new Date(transaction.paymentDetails.processedDate).toLocaleDateString() 
-                                  : 'Pending'
-                        }</p>
-                        </Col>
-                        <Col xs={6}>
-                          <p className="detail-label mb-1">Reference</p>
-                          <p className="detail-value small fw-bold">{transaction.paymentDetails?.utrNumber || "No Reference available"}</p>
-                        </Col>
-                        <Col xs={6}>
-                          <p className="detail-label mb-1">Bank Account</p>
-                          <p className="detail-value small">{transaction.paymentDetails?.bankName}</p>
-                        </Col>
-                        <Col xs={6}>
-                          <p className="detail-label mb-1">Policy ID</p>
-                          <p className="detail-value small">{transaction.policyId}</p>
-                        </Col>
-                        <Col xs={12}>
-                          <p className="detail-label mb-1">Description</p>
-                          <p className="detail-value small">{transaction.failureReason || "Transaction Successful"}</p>
-                        </Col>
-                      </Row>
-                    </div>
-
-                    {/* View Button with Icon */}
-                    <div className="d-grid">
-                      <Button
-                        variant="outline-primary"
-                        onClick={() => handleViewTransaction(transaction.transactionId)}
-                        className="btn-view-transaction"
-                        title="View detailed transaction summary"
-                      >
-                        <FileEarmarkSpreadsheet size={18} className="me-2" />
-                        View Details
-                      </Button>
-                    </div>
-                  </Card.Body>
-                </Card>
-              </Col>
-            ))
+                      {/* View Button with Icon */}
+                      <div className="d-grid">
+                        <Button
+                          variant="outline-primary"
+                          onClick={() => handleViewTransaction(transaction.transactionId)}
+                          className="btn-view-transaction"
+                          title="View detailed transaction summary"
+                        >
+                          <FileEarmarkSpreadsheet size={18} className="me-2" />
+                          View Details
+                        </Button>
+                      </div>
+                    </Card.Body>
+                  </Card>
+                </Col>
+              );
+            })
           ) : (
             <Col xs={12}>
               <div className="empty-state text-center py-5">

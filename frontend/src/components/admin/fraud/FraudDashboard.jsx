@@ -2,10 +2,10 @@ import React, { useMemo, useState, useEffect } from "react";
 import { Row, Col, Form, Button, Spinner, Alert, Card, Table } from "react-bootstrap";
 import { FaShieldAlt, FaDownload, FaFileDownload, FaEye } from "react-icons/fa";
 import FraudPDFService from './FraudPDFService';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
-export default function FraudAlert() {
+export default function FraudDashboard() {
     const [allFrauds, setAllFrauds] = useState([]);
-    const [allUsers, setAllUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selected, setSelected] = useState(null);
@@ -16,14 +16,15 @@ export default function FraudAlert() {
         const fetchData = async () => {
             try {
                 setLoading(true);
-                const [fraudsRes, usersRes] = await Promise.all([
-                    fetch('http://localhost:5000/allFrauds'),
-                    fetch('http://localhost:5000/users')
-                ]);
+                const fraudsRes = await fetch(API_ENDPOINTS.FRAUDS.GET_ALL());
                 const fraudsData = await fraudsRes.json();
-                const usersData = await usersRes.json();
-                setAllFrauds(fraudsData);
-                setAllUsers(usersData);
+                
+                // Parse wrapped response format: {success, message, data: {totalCount, alerts: [...]}, error, timestamp}
+                if (fraudsData.success && fraudsData.data && fraudsData.data.alerts) {
+                    setAllFrauds(fraudsData.data.alerts);
+                } else {
+                    setAllFrauds([]);
+                }
                 setLoading(false);
             } catch (err) {
                 console.error('Error fetching fraud alerts:', err);
@@ -47,14 +48,14 @@ export default function FraudAlert() {
     };
 
     const getRiskLevel = (fraud) => {
-        return fraud.fraudInfo?.riskLevel || 'Low';
+        return fraud.riskLevel || 'LOW';
     };
 
     const getRiskBadge = (risk) => {
         const colors = {
-            'High': '#d32f2f',
-            'Medium': '#f57c00',
-            'Low': '#666'
+            'HIGH': '#d32f2f',
+            'MEDIUM': '#f57c00',
+            'LOW': '#666'
         };
         return (
             <span 
@@ -70,7 +71,7 @@ export default function FraudAlert() {
                     textAlign: 'center'
                 }}
             >
-                {risk.toUpperCase()}
+                {risk}
             </span>
         );
     };
@@ -78,18 +79,17 @@ export default function FraudAlert() {
     // Transform frauds into report format
     const fraudsReport = useMemo(() => {
         return allFrauds.map(fraud => ({
+            id: fraud.id,
             FraudID: fraud.fraudId,
             ClaimID: fraud.claimId,
-            PolicyholderName: fraud.policyholderName,
-            PolicyholderID: fraud.policyholderId,
             PolicyNumber: fraud.policyNumber,
+            UserId: fraud.userId,
             Risk: getRiskLevel(fraud),
-            FraudType: fraud.fraudInfo?.fraudType || 'N/A',
-            Observations: fraud.fraudInfo?.observations || 'No observations',
+            FraudType: fraud.fraudType || 'N/A',
+            Observations: fraud.observations || 'No observations',
             Status: fraud.status,
-            InvestigationStatus: fraud.investigationStatus,
             CreatedAt: fraud.createdAt,
-            LastUpdated: fraud.lastUpdated
+            UpdatedAt: fraud.updatedAt
         }));
     }, [allFrauds]);
 
@@ -102,7 +102,7 @@ export default function FraudAlert() {
         }
 
         return [...filtered].sort((a, b) => {
-            const riskOrder = { High: 0, Medium: 1, Low: 2 };
+            const riskOrder = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
             switch (sortBy) {
                 case 'risk':
@@ -120,14 +120,14 @@ export default function FraudAlert() {
     // Calculate stats
     const stats = useMemo(() => {
         const totalCases = fraudsReport.length;
-        const highRisk = fraudsReport.filter((f) => f.Risk === "High").length;
-        const mediumRisk = fraudsReport.filter((f) => f.Risk === "Medium").length;
-        const underInvestigation = fraudsReport.filter((f) => f.Status === "Under Investigation").length;
+        const highRisk = fraudsReport.filter((f) => f.Risk === "HIGH").length;
+        const mediumRisk = fraudsReport.filter((f) => f.Risk === "MEDIUM").length;
+        const confirmed = fraudsReport.filter((f) => f.Status === "CONFIRMED").length;
         return {
             totalCases,
             highRisk,
             mediumRisk,
-            underInvestigation,
+            confirmed,
         };
     }, [fraudsReport]);
 
@@ -161,11 +161,10 @@ export default function FraudAlert() {
 
     function handleGenerateReport() {
         const csvContent = [
-            ['Fraud ID', 'Claim ID', 'Policyholder', 'Policy Number', 'Risk Level', 'Fraud Type', 'Status', 'Flagged Date'],
+            ['Fraud ID', 'Claim ID', 'Policy Number', 'Risk Level', 'Fraud Type', 'Status', 'Flagged Date'],
             ...sortedAndFilteredFrauds.map(f => [
                 f.FraudID,
                 f.ClaimID,
-                f.PolicyholderName,
                 f.PolicyNumber,
                 f.Risk,
                 f.FraudType,
@@ -228,9 +227,9 @@ export default function FraudAlert() {
                     <Card style={{ border: '1px solid #e0e0e0', borderRadius: '8px' }}>
                         <Card.Body className="text-center p-4">
                             <div style={{ fontSize: '0.8rem', color: '#666', textTransform: 'uppercase', marginBottom: '8px', fontWeight: '600' }}>
-                                Under Investigation
+                                Confirmed
                             </div>
-                            <h3 style={{ fontWeight: '600', color: '#1976d2', margin: 0 }}>{stats.underInvestigation}</h3>
+                            <h3 style={{ fontWeight: '600', color: '#1976d2', margin: 0 }}>{stats.confirmed}</h3>
                         </Card.Body>
                     </Card>
                 </Col>
@@ -258,9 +257,8 @@ export default function FraudAlert() {
                                 style={{ border: '1px solid #e0e0e0', borderRadius: '8px' }}
                             >
                                 <option value="all">All Status</option>
-                                <option value="investigation">Under Investigation</option>
-                                <option value="confirmed">Confirmed Fraud</option>
-                                <option value="cleared">Cleared</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="rejected">Rejected</option>
                             </Form.Select>
                         </Col>
                         <Col md={6} className="text-end">
@@ -286,7 +284,7 @@ export default function FraudAlert() {
                             <tr>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Fraud ID</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Claim ID</th>
-                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Policyholder</th>
+                                <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Policy Number</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px', textAlign: 'center' }}>Risk</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px' }}>Fraud Type</th>
                                 <th style={{ fontWeight: '600', fontSize: '0.85rem', color: '#666', padding: '12px', textAlign: 'center' }}>Status</th>
@@ -294,7 +292,7 @@ export default function FraudAlert() {
                             </tr>
                         </thead>
                         <tbody>
-                            {sortedAndFilteredFrauds.length > 0 ? sortedAndFilteredFrauds.map((f, index) => (
+                            {sortedAndFilteredFrauds.length > 0 ? sortedAndFilteredFrauds.map((f) => (
                                 <tr key={f.FraudID} style={{ borderBottom: '1px solid #f0f0f0' }}>
                                     <td style={{ fontWeight: '600', fontSize: '0.9rem', color: '#1a1a1a', padding: '12px' }}>
                                         {f.FraudID}
@@ -303,9 +301,9 @@ export default function FraudAlert() {
                                         {f.ClaimID}
                                     </td>
                                     <td style={{ fontSize: '0.9rem', color: '#1a1a1a', padding: '12px' }}>
-                                        <div style={{ fontWeight: '600' }}>{f.PolicyholderName}</div>
+                                        <div style={{ fontWeight: '600' }}>{f.PolicyNumber}</div>
                                         <div style={{ fontSize: '0.75rem', color: '#666' }}>
-                                            {f.PolicyNumber}
+                                            User ID: {f.UserId}
                                         </div>
                                     </td>
                                     <td style={{ padding: '12px', textAlign: 'center' }}>
@@ -319,8 +317,8 @@ export default function FraudAlert() {
                                     </td>
                                     <td style={{ fontSize: '0.85rem', color: '#666', padding: '12px', textAlign: 'center' }}>
                                         <span style={{
-                                            backgroundColor: f.Status === 'Under Investigation' ? '#fff3cd' : '#d1ecf1',
-                                            color: f.Status === 'Under Investigation' ? '#856404' : '#0c5460',
+                                            backgroundColor: f.Status === 'CONFIRMED' ? '#d4edda' : '#f8d7da',
+                                            color: f.Status === 'CONFIRMED' ? '#155724' : '#721c24',
                                             padding: '4px 12px',
                                             borderRadius: '4px',
                                             fontSize: '0.75rem',
@@ -355,7 +353,7 @@ export default function FraudAlert() {
                                                 ActionBy: 'Admin',
                                                 Timestamp: formatDate(f.CreatedAt),
                                                 Comments: `Fraud Type: ${f.FraudType}, Observations: ${f.Observations}`,
-                                                ComplianceStatus: f.InvestigationStatus
+                                                ComplianceStatus: f.Status
                                             }}>
                                                 <Button
                                                     size="sm"
@@ -447,9 +445,8 @@ export default function FraudAlert() {
                                     <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.ClaimID}</div>
                                 </Col>
                                 <Col md={6}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Policyholder</div>
-                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.PolicyholderName}</div>
-                                    <div style={{ fontSize: '0.75rem', color: '#666' }}>ID: {selected.PolicyholderID}</div>
+                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>User ID</div>
+                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.UserId}</div>
                                 </Col>
                                 <Col md={6}>
                                     <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Policy Number</div>
@@ -481,16 +478,12 @@ export default function FraudAlert() {
                                     <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{selected.Status}</div>
                                 </Col>
                                 <Col md={6}>
-                                    <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Investigation Status</div>
-                                    <div style={{ fontWeight: '600', color: '#f57c00' }}>{selected.InvestigationStatus}</div>
-                                </Col>
-                                <Col md={6}>
                                     <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Flagged Date</div>
                                     <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{formatDate(selected.CreatedAt)}</div>
                                 </Col>
                                 <Col md={6}>
                                     <div style={{ fontSize: '0.85rem', color: '#666', marginBottom: '4px' }}>Last Updated</div>
-                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{formatDate(selected.LastUpdated)}</div>
+                                    <div style={{ fontWeight: '600', color: '#1a1a1a' }}>{formatDate(selected.UpdatedAt)}</div>
                                 </Col>
                             </Row>
                         </Card.Body>

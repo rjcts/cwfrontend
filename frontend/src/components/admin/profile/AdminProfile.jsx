@@ -161,7 +161,7 @@ const AdminProfile = () => {
           </div>
 
           {/* Action Button */}
-          <div className="d-flex justify-content-end mt-5 pt-4" style={{ borderTop: `1px solid ${COLORS.border}` }}>
+          {/* <div className="d-flex justify-content-end mt-5 pt-4" style={{ borderTop: `1px solid ${COLORS.border}` }}>
             <Button 
               variant="link" 
               onClick={() => setShowEditModal(true)}
@@ -174,7 +174,7 @@ const AdminProfile = () => {
             >
               Request Profile Update
             </Button>
-          </div>
+          </div> */}
         </div>
 
         {/* Statistics Cards */}

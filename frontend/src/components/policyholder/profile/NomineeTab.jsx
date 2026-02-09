@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatAddress } from '../../../utils/formatters.js';
 
 const styles = {
   headerSection: {
@@ -52,7 +53,6 @@ const styles = {
   }
 };
 
-// Reusable component for displaying a detail item in a column
 const DetailItem = ({ label, value, size = 6, boldLabel = false, icon }) => (
   <div className={`col-md-${size} mb-3`}>
     <div style={styles.infoRow}>
@@ -66,6 +66,26 @@ const DetailItem = ({ label, value, size = 6, boldLabel = false, icon }) => (
     </div>
   </div>
 );
+
+const buildAddressString = (address) => {
+  if (!address) return '';
+  const parts = [
+    address.roomNo,
+    address.street,
+    address.city,
+    address.state,
+    address.zipCode
+  ].filter(Boolean);
+  return parts.join(', ');
+};
+
+const formatEnumValue = (value) => {
+  if (!value) return '';
+  return value
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+};
 
 const NomineeTab = ({ nomineeDetails, setShowNomineeModal }) => (
   <>
@@ -94,7 +114,6 @@ const NomineeTab = ({ nomineeDetails, setShowNomineeModal }) => (
     
     {nomineeDetails?.name ? (
       <>
-        {/* Personal Information */}
         <div style={styles.sectionCard}>
           <div style={styles.sectionHeader}>
             <h6 className="fw-bold mb-0 text-dark">
@@ -107,13 +126,16 @@ const NomineeTab = ({ nomineeDetails, setShowNomineeModal }) => (
             <DetailItem label="Relationship" value={nomineeDetails.relation} size={4} icon="bi-people-fill" />
             <DetailItem label="Contact Number" value={nomineeDetails.contactNo} size={4} icon="bi-telephone-fill" />
             <DetailItem label="Date of Birth" value={nomineeDetails.dob} size={4} icon="bi-calendar-heart" />
-            <DetailItem label="Gender" value={nomineeDetails.gender} size={4} icon="bi-gender-ambiguous" />
-            <DetailItem label="Marital Status" value={nomineeDetails.maritalStatus} size={4} icon="bi-heart-fill" />
-            <DetailItem label="Address" value={nomineeDetails.address} size={12} icon="bi-geo-alt-fill" />
+            <DetailItem label="Gender" value={formatEnumValue(nomineeDetails.gender)} size={4} icon="bi-gender-ambiguous" />
+            <DetailItem label="Martial Status" value={formatEnumValue(nomineeDetails.martialStatus)} size={4} icon="bi-heart-fill" />
+            <DetailItem label="Room/Flat No" value={nomineeDetails.address?.roomNo} size={4} icon="bi-door-closed" />
+            <DetailItem label="Street/Locality" value={nomineeDetails.address?.street} size={4} icon="bi-geo-alt-fill" />
+            <DetailItem label="City" value={nomineeDetails.address?.city} size={4} icon="bi-building" />
+            <DetailItem label="State" value={nomineeDetails.address?.state} size={4} icon="bi-map" />
+            <DetailItem label="ZIP Code" value={nomineeDetails.address?.zipCode} size={4} icon="bi-mailbox" />
           </div>
         </div>
 
-        {/* Bank Details */}
         {nomineeDetails.bankDetails && (
           <div style={styles.sectionCard}>
             <div style={styles.sectionHeader}>
@@ -158,3 +180,4 @@ const NomineeTab = ({ nomineeDetails, setShowNomineeModal }) => (
 );
 
 export default NomineeTab;
+

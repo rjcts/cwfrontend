@@ -81,15 +81,15 @@ const PayoutDetails = () => {
             <input
               type="text"
               className="form-control"
-              style={getInputStyle(errors.payout?.accountHolderName)}
+              style={getInputStyle(errors.payoutDetails?.accountHolderName)}
               placeholder="Full name as per bank records"
-              {...register("payout.accountHolderName", {
+              {...register("payoutDetails.accountHolderName", {
                 required: "Account holder name is required",
                 minLength: { value: 2, message: "Name must be at least 2 characters" },
-                onBlur: async () => { await trigger("payout.accountHolderName"); },
+                onBlur: async () => { await trigger("payoutDetails.accountHolderName"); },
               })}
             />
-            <ErrorMessage error={errors.payout?.accountHolderName} />
+            <ErrorMessage error={errors.payoutDetails?.accountHolderName} />
           </div>
 
           {/* Bank Account Number */}
@@ -98,18 +98,18 @@ const PayoutDetails = () => {
             <input
               type="text"
               className="form-control"
-              style={getInputStyle(errors.payout?.accountNumber)}
+              style={getInputStyle(errors.payoutDetails?.accountNumber)}
               placeholder="Enter 9–18 digit number"
-              {...register("payout.accountNumber", {
+              {...register("payoutDetails.accountNumber", {
                 required: "Account number is required",
                 pattern: {
                   value: /^\d{9,18}$/,
                   message: "Enter a valid account number (9–18 digits)",
                 },
-                onBlur: async () => { await trigger("payout.accountNumber"); },
+                onBlur: async () => { await trigger("payoutDetails.accountNumber"); },
               })}
             />
-            <ErrorMessage error={errors.payout?.accountNumber} />
+            <ErrorMessage error={errors.payoutDetails?.accountNumber} />
           </div>
         </div>
 
@@ -121,15 +121,15 @@ const PayoutDetails = () => {
             <input
               type="text"
               className="form-control"
-              style={getInputStyle(errors.payout?.bankName)}
+              style={getInputStyle(errors.payoutDetails?.bankName)}
               placeholder="e.g., HDFC Bank, ICICI Bank"
-              {...register("payout.bankName", {
+              {...register("payoutDetails.bankName", {
                 required: "Bank name is required",
                 minLength: { value: 2, message: "Bank name must be at least 2 characters" },
-                onBlur: async () => { await trigger("payout.bankName"); },
+                onBlur: async () => { await trigger("payoutDetails.bankName"); },
               })}
             />
-            <ErrorMessage error={errors.payout?.bankName} />
+            <ErrorMessage error={errors.payoutDetails?.bankName} />
           </div>
 
           {/* IFSC Code */}
@@ -138,18 +138,18 @@ const PayoutDetails = () => {
             <input
               type="text"
               className="form-control"
-              style={getInputStyle(errors.payout?.ifscCode)}
+              style={getInputStyle(errors.payoutDetails?.ifscCode)}
               placeholder="e.g., HDFC0001234"
-              {...register("payout.ifscCode", {
+              {...register("payoutDetails.ifscCode", {
                 required: "IFSC code is required",
                 pattern: {
                   value: /^[A-Z]{4}0[A-Z0-9]{6}$/,
                   message: "Enter a valid IFSC (e.g., HDFC0001234)",
                 },
-                onBlur: async () => { await trigger("payout.ifscCode"); },
+                onBlur: async () => { await trigger("payoutDetails.ifscCode"); },
               })}
             />
-            <ErrorMessage error={errors.payout?.ifscCode} />
+            <ErrorMessage error={errors.payoutDetails?.ifscCode} />
           </div>
         </div>
 
@@ -160,15 +160,15 @@ const PayoutDetails = () => {
             <input
               type="text"
               className="form-control"
-              style={getInputStyle(errors.payout?.branchName)}
+              style={getInputStyle(errors.payoutDetails?.branchName)}
               placeholder="Enter locality or branch city"
-              {...register("payout.branchName", {
+              {...register("payoutDetails.branchName", {
                 required: "Branch name is required",
                 minLength: { value: 2, message: "Branch name must be at least 2 characters" },
-                onBlur: async () => { await trigger("payout.branchName"); },
+                onBlur: async () => { await trigger("payoutDetails.branchName"); },
               })}
             />
-            <ErrorMessage error={errors.payout?.branchName} />
+            <ErrorMessage error={errors.payoutDetails?.branchName} />
           </div>
         </div>
       </form>

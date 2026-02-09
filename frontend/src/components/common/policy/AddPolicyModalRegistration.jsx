@@ -3,6 +3,8 @@ import { Modal, Button, Card, Form, Row, Col, InputGroup } from 'react-bootstrap
 import { toast } from "react-hot-toast";
 import { useFormContext } from 'react-hook-form';
 import { getFullName, formatPremium } from '../../../utils/formatters';
+import { preExistingDiseasesList } from '../../../constants/preExistingDiseases';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
   const { getValues } = useFormContext();
@@ -24,81 +26,61 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
     if (show) {
       const fetchAll = async () => {
         try {
-          const [policiesRes, diseasesRes] = await Promise.all([
-            fetch('http://localhost:5000/allPolicies'),
-            fetch('http://localhost:5000/preExistingDiseases')
-          ]);
+          const policiesRes = await fetch(API_ENDPOINTS.POLICIES.GET_ALL());
+          
+          if (!policiesRes.ok) {
+            toast.error(`Failed to load policies: ${policiesRes.statusText}`);
+            return;
+          }
+          
           const policiesData = await policiesRes.json();
-          const diseasesData = await diseasesRes.json();
-          setAllPolicies(policiesData);
-          setPreExistingDiseases(diseasesData);
-        } catch {
-          toast.error("Failed to load policies.");
+          setAllPolicies(Array.isArray(policiesData) ? policiesData : policiesData.data || []);
+          // Use the imported pre-existing diseases list
+          setPreExistingDiseases(preExistingDiseasesList);
+        } catch (error) {
+          toast.error("Failed to load policies. Please try again.");
+          // Fallback to imported diseases list even on error
+          setPreExistingDiseases(preExistingDiseasesList);
         }
       };
       fetchAll();
     }
   }, [show]);
 
-  const fetchPolicyDetails = async (policyNumber) => {
-    try {
-      const res = await fetch(`http://localhost:5000/allPolicies?policyNumber=${policyNumber}`);
-      const data = await res.json();
-      if (data && data.length > 0) {
-        return data[0];
-      } else {
-        toast.error("Policy not found");
-        return null;
-      }
-    } catch {
-      toast.error("Failed to fetch policy details");
-      return null;
+  const handleSelectPolicy = (policy) => {
+    if (!policy || !policy.policyNumber) {
+      toast.error("Invalid policy selected");
+      return;
     }
-  };
 
-  const handleSelectPolicy = async (policy) => {
-    // Fetch full policy details
-    const policyDetails = await fetchPolicyDetails(policy.policyNumber);
-    if (!policyDetails) return;
-
-    setCurrentPolicyDetails(policyDetails);
+    setCurrentPolicyDetails(policy);
     
-    // Auto-populate self details ONLY for Individual policy type from registration form data
-    if (policyDetails.policyType === "Individual") {
-      const formData = getValues();
-      const personalData = formData?.personal;
+    const formData = getValues();
+    let fullName = "";
+    let dob = "";
+    
+    // Get form data - handle both registration (form fields) and logged-in (user object) scenarios
+    const personalData = formData?.personal;
+    
+    if (personalData) {
+      const firstName = personalData.firstName || "";
+      const middleName = personalData.middleName || "";
+      const lastName = personalData.lastName || "";
       
-      let fullName = "-";
-      let dob = "";
-      
-      if (personalData?.name) {
-        // Try to construct full name from first and last name
-        const firstName = personalData.name.firstName || "";
-        const middleName = personalData.name.middleName || "";
-        const lastName = personalData.name.lastName || "";
-        
-        if (firstName || lastName) {
-          fullName = [firstName, middleName, lastName].filter(Boolean).join(" ");
-        }
+      if (firstName || lastName) {
+        fullName = [firstName, middleName, lastName].filter(Boolean).join(" ").trim();
       }
       
-      if (personalData?.dateOfBirth) {
+      if (personalData.dateOfBirth) {
         dob = personalData.dateOfBirth;
       }
-      
-      setSelfDetails({
-        name: fullName,
-        dob: dob,
-        preExistingDiseases: []
-      });
-    } else {
-      // For non-Individual policies, clear self details
-      setSelfDetails({
-        name: "",
-        dob: "",
-        preExistingDiseases: []
-      });
     }
+    
+    setSelfDetails({
+      name: fullName,
+      dob: dob,
+      preExistingDiseases: []
+    });
     
     setShowConfigModal(true);
   };
@@ -106,19 +88,16 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
   const handleSavePolicy = () => {
     if (!currentPolicyDetails) return;
 
-    // Validate validity dates
     if (!policyStartDate || !policyEndDate) {
       toast.error("Please enter both start and end dates for policy validity");
       return;
     }
 
-    // Validate date range
     if (new Date(policyStartDate) >= new Date(policyEndDate)) {
       toast.error("End date must be after start date");
       return;
     }
 
-    // Validate pre-existing diseases for self
     if (selfDetails.preExistingDiseases.length === 0) {
       toast.error("Please select pre-existing diseases (select 'None' if not applicable)");
       return;
@@ -128,34 +107,30 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
       policyNumber: currentPolicyDetails.policyNumber,
       policyName: currentPolicyDetails.policyName,
       policyType: currentPolicyDetails.policyType,
-      status: "Active",
+      premium: currentPolicyDetails.premium,
+      status: "ACTIVE",
       totalSumInsured: currentPolicyDetails.coverageAmount,
       remainingBalance: currentPolicyDetails.coverageAmount,
-      validity: {
-        startDate: policyStartDate,
-        endDate: policyEndDate
-      }
+      startDate: policyStartDate,
+      endDate: policyEndDate
     };
 
-    // Create insured members array with self as first member
     const allInsuredMembers = [
       {
-        memberId: 0,
         name: selfDetails.name,
-        relationship: "Self",
+        relationship: "SELF",
         dob: selfDetails.dob,
         preExistingDiseases: selfDetails.preExistingDiseases
       }
     ];
 
-    // For Family Floater, validate and add family members
-    if (currentPolicyDetails.policyType === "Family Floater") {
+    if (currentPolicyDetails.policyType === "FAMILY_FLOATER" || 
+        currentPolicyDetails.policyType === "SENIOR_CITIZEN" || 
+        currentPolicyDetails.policyType === "GROUP") {
       if (insuredMembers.length === 0) {
-        toast.error("Family Floater policy requires at least one family member besides yourself");
+        toast.error(`${currentPolicyDetails.policyType.replace(/_/g, " ")} policy requires at least one family member besides yourself`);
         return;
       }
-
-      // Validate all member fields are filled
       for (let i = 0; i < insuredMembers.length; i++) {
         const member = insuredMembers[i];
         if (!member.name || !member.relationship || !member.dob) {
@@ -171,7 +146,6 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
       // Add family members to insured members
       insuredMembers.forEach((member, idx) => {
         allInsuredMembers.push({
-          memberId: idx + 1,
           name: member.name,
           relationship: member.relationship,
           dob: member.dob,
@@ -201,7 +175,7 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
     if (!currentPolicyDetails) return;
     
     // Max members should account for self + family members
-    const maxFamilyMembers = currentPolicyDetails.maxInsuredMembers - 1; // -1 for self
+    const maxFamilyMembers = (currentPolicyDetails.maxInsuredMembers || 5) - 1; // -1 for self, default to 5
     
     if (insuredMembers.length >= maxFamilyMembers) {
       toast.error(`Maximum ${maxFamilyMembers} family members allowed (plus yourself)`);
@@ -375,7 +349,7 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
                   disabled
                   required
                 />
-                <small className="text-muted">Auto-populated from your profile</small>
+                <small className="text-muted">{selfDetails.name ? "Auto-populated from your profile" : "Will be populated from your registration details"}</small>
               </div>
               <div className="col-md-6">
                 <label style={labelStyle}>Date of Birth <span className="text-danger">*</span></label>
@@ -387,41 +361,56 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
                   disabled
                   required
                 />
-                <small className="text-muted">Auto-populated from your profile</small>
+                <small className="text-muted">{selfDetails.dob ? "Auto-populated from your profile" : "Will be populated from your registration details"}</small>
+              </div>
+              <div className="col-md-4">
+                <label style={labelStyle}>Relationship <span className="text-danger">*</span></label>
+                <input 
+                  type="text"
+                  className="form-control"
+                  style={getInputStyle()}
+                  value="SELF"
+                  disabled
+                  required
+                />
               </div>
               <div className="col-md-12">
                 <label style={labelStyle}>Pre-Existing Diseases <span className="text-danger">*</span></label>
-                <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto', backgroundColor: 'white' }}>
-                  {preExistingDiseases.map((disease) => (
-                    <div key={disease.id} className="form-check mb-2">
-                      <input
-                        className="form-check-input"
-                        type="checkbox"
-                        id={`self-disease-${disease.id}`}
-                        checked={selfDetails.preExistingDiseases.includes(disease.name)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            // If "None" is selected, clear all others
-                            if (disease.name === "None") {
-                              setSelfDetails({...selfDetails, preExistingDiseases: ["None"]});
-                            } else {
-                              // Remove "None" if another disease is selected
-                              const filtered = selfDetails.preExistingDiseases.filter(d => d !== "None");
-                              setSelfDetails({...selfDetails, preExistingDiseases: [...filtered, disease.name]});
-                            }
-                          } else {
-                            setSelfDetails({
-                              ...selfDetails, 
-                              preExistingDiseases: selfDetails.preExistingDiseases.filter(d => d !== disease.name)
-                            });
-                          }
-                        }}
-                      />
-                      <label className="form-check-label" htmlFor={`self-disease-${disease.id}`}>
-                        {disease.name}
-                      </label>
-                    </div>
-                  ))}
+                <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto', backgroundColor: 'white' }}>
+                  <div className="row g-2">
+                    {preExistingDiseases.map((disease) => (
+                      <div key={disease.id} className="col-md-6">
+                        <div className="form-check">
+                          <input
+                            className="form-check-input"
+                            type="checkbox"
+                            id={`self-disease-${disease.id}`}
+                            checked={selfDetails.preExistingDiseases.includes(disease.name)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                // If "None" is selected, clear all others
+                                if (disease.name === "None") {
+                                  setSelfDetails({...selfDetails, preExistingDiseases: ["None"]});
+                                } else {
+                                  // Remove "None" if another disease is selected
+                                  const filtered = selfDetails.preExistingDiseases.filter(d => d !== "None");
+                                  setSelfDetails({...selfDetails, preExistingDiseases: [...filtered, disease.name]});
+                                }
+                              } else {
+                                setSelfDetails({
+                                  ...selfDetails, 
+                                  preExistingDiseases: selfDetails.preExistingDiseases.filter(d => d !== disease.name)
+                                });
+                              }
+                            }}
+                          />
+                          <label className="form-check-label" htmlFor={`self-disease-${disease.id}`} style={{ fontSize: '0.9rem', cursor: 'pointer' }}>
+                            {disease.name}
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 {selfDetails.preExistingDiseases.length > 0 && (
                   <small className="text-muted mt-2 d-block">
@@ -435,22 +424,22 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
           {/* Individual Policy - Simple confirmation message */}
           
 
-          {/* Insured Members - Only for Family Floater */}
-          {currentPolicyDetails.policyType === "Family Floater" && (
+          {/* Insured Members - For FAMILY_FLOATER, SENIOR_CITIZEN, and GROUP policies */}
+          {(currentPolicyDetails.policyType === "FAMILY_FLOATER" || 
+            currentPolicyDetails.policyType === "SENIOR_CITIZEN" || 
+            currentPolicyDetails.policyType === "GROUP") && (
             <>
-              
-              
               <h6 className="mb-3">
-                Family Members 
+                Insured Members 
                 <span className="badge bg-secondary ms-2" style={{ fontSize: '0.7rem' }}>
-                  {insuredMembers.length} / {currentPolicyDetails.maxInsuredMembers - 1}
+                  {insuredMembers.length} / {Math.max(1, (currentPolicyDetails.maxInsuredMembers || 5) - 1)}
                 </span>
               </h6>
               
               {insuredMembers.map((member, idx) => (
                 <div key={idx} className="border rounded p-3 mb-3">
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <strong>Family Member {idx + 1}</strong>
+                    <strong>Insured Member {idx + 1}</strong>
                     <button 
                       type="button"
                       className="btn btn-sm btn-outline-danger"
@@ -483,13 +472,15 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
                         required
                       >
                         <option value="">Select relationship</option>
-                        <option value="Spouse">Spouse</option>
-                        <option value="Son">Son</option>
-                        <option value="Daughter">Daughter</option>
-                        <option value="Father">Father</option>
-                        <option value="Mother">Mother</option>
-                        <option value="Brother">Brother</option>
-                        <option value="Sister">Sister</option>
+                        <option value="MOTHER">Mother</option>
+                        <option value="FATHER">Father</option>
+                        <option value="SPOUSE">Spouse</option>
+                        <option value="SON">Son</option>
+                        <option value="DAUGHTER">Daughter</option>
+                        <option value="SIBLING">Sibling</option>
+                        <option value="GRANDPARENT">Grandparent</option>
+                        <option value="GRANDCHILD">Grandchild</option>
+                        <option value="OTHER">Other</option>
                       </select>
                     </div>
                     <div className="col-md-4">
@@ -505,39 +496,43 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
                     </div>
                     <div className="col-md-12">
                       <label style={labelStyle}>Pre-Existing Diseases <span className="text-danger">*</span></label>
-                      <div className="border rounded p-3" style={{ maxHeight: '150px', overflowY: 'auto', backgroundColor: 'white' }}>
-                        {preExistingDiseases.map((disease) => (
-                          <div key={disease.id} className="form-check mb-2">
-                            <input
-                              className="form-check-input"
-                              type="checkbox"
-                              id={`member-${idx}-disease-${disease.id}`}
-                              checked={member.preExistingDiseases?.includes(disease.name) || false}
-                              onChange={(e) => {
-                                const currentDiseases = member.preExistingDiseases || [];
-                                if (e.target.checked) {
-                                  // If "None" is selected, clear all others
-                                  if (disease.name === "None") {
-                                    updateInsuredMember(idx, 'preExistingDiseases', ["None"]);
-                                  } else {
-                                    // Remove "None" if another disease is selected
-                                    const filtered = currentDiseases.filter(d => d !== "None");
-                                    updateInsuredMember(idx, 'preExistingDiseases', [...filtered, disease.name]);
-                                  }
-                                } else {
-                                  updateInsuredMember(
-                                    idx, 
-                                    'preExistingDiseases', 
-                                    currentDiseases.filter(d => d !== disease.name)
-                                  );
-                                }
-                              }}
-                            />
-                            <label className="form-check-label" htmlFor={`member-${idx}-disease-${disease.id}`}>
-                              {disease.name}
-                            </label>
-                          </div>
-                        ))}
+                      <div className="border rounded p-3" style={{ maxHeight: '250px', overflowY: 'auto', backgroundColor: 'white' }}>
+                        <div className="row g-2">
+                          {preExistingDiseases.map((disease) => (
+                            <div key={disease.id} className="col-md-6">
+                              <div className="form-check">
+                                <input
+                                  className="form-check-input"
+                                  type="checkbox"
+                                  id={`member-${idx}-disease-${disease.id}`}
+                                  checked={member.preExistingDiseases?.includes(disease.name) || false}
+                                  onChange={(e) => {
+                                    const currentDiseases = member.preExistingDiseases || [];
+                                    if (e.target.checked) {
+                                      // If "None" is selected, clear all others
+                                      if (disease.name === "None") {
+                                        updateInsuredMember(idx, 'preExistingDiseases', ["None"]);
+                                      } else {
+                                        // Remove "None" if another disease is selected
+                                        const filtered = currentDiseases.filter(d => d !== "None");
+                                        updateInsuredMember(idx, 'preExistingDiseases', [...filtered, disease.name]);
+                                      }
+                                    } else {
+                                      updateInsuredMember(
+                                        idx, 
+                                        'preExistingDiseases', 
+                                        currentDiseases.filter(d => d !== disease.name)
+                                      );
+                                    }
+                                  }}
+                                />
+                                <label className="form-check-label" htmlFor={`member-${idx}-disease-${disease.id}`} style={{ fontSize: '0.9rem', cursor: 'pointer' }}>
+                                  {disease.name}
+                                </label>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                       {member.preExistingDiseases && member.preExistingDiseases.length > 0 && (
                         <small className="text-muted mt-2 d-block">
@@ -549,20 +544,20 @@ const AddPolicyModalRegistration = ({ show, handleClose, onAdd }) => {
                 </div>
               ))}
 
-              {insuredMembers.length < (currentPolicyDetails.maxInsuredMembers - 1) && (
+              {insuredMembers.length < ((currentPolicyDetails.maxInsuredMembers || 5) - 1) && (
                 <button 
                   type="button"
                   className="btn btn-primary btn-sm"
                   onClick={addInsuredMember}
                 >
-                  <i className="bi bi-plus-circle me-1"></i> Add Family Member
+                  <i className="bi bi-plus-circle me-1"></i> Add Insured Member
                 </button>
               )}
 
               {insuredMembers.length === 0 && (
                 <div className="text-center text-muted py-3" style={{ fontSize: '0.9rem' }}>
                   <i className="bi bi-people me-2"></i>
-                  No family members added yet. Click "Add Family Member" to begin.
+                  No insured members added yet. Click "Add Insured Member" to begin.
                 </div>
               )}
             </>

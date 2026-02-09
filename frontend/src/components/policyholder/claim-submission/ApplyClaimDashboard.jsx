@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm, FormProvider } from "react-hook-form";
 import toast from "react-hot-toast";
+import { Modal, Button, Spinner } from 'react-bootstrap';
+import API_ENDPOINTS from '../../../config/apiConfig';
+import { formatCurrency } from '../../../utils/formatters';
 
 import PatientIdentity from './steps/PatientIdentity.jsx';
 import HospitalizationDetails from './steps/HospitilizationDetails.jsx';
@@ -17,16 +20,18 @@ const ApplyClaimDashboard = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [policy, setPolicy] = useState();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successData, setSuccessData] = useState(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const claimId = useMemo(() => generateClaimId(), []);
   const { user } = useAuth();
 
   const methods = useForm({
     defaultValues: {
-      claimId: claimId,
-      policyholderId: user?.id || '',
+      policyholderId: user?.userId || '',
       policyNumber: policyNumber || '',
-      selectedPatients: [],
-      status: 'Pending',
+      patientName: '',
+      patients: [],
       hospitalDetails: {
         name: '',
         city: '',
@@ -44,9 +49,7 @@ const ApplyClaimDashboard = () => {
       billing: {
         totalBillAmount: 0,
         roomRentPerDay: 0,
-        claimedAmount: 0,
-        approvedAmount: 0,
-        transactionId: ''
+        claimedAmount: 0
       },
       attachedDocuments: [],
       isConfirmed: false
@@ -65,30 +68,62 @@ const ApplyClaimDashboard = () => {
     window.scrollTo(0,0);
     const getPolicyDetails = async () => {
       try {
-        // First, try to find the policy in user's registered policies
+        // First, find the policy in user's registered policies
         const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policyNumber);
         
         if (userPolicy) {
-          // If found in user's policies, fetch additional details from allPolicies if needed
-          const res = await fetch(`http://localhost:5000/allPolicies?policyNumber=${policyNumber}`);
-          const allPoliciesData = await res.json();
-          const policyDetails = allPoliciesData[0];
+          console.log("=== GET POLICY BY NUMBER ===");
+          console.log("Policy Number:", policyNumber);
           
-          // Merge user's policy data with allPolicies details
-          setPolicy({
-            ...userPolicy,
+          // Fetch complete policy details using the policy number from URL params
+          const res = await fetch(API_ENDPOINTS.POLICIES.GET_BY_NUMBER(policyNumber));
+          
+          if (!res.ok) {
+            console.warn(`Failed to fetch policy details (${res.status}). Using registered policy data.`);
+            // Use registered policy data if API call fails
+            setPolicy(userPolicy);
+            return;
+          }
+          
+          const responseJson = await res.json();
+          console.log("Fetched Policy Details:", responseJson);
+          
+          // API returns response in nested structure: { success, data: {...}, message, error, timestamp }
+          const policyDetails = responseJson?.data || responseJson;
+          console.log("Extracted Policy Data:", policyDetails);
+          
+          // Merge user's policy data with fetched policy details
+          const mergedPolicy = {
+            id: userPolicy.id,
+            policyNumber: userPolicy.policyNumber,
             policyName: policyDetails?.policyName || userPolicy.policyName,
-            coverageAmount: policyDetails?.coverageAmount || userPolicy.totalSumInsured,
             policyType: policyDetails?.policyType || userPolicy.policyType,
+            coverageAmount: policyDetails?.coverageAmount || userPolicy.totalSumInsured,
+            totalSumInsured: userPolicy.totalSumInsured,
+            premium: userPolicy.premium,
+            status: userPolicy.status,
+            startDate: userPolicy.startDate,
+            endDate: userPolicy.endDate,
+            remainingBalance: userPolicy.remainingBalance,
+            insuredMembers: userPolicy.insuredMembers || [],
             roomRentLimit: policyDetails?.roomRentLimit,
             coPayPercentage: policyDetails?.coPayPercentage,
             waitingPeriodDays: policyDetails?.waitingPeriodDays,
-          });
+            sumInsuredType: policyDetails?.sumInsuredType
+          };
+          
+          console.log("Final Merged Policy:", mergedPolicy);
+          setPolicy(mergedPolicy);
         } else {
           console.error("Policy not found in user's registered policies");
         }
       } catch (err) {
         console.error("Error fetching policy:", err);
+        // Fallback: Use registered policy if fetch fails
+        const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policyNumber);
+        if (userPolicy) {
+          setPolicy(userPolicy);
+        }
       }
     };
     
@@ -107,32 +142,36 @@ const ApplyClaimDashboard = () => {
 
   const onFinalSubmit = async (data) => {
     try {
+      setIsSubmitting(true);
       console.log("Form data received:", data);
       console.log("Attached documents:", data.attachedDocuments);
       
-      // Format the claim data to match allClaims structure
+      // Format the claim data to match API request structure exactly
       const claimData = {
-        claimId: data.claimId,
         policyholderId: data.policyholderId,
         policyNumber: data.policyNumber,
-        // Keep patientName for backward compatibility (comma-separated list)
-        patientName: data.selectedPatients && data.selectedPatients.length > 0 
-          ? data.selectedPatients.map(p => p.name).join(', ')
-          : '',
-        // Store full array of patient objects
-        patients: data.selectedPatients || [],
-        status: data.status || 'Pending',
+        patientName: data.patientName,
+        patients: data.patients || [],  // Array of patient IDs
         hospitalDetails: data.hospitalDetails,
         treatmentDetails: data.treatmentDetails,
-        billing: data.billing,
-        attachedDocuments: data.attachedDocuments || [],
-        submittedAt: new Date().toISOString()
+        billing: {
+          totalBillAmount: data.billing?.totalBillAmount || 0,
+          roomRentPerDay: data.billing?.roomRentPerDay || 0,
+          claimedAmount: data.billing?.claimedAmount || 0
+        },
+        attachedDocuments: (data.attachedDocuments || []).map(doc => ({
+          name: doc.name,
+          type: doc.type,  // Document type label (e.g., "Discharge Summary")
+          size: doc.size,
+          uploadedDate: doc.uploadedDate,
+          path: doc.path  // Base64 data or file path
+        }))
       };
 
       console.log("Final Claim Submission Data:", claimData);
       
       // Submit claim to backend
-      const response = await fetch('http://localhost:5000/allClaims', {
+      const response = await fetch(API_ENDPOINTS.CLAIMS.CREATE(), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -141,32 +180,20 @@ const ApplyClaimDashboard = () => {
       });
 
       if (response.ok) {
-        // Update user's profile to add claimId to claims array
-        const updatedClaims = [...(user.claims || []), data.claimId];
-
-        const userUpdateResponse = await fetch(`http://localhost:5000/users/${user.id}`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ claims: updatedClaims })
-        });
-
-        if (userUpdateResponse.ok) {
-          console.log("User profile updated with claim ID");
-        } else {
-          console.error("Failed to update user profile");
-        }
-
-        toast.success("Claim Submitted Successfully!");
-        // Navigate back to claims list or dashboard
-        navigate('/policyholder/claims/'+claimId);
+        const responseData = await response.json();
+        console.log("Claim created successfully:", responseData);
+        
+        // Store success data and show modal
+        setSuccessData(responseData.data);
+        setShowSuccessModal(true);
       } else {
         throw new Error('Failed to submit claim');
       }
     } catch (error) {
       console.error("Error submitting claim:", error);
       toast.error("Failed to submit claim. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -176,7 +203,7 @@ const ApplyClaimDashboard = () => {
     
     // Validate each step's fields
     if (currentStep === 0) {
-      isValid = await trigger("selectedPatients");
+      isValid = await trigger("patients");
     }
     if (currentStep === 1) {
       // Validate both hospital and treatment details
@@ -277,7 +304,7 @@ const ApplyClaimDashboard = () => {
             </div>
 
             <div className="badge bg-light text-dark border mb-2 px-3 py-2 shadow-sm">
-              Claim ID: <span className="text-primary font-monospace">{claimId}</span>
+              Claim will be auto-generated once submitted
             </div>
 
             {/* Main Content Area Wrapped in Provider's Context */}
@@ -291,7 +318,7 @@ const ApplyClaimDashboard = () => {
               {/* Navigation Footer */}
               <div className="card-footer bg-white p-4 border-0 d-flex justify-content-between align-items-center">
                 <div>
-                  {currentStep > 0 && (
+                  {currentStep > 0 && !isSubmitting && (
                     <button className="btn btn-link text-decoration-none text-secondary fw-bold" onClick={prevStep}>
                       <i className="bi bi-arrow-left me-2"></i> Back
                     </button>
@@ -301,8 +328,16 @@ const ApplyClaimDashboard = () => {
                 <button 
                   className={`btn px-4 rounded-pill fw-semibold shadow-sm ${currentStep === steps.length - 1 ? 'btn-success' : 'btn-primary'}`} 
                   onClick={nextStep}
+                  disabled={isSubmitting}
                 >
-                  {currentStep === steps.length - 1 ? 'Confirm & Submit' : 'Next Step'}
+                  {isSubmitting && currentStep === steps.length - 1 ? (
+                    <>
+                      <Spinner animation="border" size="sm" className="me-2" />
+                      Submitting...
+                    </>
+                  ) : (
+                    currentStep === steps.length - 1 ? 'Confirm & Submit' : 'Next Step'
+                  )}
                 </button>
               </div>
             </div>
@@ -313,6 +348,90 @@ const ApplyClaimDashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Success Modal */}
+      <Modal show={showSuccessModal} onHide={() => {}} centered backdrop="static" keyboard={false}>
+        <Modal.Header style={{ background: '#f0fdf4', borderBottom: '2px solid #10b981' }}>
+          <div className="d-flex align-items-center w-100">
+            <i className="bi bi-check-circle-fill text-success fs-3 me-3"></i>
+            <Modal.Title className="text-success fw-bold">Claim Submitted Successfully!</Modal.Title>
+          </div>
+        </Modal.Header>
+        
+        <Modal.Body style={{ padding: '24px' }}>
+          {successData && (
+            <div className="space-y-3">
+              {/* Claim ID */}
+              <div className="p-3 bg-light rounded-3 mb-3">
+                <small className="text-muted d-block mb-1">
+                  <i className="bi bi-file-earmark-text me-2"></i>Claim ID
+                </small>
+                <h6 className="mb-0 fw-bold text-primary font-monospace">{successData.claimId}</h6>
+              </div>
+
+              {/* Key Details Grid */}
+              <div className="row g-2 mb-3">
+                <div className="col-6">
+                  <small className="text-muted d-block mb-1">Status</small>
+                  <span className="badge bg-info text-dark px-2 py-2">{successData.status}</span>
+                </div>
+                <div className="col-6">
+                  <small className="text-muted d-block mb-1">Claim Amount</small>
+                  <span className="fw-bold text-success">{formatCurrency(successData.billing?.claimedAmount || 0)}</span>
+                </div>
+              </div>
+
+              {/* Patient & Hospital Info */}
+              <div className="mb-3">
+                <small className="text-muted d-block mb-2">
+                  <i className="bi bi-person me-1"></i>Patient
+                </small>
+                <p className="mb-2 small fw-semibold">{successData.patientName}</p>
+                
+                <small className="text-muted d-block mb-2">
+                  <i className="bi bi-hospital me-1"></i>Hospital
+                </small>
+                <p className="mb-0 small fw-semibold">{successData.hospitalDetails?.name}</p>
+              </div>
+
+              {/* Submitted Date */}
+              <div className="p-3 bg-primary-subtle rounded-3">
+                <small className="text-muted d-block mb-1">
+                  <i className="bi bi-calendar-event me-1"></i>Submitted On
+                </small>
+                <span className="small fw-semibold text-primary">
+                  {new Date(successData.createdAt).toLocaleDateString('en-IN', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </span>
+              </div>
+
+              {/* Info Message */}
+              <div className="alert alert-info small mb-0 mt-3">
+                <i className="bi bi-info-circle me-2"></i>
+                Your claim is now under review. You can track the status from your claims dashboard.
+              </div>
+            </div>
+          )}
+        </Modal.Body>
+
+        <Modal.Footer style={{ padding: '16px 24px', borderTop: '1px solid #e5e7eb' }}>
+          <Button 
+            variant="success" 
+            onClick={() => {
+              setShowSuccessModal(false);
+              navigate('/policyholder?tab=claims');
+            }}
+            className="px-4 rounded-pill fw-semibold"
+          >
+            <i className="bi bi-arrow-right me-2"></i>View All Claims
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </FormProvider>
   );
 };

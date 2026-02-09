@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Table, Badge, Button, Form, Row, Col, Pagination } from 'react-bootstrap';
+import { Container, Table, Badge, Button, Form, Row, Col, Pagination, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const ClaimsDashboard = () => {
   const navigate = useNavigate();
@@ -8,6 +9,8 @@ const ClaimsDashboard = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const itemsPerPage = 10;
 
   const COLORS = {
@@ -20,18 +23,35 @@ const ClaimsDashboard = () => {
 
   useEffect(() => {
     const fetchClaims = async () => {
+      setLoading(true);
+      setError(null);
       try {
-        const response = await fetch('http://localhost:5000/allClaims');
-        const data = await response.json();
+        const response = await fetch(API_ENDPOINTS.CLAIMS.GET_ALL());
+        const result = await response.json();
+        
+        // Extract claims array from response
+        let claimsData = [];
+        if (result.data && Array.isArray(result.data)) {
+          claimsData = result.data;
+        } else if (Array.isArray(result)) {
+          claimsData = result;
+        } else {
+          console.error('Unexpected response format:', result);
+          claimsData = [];
+        }
+        
         // Sort claims by submission date (most recent first)
-        const sortedClaims = data.sort((a, b) => {
-          const dateA = new Date(a.submittedAt || a.hospitalDetails?.admissionDate || 0);
-          const dateB = new Date(b.submittedAt || b.hospitalDetails?.admissionDate || 0);
+        const sortedClaims = claimsData.sort((a, b) => {
+          const dateA = new Date(a.createdAt || a.hospitalDetails?.admissionDate || 0);
+          const dateB = new Date(b.createdAt || b.hospitalDetails?.admissionDate || 0);
           return dateB - dateA; // Descending order (newest first)
         });
         setClaims(sortedClaims);
       } catch (error) {
         console.error('Error fetching claims:', error);
+        setError('Failed to load claims. Please try again.');
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -39,13 +59,15 @@ const ClaimsDashboard = () => {
   }, []);
 
   const getStatusStyle = (status) => {
+    const normalizedStatus = status?.toUpperCase();
     const styles = {
-      Pending: { color: '#ffffff', bg: '#f59e0b' },
-      'Transaction Pending': { color: '#ffffff', bg: '#3b82f6' },
-      Success: { color: '#ffffff', bg: '#10b981' },
-      Rejected: { color: '#ffffff', bg: '#ef4444' },
+      PENDING: { color: '#ffffff', bg: '#f59e0b' },
+      'TRANSACTION PENDING': { color: '#ffffff', bg: '#3b82f6' },
+      SUCCESS: { color: '#ffffff', bg: '#10b981' },
+      REJECTED: { color: '#ffffff', bg: '#ef4444' },
+      FRAUD: { color: '#ffffff', bg: '#8b5cf6' },
     };
-    return styles[status] || { color: '#ffffff', bg: '#6b7280' };
+    return styles[normalizedStatus] || { color: '#ffffff', bg: '#6b7280' };
   };
 
   // Format currency
@@ -69,7 +91,7 @@ const ClaimsDashboard = () => {
   };
 
   const filteredClaims = claims.filter(c =>
-    (statusFilter === 'All' || c.status === statusFilter) &&
+    (statusFilter === 'All' || c.status?.toUpperCase() === statusFilter.toUpperCase()) &&
     (c.claimId.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.patientName.toLowerCase().includes(searchTerm.toLowerCase()))
   );
@@ -87,6 +109,21 @@ const ClaimsDashboard = () => {
           <p style={{ color: COLORS.textMuted, fontSize: '0.85rem' }}>Overview of all active and historical claims</p>
         </div>
 
+        {/* Loading State */}
+        {loading ? (
+          <div className="text-center p-5">
+            <div className="spinner-border text-primary" role="status">
+              <span className="visually-hidden">Loading...</span>
+            </div>
+            <p className="mt-3" style={{ color: COLORS.textMuted }}>Loading claims...</p>
+          </div>
+        ) : error ? (
+          <div className="text-center p-5">
+            <i className="bi bi-exclamation-triangle-fill text-warning" style={{ fontSize: '3rem' }}></i>
+            <p className="mt-3" style={{ color: COLORS.textMain }}>{error}</p>
+          </div>
+        ) : (
+          <>
        
         <div className="d-flex justify-content-between align-items-center mb-4 pb-2" style={{ borderBottom: `1px solid ${COLORS.border}` }}>
           <div className="d-flex align-items-center flex-grow-1">
@@ -118,10 +155,10 @@ const ClaimsDashboard = () => {
               onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
             >
               <option value="All">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="Transaction Pending">Transaction Pending</option>
-              <option value="Success">Success</option>
-              <option value="Rejected">Rejected</option>
+              <option value="PENDING">Pending</option>
+              <option value="SUCCESS">Success</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="FRAUD">Fraud</option>
             </Form.Select>
           </div>
         </div>
@@ -165,7 +202,7 @@ const ClaimsDashboard = () => {
                     <td style={{ padding: '1rem', textAlign: 'right' }}>
                       <div className="d-flex justify-content-end gap-3">
                         <button onClick={() => navigate(`/admin/claims/${claim.claimId}`)} style={{ background: 'none', border: 'none', color: COLORS.textMuted, fontSize: '0.8rem', fontWeight: '700', padding: 0 }}>VIEW</button>
-                        {claim.status === 'Pending' && (
+                        {claim.status?.toUpperCase() === 'PENDING' && (
                           <button onClick={() => navigate(`/admin/claims/${claim.claimId}/approve`)} style={{ background: 'none', border: 'none', color: COLORS.primary, fontSize: '0.8rem', fontWeight: '700', padding: 0 }}>REVIEW</button>
                         )}
                       </div>
@@ -197,6 +234,8 @@ const ClaimsDashboard = () => {
             </div>
           )}
         </div>
+          </>
+        )}
       </Container>
     </div>
   );

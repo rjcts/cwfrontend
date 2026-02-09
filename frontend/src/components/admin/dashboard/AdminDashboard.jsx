@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Table, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -33,18 +34,29 @@ const AdminDashboard = () => {
       
       try {
         // Fetch all claims
-        const claimsResponse = await fetch('http://localhost:5000/allClaims');
-        const claimsData = await claimsResponse.json();
+        const claimsResponse = await fetch(API_ENDPOINTS.CLAIMS.GET_ALL());
+        const claimsResult = await claimsResponse.json();
+        
+        // Extract claims data from wrapped response
+        let claimsData = [];
+        if (claimsResult.data && Array.isArray(claimsResult.data)) {
+          claimsData = claimsResult.data;
+        } else if (Array.isArray(claimsResult)) {
+          claimsData = claimsResult;
+        } else {
+          console.warn('Unexpected claims response format:', claimsResult);
+          claimsData = [];
+        }
         
         // Calculate statistics
         const totalClaims = claimsData.length;
-        const pendingClaims = claimsData.filter(c => c.status === 'Pending').length;
-        const approvedClaims = claimsData.filter(c => c.status === 'Success' || c.status === 'Approved').length;
-        const rejectedClaims = claimsData.filter(c => c.status === 'Rejected').length;
+        const pendingClaims = claimsData.filter(c => c.status?.toUpperCase() === 'PENDING').length;
+        const approvedClaims = claimsData.filter(c => c.status?.toUpperCase() === 'SUCCESS').length;
+        const rejectedClaims = claimsData.filter(c => c.status?.toUpperCase() === 'REJECTED').length;
         
         // Calculate total payout (sum of approved amounts)
         const totalPayout = claimsData
-          .filter(c => c.status === 'Success' || c.status === 'Approved')
+          .filter(c => c.status?.toUpperCase() === 'SUCCESS')
           .reduce((sum, claim) => sum + (claim.billing?.approvedAmount || 0), 0);
         
         setStats({
@@ -55,11 +67,11 @@ const AdminDashboard = () => {
           totalPayout
         });
         
-        // Get recent claims (last 5, sorted by admission date)
+        // Get recent claims (last 5, sorted by creation date)
         const sortedClaims = [...claimsData]
           .sort((a, b) => {
-            const dateA = new Date(a.hospitalDetails?.admissionDate || 0);
-            const dateB = new Date(b.hospitalDetails?.admissionDate || 0);
+            const dateA = new Date(a.createdAt || a.hospitalDetails?.admissionDate || 0);
+            const dateB = new Date(b.createdAt || b.hospitalDetails?.admissionDate || 0);
             return dateB - dateA;
           })
           .slice(0, 5);
@@ -195,8 +207,8 @@ const AdminDashboard = () => {
                               fontSize: '0.65rem', 
                               fontWeight: '700', 
                               textTransform: 'uppercase',
-                              color: claim.status === 'Success' || claim.status === 'Approved' ? COLORS.success : 
-                                     claim.status === 'Rejected' ? COLORS.danger : COLORS.warning
+                              color: claim.status?.toUpperCase() === 'SUCCESS' ? COLORS.success : 
+                                     claim.status?.toUpperCase() === 'REJECTED' ? COLORS.danger : COLORS.warning
                             }}>
                               ● {claim.status}
                             </span>

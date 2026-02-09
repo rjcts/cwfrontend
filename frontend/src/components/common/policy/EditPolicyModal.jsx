@@ -4,6 +4,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getFullName } from '../../../utils/formatters';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const EditPolicyModal = ({ show, handleClose, policyNumber, onUpdate }) => {
   const { user } = useAuth();
@@ -37,7 +38,7 @@ const EditPolicyModal = ({ show, handleClose, policyNumber, onUpdate }) => {
       }
 
       // Fetch the full policy details to get maxInsuredMembers
-      const response = await axios.get(`http://localhost:5000/allPolicies`);
+      const response = await axios.get(API_ENDPOINTS.POLICIES.GET_ALL());
       const allPolicies = response.data;
       
       // Extract policy ID from policy number (e.g., "HLT-PRO-9901" -> find policy with matching pattern)
@@ -187,7 +188,7 @@ const EditPolicyModal = ({ show, handleClose, policyNumber, onUpdate }) => {
       });
 
       // Update user in backend
-      await axios.patch(`http://localhost:5000/users/${userId}`, {
+      await axios.patch(API_ENDPOINTS.USERS.PATCH(userId), {
         registeredPolicies: updatedPolicies
       });
 

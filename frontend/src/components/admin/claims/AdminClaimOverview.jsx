@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Button } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatPremium } from '../../../utils/formatters';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const AdminClaimOverview = () => {
   const navigate = useNavigate();
@@ -25,74 +26,57 @@ const AdminClaimOverview = () => {
       console.log('Fetching claim with ID:', claimId);
       
       try {
-        // Fetch claim details
-        const claimResponse = await fetch(`http://localhost:5000/allClaims?claimId=${claimId}`);
+        // Fetch claim details from single claim API
+        const claimResponse = await fetch(API_ENDPOINTS.CLAIMS.GET_BY_ID(claimId));
         if (!claimResponse.ok) {
           throw new Error('Failed to fetch claim data');
         }
-        const claimData = await claimResponse.json();
-        console.log('Claim data received:', claimData);
         
-        if (claimData && claimData.length > 0) {
-          const claimInfo = claimData[0];
-          console.log('Claim info:', claimInfo);
+        const claimResult = await claimResponse.json();
+        console.log('Claim response:', claimResult);
+        
+        // Extract claim data from response (data can be object or array)
+        let claimData = null;
+        if (claimResult.data && typeof claimResult.data === 'object') {
+          if (Array.isArray(claimResult.data)) {
+            claimData = claimResult.data[0];
+          } else {
+            claimData = claimResult.data;
+          }
+        }
+        
+        if (claimData) {
+          console.log('Claim data:', claimData);
           
-          // Fetch policyholder details using policyholderId
-          const userResponse = await fetch(`http://localhost:5000/users?id=${claimInfo.policyholderId}`);
-          const userData = await userResponse.json();
-          console.log('User data:', userData);
-          
-          // Fetch policy details using policyNumber
-          const policyResponse = await fetch(`http://localhost:5000/allPolicies?policyNumber=${claimInfo.policyNumber}`);
-          const policyData = await policyResponse.json();
-          console.log('Policy data:', policyData);
-          
-          // Get user's registered policy to access insured members
-          const policyholder = userData && userData.length > 0 ? userData[0] : null;
-          const userPolicy = policyholder?.registeredPolicies?.find(p => p.policyNumber === claimInfo.policyNumber);
-          
-          // If claim doesn't have patients array but has patientName, try to reconstruct it
-          if (!claimInfo.patients || claimInfo.patients.length === 0) {
-            if (claimInfo.patientName && userPolicy?.insuredMembers) {
-              console.log('Trying to match patient(s):', claimInfo.patientName);
-              console.log('Available insured members:', userPolicy.insuredMembers);
-              
-              // patientName might be comma-separated list of names
-              const patientNames = claimInfo.patientName.split(',').map(name => name.trim());
-              const matchedPatients = [];
-              
-              for (const pName of patientNames) {
-                const matchingMember = userPolicy.insuredMembers.find(m => 
-                  m.name.trim().toLowerCase() === pName.toLowerCase()
-                );
-                
-                if (matchingMember) {
-                  console.log('Found matching member:', matchingMember);
-                  matchedPatients.push(matchingMember);
-                } else {
-                  console.log('No match for:', pName, '- checking Self');
-                  // If no match found, try to find Self
-                  const selfMember = userPolicy.insuredMembers.find(m => m.relationship === 'Self');
-                  if (selfMember && selfMember.name.toLowerCase().includes(pName.toLowerCase())) {
-                    matchedPatients.push(selfMember);
-                  }
-                }
-              }
-              
-              if (matchedPatients.length > 0) {
-                claimInfo.patients = matchedPatients;
-              }
+          // Fetch insured members using the member IDs from the claim
+          if (claimData.patients && claimData.patients.length > 0) {
+            console.log("Fetching insured member details...");
+            const memberDetailsPromises = claimData.patients.map(patientId =>
+              fetch(API_ENDPOINTS.INSURED_MEMBERS.GET_BY_ID(patientId))
+                .then(res => res.json())
+                .then(response => {
+                  console.log(`Member ${patientId} response:`, response);
+                  // Extract data from the response structure
+                  return response.data || response;
+                })
+                .catch(err => {
+                  console.error(`Failed to fetch member ${patientId}:`, err);
+                  return null;
+                })
+            );
+
+            const memberDetails = await Promise.all(memberDetailsPromises);
+            console.log("Fetched member details:", memberDetails);
+
+            // Update patients with fetched member details
+            const resolvedPatients = memberDetails.filter(Boolean);
+            if (resolvedPatients.length > 0) {
+              claimData.patients = resolvedPatients;
+              console.log("Resolved patients:", resolvedPatients);
             }
           }
           
-          // Combine all data
-          const combinedData = {
-            ...claimInfo,
-            policyholder: policyholder,
-            policy: policyData && policyData.length > 0 ? policyData[0] : null
-          };
-          console.log('Final combined claim data:', combinedData);
-          setClaim(combinedData);
+          setClaim(claimData);
         } else {
           setError('Claim not found');
         }
@@ -110,13 +94,15 @@ const AdminClaimOverview = () => {
   }, [claimId]);
 
   const getStatusStyle = (status) => {
+    const normalizedStatus = status?.toUpperCase();
     const styles = {
-      Pending: { color: '#ffffff', bg: '#f59e0b' },
-      'Transaction Pending': { color: '#ffffff', bg: '#3b82f6' },
-      Success: { color: '#ffffff', bg: '#10b981' },
-      Rejected: { color: '#ffffff', bg: '#ef4444' }
+      PENDING: { color: '#ffffff', bg: '#f59e0b' },
+      'TRANSACTION PENDING': { color: '#ffffff', bg: '#3b82f6' },
+      SUCCESS: { color: '#ffffff', bg: '#10b981' },
+      REJECTED: { color: '#ffffff', bg: '#ef4444' },
+      FRAUD: { color: '#ffffff', bg: '#8b5cf6' },
     };
-    return styles[status] || { color: '#ffffff', bg: '#6b7280' };
+    return styles[normalizedStatus] || { color: '#ffffff', bg: '#6b7280' };
   };
 
   // Format currency
@@ -148,11 +134,23 @@ const AdminClaimOverview = () => {
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
   };
 
-  // Get full name
+  // Get full name helper
   const getFullName = (nameObj) => {
     if (!nameObj) return 'N/A';
     if (typeof nameObj === 'string') return nameObj;
-    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+    if (nameObj.fullName) return nameObj.fullName;
+    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim() || 'N/A';
+  };
+
+  // Get patient display name
+  const getPatientDisplayName = () => {
+    // If we have patients from insured members, use the first one's name
+    if (claim.patients && claim.patients.length > 0 && claim.patients[0]) {
+      const patient = claim.patients[0];
+      return getFullName(patient.name || patient) || getFullName(patient) || 'N/A';
+    }
+    // Otherwise use claim.patientName
+    return claim.patientName && claim.patientName !== '-' ? claim.patientName : 'N/A';
   };
 
   // Download document handler
@@ -280,26 +278,16 @@ const AdminClaimOverview = () => {
             </h3>
             <Row className="g-4">
               <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Name</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {getFullName(claim.policyholder?.personal?.name)}
-                </span>
-              </Col>
-              <Col md={4}>
                 <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Policyholder ID</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>{claim.policyholderId}</span>
+                <span style={{ fontWeight: '600', color: COLORS.textMain }}>{claim.policyholderId || 'N/A'}</span>
               </Col>
               <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Contact</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policyholder?.personal?.mobileNo || 'N/A'}
-                </span>
+                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Patient Name</label>
+                <span style={{ fontWeight: '600', color: COLORS.textMain }}>{getPatientDisplayName()}</span>
               </Col>
               <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Email</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policyholder?.account?.emailId || 'N/A'}
-                </span>
+                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Claim Submission Date</label>
+                <span style={{ fontWeight: '600', color: COLORS.textMain }}>{formatDate(claim.createdAt)}</span>
               </Col>
             </Row>
           </section>
@@ -311,77 +299,17 @@ const AdminClaimOverview = () => {
             </h3>
             <Row className="g-4">
               <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Policy Name</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policy?.policyName || 'N/A'}
+                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Policy Number</label>
+                <span style={{ fontWeight: '600', color: COLORS.textMain, fontFamily: 'monospace' }}>
+                  {claim.policyNumber || 'N/A'}
                 </span>
               </Col>
               <Col md={6}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Policy Number</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain, fontFamily: 'monospace' }}>
-                  {claim.policyNumber}
-                </span>
-              </Col>
-              <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Policy Type</label>
-                <span style={{ 
-                  display: 'inline-block',
-                  padding: '0.3rem 0.75rem',
-                  borderRadius: '4px',
-                  backgroundColor: claim.policy?.policyType === 'Floater' ? '#e0f2fe' : '#fef3c7',
-                  color: claim.policy?.policyType === 'Floater' ? '#0369a1' : '#92400e',
-                  fontWeight: '600',
-                  fontSize: '0.8rem'
-                }}>
-                  {claim.policy?.policyType || 'N/A'}
-                </span>
-              </Col>
-              <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Coverage Amount</label>
-                <span style={{ fontWeight: '700', color: '#10b981', fontSize: '1rem' }}>
-                  {claim.policy?.coverageAmount ? formatCurrency(claim.policy.coverageAmount) : 'N/A'}
-                </span>
-              </Col>
-              <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Premium</label>
+                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Last Updated</label>
                 <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policy?.premium ? formatPremium(claim.policy.premium) : 'N/A'}
+                  {formatDate(claim.updatedAt)}
                 </span>
               </Col>
-              <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Room Rent Limit</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policy?.roomRentLimit ? formatCurrency(claim.policy.roomRentLimit) + '/day' : 'N/A'}
-                </span>
-              </Col>
-              <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Co-Pay Percentage</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policy?.coPayPercentage !== undefined ? `${claim.policy.coPayPercentage}%` : 'N/A'}
-                </span>
-              </Col>
-              <Col md={4}>
-                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Max Insured Members</label>
-                <span style={{ fontWeight: '600', color: COLORS.textMain }}>
-                  {claim.policy?.maxInsuredMembers || 'N/A'}
-                </span>
-              </Col>
-              {claim.policy?.summary && (
-                <Col md={12}>
-                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem', marginBottom: '0.5rem' }}>Policy Summary</label>
-                  <p style={{ 
-                    color: COLORS.textMain, 
-                    fontSize: '0.85rem', 
-                    margin: 0,
-                    padding: '0.75rem',
-                    backgroundColor: '#f9fafb',
-                    borderRadius: '6px',
-                    borderLeft: `3px solid ${COLORS.primary}`
-                  }}>
-                    {claim.policy.summary}
-                  </p>
-                </Col>
-              )}
             </Row>
           </section>
 
@@ -398,45 +326,51 @@ const AdminClaimOverview = () => {
                   Patient Details ({claim.patients.length} {claim.patients.length === 1 ? 'Patient' : 'Patients'})
                 </label>
                 {claim.patients.map((patient, index) => (
-                  <div 
+                  <div
                     key={index}
-                    style={{
-                      marginBottom: index < claim.patients.length - 1 ? '1.5rem' : '0',
-                      paddingBottom: index < claim.patients.length - 1 ? '1.5rem' : '0',
-                      borderBottom: index < claim.patients.length - 1 ? `1px solid ${COLORS.border}` : 'none'
-                    }}
+                    className={`${index > 0 ? 'mt-3 pt-3' : ''}`}
+                    style={index > 0 ? { borderTop: `1px solid ${COLORS.border}` } : {}}
                   >
                     <Row className="g-4">
-                      <Col md={4}>
+                      <Col md={6}>
                         <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>
                           Patient Name {claim.patients.length > 1 && `(${index + 1})`}
                         </label>
-                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>{patient.name}</span>
+                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                          {getFullName(patient.name || patient) || (patient.name || 'N/A')}
+                        </span>
                       </Col>
-                      <Col md={4}>
-                        <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Relationship</label>
-                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>{patient.relationship}</span>
+                      <Col md={6}>
+                        <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>
+                          Relationship
+                        </label>
+                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                          {patient.relationship || 'Self'}
+                        </span>
                       </Col>
-                      <Col md={4}>
-                        <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>Date of Birth</label>
-                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>{formatDate(patient.dob)}</span>
+                      <Col md={6}>
+                        <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>
+                          Date of Birth
+                        </label>
+                        <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                          {patient.dob ? formatDate(patient.dob) : 'N/A'}
+                        </span>
                       </Col>
-                      {patient.preExistingDiseases && patient.preExistingDiseases.length > 0 && 
-                       patient.preExistingDiseases[0] !== 'None' && (
-                        <Col md={12}>
-                          <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem', marginBottom: '0.5rem' }}>
+                      {patient.preExistingDiseases && patient.preExistingDiseases.length > 0 && (
+                        <Col md={6}>
+                          <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>
                             Pre-existing Conditions
                           </label>
-                          <div className="d-flex flex-wrap gap-2">
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                             {patient.preExistingDiseases.map((disease, idx) => (
-                              <span 
-                                key={idx} 
+                              <span
+                                key={idx}
                                 style={{
-                                  fontSize: '0.75rem',
-                                  padding: '0.3rem 0.6rem',
-                                  borderRadius: '4px',
                                   backgroundColor: '#fef3c7',
                                   color: '#92400e',
+                                  padding: '0.25rem 0.5rem',
+                                  borderRadius: '4px',
+                                  fontSize: '0.75rem',
                                   fontWeight: '500'
                                 }}
                               >
@@ -451,12 +385,21 @@ const AdminClaimOverview = () => {
                 ))}
               </div>
             ) : (
-              <Row className="g-4 mb-4">
-                <Col md={6}>
-                  <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem' }}>Patient Name</label>
-                  <span style={{ fontWeight: '600', color: COLORS.textMain }}>{claim.patientName}</span>
-                </Col>
-              </Row>
+              <div className="mb-4">
+                <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.75rem', marginBottom: '1rem' }}>
+                  Patient Name
+                </label>
+                <Row className="g-4">
+                  <Col md={6}>
+                    <label style={{ display: 'block', color: COLORS.textMuted, fontSize: '0.7rem' }}>
+                      Patient Name
+                    </label>
+                    <span style={{ fontWeight: '600', color: COLORS.textMain }}>
+                      {getPatientDisplayName()}
+                    </span>
+                  </Col>
+                </Row>
+              </div>
             )}
 
             {/* Treatment Details */}
@@ -667,7 +610,7 @@ const AdminClaimOverview = () => {
 
           {/* Actions */}
           <div className="d-flex gap-3 mt-5 pt-4" style={{ borderTop: `1px solid ${COLORS.border}` }}>
-            {claim.status === 'Pending' ? (
+            {claim.status?.toUpperCase() === 'PENDING' ? (
               <>
                 <Button 
                   style={{ backgroundColor: COLORS.primary, border: 'none', padding: '0.6rem 2rem', fontWeight: '600', borderRadius: '8px' }}
@@ -675,14 +618,14 @@ const AdminClaimOverview = () => {
                 >
                   Review Claim
                 </Button>
-                {claim.attachedDocuments && claim.attachedDocuments.length > 0 && (
+                {/* {claim.attachedDocuments && claim.attachedDocuments.length > 0 && (
                   <Button 
                     variant="outline-secondary" 
                     style={{ borderRadius: '8px', padding: '0.6rem 2rem', fontWeight: '500' }}
                   >
                     Download Documents
                   </Button>
-                )}
+                )} */}
               </>
             ) : (
               <Button 

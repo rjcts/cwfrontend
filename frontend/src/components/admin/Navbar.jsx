@@ -1,5 +1,5 @@
 import { Navbar, Container, Stack, Dropdown, Nav } from "react-bootstrap";
-import { Bell, Gear, PersonCircle } from "react-bootstrap-icons";
+import { Gear, PersonCircle } from "react-bootstrap-icons";
 import { useNavigate, useLocation } from "react-router-dom";
 
 export default function AppNavbar() {
@@ -7,11 +7,8 @@ export default function AppNavbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleOpenNotifications = () => {
-    navigate("/admin/notifications");
-  };
-  const handleOpenNotificationSettings = () => {
-    navigate("/admin/settings/notifications");
+  const handleProfileClick = () => {
+    navigate("/admin/profile");
   };
 
   const handleChangePassword = () => {
@@ -22,16 +19,13 @@ export default function AppNavbar() {
     navigate("/");
   };
 
-  const handleProfileClick = () => {
-    navigate("/admin/profile");
-  };
-
   const menuItems = [
     { label: "Home", path: "/admin" },
     { label: "Policyholder", path: "/admin/policyholders" },
     { label: "Policy", path: "/admin/policies" },
     { label: "Claims", path: "/admin/claims" },
     { label: "Payouts", path: "/admin/payouts" },
+    { label: "Fraud", path: "/admin/fraud" },
     { label: "Analytics", path: "/admin/analytics" },
   ];
 
@@ -80,21 +74,12 @@ export default function AppNavbar() {
 
               {/* Name and ID */}
               <div className="lh-sm">
-                <div className="fw-semibold text-dark small">Admin User</div>
-                <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>ADM-001</small>
+                <div className="fw-semibold text-dark small">ClaimWise Insurance Ltd.</div>
+                <small className="text-muted d-block" style={{ fontSize: '0.7rem' }}>GST: 27AABCC1234D1Z5</small>
               </div>
             </div>
 
-            {/* 2. NOTIFICATION ICON BUTTON */}
-            <button
-              onClick={handleOpenNotifications}
-              className="btn btn-sm p-0"
-              aria-label="Notifications"
-            >
-              <Bell size={24} className="text-secondary" />
-            </button>
-
-            {/* 3. SETTINGS DROPDOWN (Gear Icon) */}
+            {/* SETTINGS DROPDOWN (Gear Icon) */}
             <Dropdown align="end">
               <Dropdown.Toggle
                 id="settingsDropdown"
@@ -107,10 +92,6 @@ export default function AppNavbar() {
               </Dropdown.Toggle>
 
               <Dropdown.Menu>
-                <Dropdown.Item onClick={handleOpenNotificationSettings}>
-                  <i className="bi bi-bell me-2" />
-                  Notification Settings
-                </Dropdown.Item>
                 <Dropdown.Item onClick={handleChangePassword}>
                   <i className="bi bi-key me-2" />
                   Change Password

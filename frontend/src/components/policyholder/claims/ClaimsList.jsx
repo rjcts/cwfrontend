@@ -1,63 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Form, Button, Card, Badge } from 'react-bootstrap';
 import { FileEarmarkCheck } from 'react-bootstrap-icons';
-import axios from 'axios';
 import { formatCurrency } from '../../../utils/formatters';
 
-const ClaimsList = ({ userId }) => {
+const ClaimsList = ({ claims = [], loading }) => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
-
-
-  // Mock data - Replace with API call
-  const [claims, setClaims] = useState([
-    {
-      claimId: "CLM-77823",
-      policyholderId: "CW-2025-4421",
-      policyNumber: "HLT-PRO-9901",
-      patientName: "Ananya Iyer",
-      status: "Success",
-      hospitalDetails: {
-        name: "Manipal Hospital",
-        city: "Bengaluru",
-        doctorName: "Dr. Meenakshi Rao",
-        admissionDate: "2024-09-05",
-        dischargeDate: "2024-09-07"
-      },
-      treatmentDetails: {
-        diagnosis: "Acute Appendicitis",
-        treatmentType: "Surgical",
-        procedurePerformed: "Laparoscopic Appendectomy",
-        isCritical: true,
-        stayType: "Private Suite"
-      },
-      billing: {
-        totalBillAmount: 126315,
-        roomRentPerDay: 12000,
-        claimedAmount: 120000,
-        approvedAmount: 114000,
-        transactionId: "TXN-991103"
-      }
-    }
-  ]);
-
-  useEffect(() => {
-    const fetchUserClaims = async () => {
-      try {
-        const response = await axios.get(`http://localhost:5000/allClaims?policyholderId=${userId}`);
-        setClaims(response.data);
-      } catch (err) {
-        console.log(err)
-      }
-    };
-
-    if (userId) fetchUserClaims();
-  }, [userId]);
+  const safeClaims = Array.isArray(claims) ? claims : [];
+  const isLoading = Boolean(loading);
 
   // Filter logic
-  const filteredClaims = claims.filter( claim => {
+  const filteredClaims = safeClaims.filter( claim => {
     const claimId = (claim.claimId || '').toLowerCase();
     const policyNum = (claim.policyNumber || '').toLowerCase();
     const patient = (claim.patientName || '').toLowerCase();
@@ -126,7 +81,7 @@ const ClaimsList = ({ userId }) => {
 
           {/* Search and Filter Bar */}
           <Row className="g-3 mb-4">
-            <Col md={6}>
+            <Col md={8}>
               <Form.Group>
                 <Form.Control
                   type="text"
@@ -138,7 +93,7 @@ const ClaimsList = ({ userId }) => {
               </Form.Group>
             </Col>
 
-            <Col md={6}>
+            <Col md={4}>
               <Form.Group>
                 <Form.Select
                   value={filterStatus}
@@ -146,7 +101,7 @@ const ClaimsList = ({ userId }) => {
                   className="filter-select"
                 >
                   <option value="all">All Claims</option>
-                  <option value="Approved">Approved</option>
+                  <option value="Success">Success</option>
                   <option value="In-Progress">In-Progress</option>
                   <option value="Rejected">Rejected</option>
                 </Form.Select>
@@ -158,31 +113,31 @@ const ClaimsList = ({ userId }) => {
         {/* Claims Summary Stats */}
         <Row className="g-3 mb-4">
           <Col md={4}>
-            <Card className="stat-card border-0 shadow-sm bg-success bg-opacity-10">
+            <Card className="stat-card border-1 border-success bg-success bg-opacity-10">
               <Card.Body className="p-3">
                 <h6 className="text-success fw-bold mb-1">Approved</h6>
                 <h4 className="text-success mb-0">
-                  {claims.filter(c => c.status.toLowerCase() === 'success').length}
+                  {safeClaims.filter((c) => (c.status || '').toLowerCase() === 'success').length}
                 </h4>
               </Card.Body>
             </Card>
           </Col>
           <Col md={4}>
-            <Card className="stat-card border-0 shadow-sm bg-info bg-opacity-10">
+            <Card className="stat-card border-1 border-info bg-info bg-opacity-10">
               <Card.Body className="p-3">
                 <h6 className="text-info fw-bold mb-1">In-Progress</h6>
                 <h4 className="text-info mb-0">
-                  {claims.filter(c => c.status.toLowerCase() === 'pending').length}
+                  {safeClaims.filter((c) => (c.status || '').toLowerCase() === 'pending').length}
                 </h4>
               </Card.Body>
             </Card>
           </Col>
           <Col md={4}>
-            <Card className="stat-card border-0 shadow-sm bg-danger bg-opacity-10">
+            <Card className="stat-card border-1 border-danger bg-danger bg-opacity-10">
               <Card.Body className="p-3">
                 <h6 className="text-danger fw-bold mb-1">Rejected</h6>
                 <h4 className="text-danger mb-0">
-                  {claims.filter(c => c.status.toLowerCase() === 'rejected').length}
+                  {safeClaims.filter((c) => (c.status || '').toLowerCase() === 'rejected').length}
                 </h4>
               </Card.Body>
             </Card>
@@ -191,7 +146,13 @@ const ClaimsList = ({ userId }) => {
 
         {/* Claims Cards Section */}
         <Row className="g-4">
-          {filteredClaims.length > 0 ? (
+          {isLoading ? (
+            <Col xs={12}>
+              <div className="empty-state text-center py-5">
+                <h4 className="text-muted">Loading claims...</h4>
+              </div>
+            </Col>
+          ) : filteredClaims.length > 0 ? (
             filteredClaims.map((claim) =>
               <ClaimCard
                 key={claim.claimId}

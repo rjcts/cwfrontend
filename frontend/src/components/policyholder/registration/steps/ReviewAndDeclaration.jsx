@@ -35,14 +35,14 @@ const DataField = ({ label, value, col = "6" }) => (
 );
 
 const ReviewAndDeclaration = () => {
-  const { getValues, register, formState: { errors } } = useFormContext();
-  const data = getValues();
+  const { watch, register, formState: { errors } } = useFormContext();
+  const data = watch();
   const [showPassword, setShowPassword] = React.useState(false);
 
   const fullName = [
-    data?.personal?.name?.firstName,
-    data?.personal?.name?.middleName,
-    data?.personal?.name?.lastName,
+    data?.personal?.firstName,
+    data?.personal?.middleName,
+    data?.personal?.lastName,
   ].filter(Boolean).join(" ") || "-";
 
   const address = data?.personal?.address;
@@ -86,27 +86,24 @@ const ReviewAndDeclaration = () => {
           <DataField label="Full Name" value={fullName} />
           <DataField label="Date of Birth" value={data?.personal?.dateOfBirth} />
           <DataField label="Gender" value={data?.personal?.gender} />
-          <DataField label="Marital Status" value={data?.personal?.maritalStatus} />
+          <DataField label="Marital Status" value={data?.personal?.martialStatus} />
           <DataField label="Mobile Number" value={data?.personal?.mobileNo} />
           <DataField label="Alternate Mobile" value={data?.personal?.altMobileNo || "-"} />
           <DataField label="Residential Address" value={formattedAddress} col="12" />
           
           {data?.personal?.photo && (
-            <div className="col-12 col-md-6">
+            <div className="col-12">
               <div style={reviewLabelStyle}>Profile Photo</div>
-              <div className="mt-2">
+              <div className="mb-3">
                 <img 
-                  src={data.personal.photo} 
-                  alt="Profile" 
-                  style={{ 
-                    maxWidth: '150px', 
-                    maxHeight: '150px', 
-                    objectFit: 'cover',
+                  src={data?.personal?.photo} 
+                  alt="Profile Preview" 
+                  style={{
+                    maxWidth: '200px',
+                    maxHeight: '200px',
                     borderRadius: '8px',
-                    border: '1px solid #e5e7eb'
-                  }}
-                  onError={(e) => {
-                    e.target.style.display = 'none';
+                    border: '1px solid #e5e7eb',
+                    objectFit: 'cover'
                   }}
                 />
               </div>
@@ -129,8 +126,16 @@ const ReviewAndDeclaration = () => {
           <DataField label="Contact Number" value={data?.nominee?.contactNo} />
           <DataField label="Date of Birth" value={data?.nominee?.dob} />
           <DataField label="Gender" value={data?.nominee?.gender} />
-          <DataField label="Marital Status" value={data?.nominee?.maritalStatus} />
-          <DataField label="Address" value={data?.nominee?.address} col="12" />
+          <DataField label="Marital Status" value={data?.nominee?.martialStatus} />
+          <DataField 
+            label="Address" 
+            value={
+              data?.nominee?.address
+                ? `${data.nominee.address.roomNo || ''} ${data.nominee.address.street || ''}, ${data.nominee.address.city || ''}, ${data.nominee.address.state || ''} ${data.nominee.address.zipCode || ''}`.trim()
+                : "-"
+            } 
+            col="12" 
+          />
           
           <div className="col-12">
             <hr className="my-3" />
@@ -180,10 +185,10 @@ const ReviewAndDeclaration = () => {
                           </small>
                         </td>
                         <td className="py-3">
-                          {policy.validity && (
+                          {policy.startDate && policy.endDate && (
                             <div style={{ fontSize: '0.8rem' }}>
-                              <div className="fw-medium">{policy.validity.startDate}</div>
-                              <div className="text-muted">to {policy.validity.endDate}</div>
+                              <div className="fw-medium">{policy.startDate}</div>
+                              <div className="text-muted">to {policy.endDate}</div>
                             </div>
                           )}
                         </td>
@@ -231,11 +236,11 @@ const ReviewAndDeclaration = () => {
 
         {/* Payout Details */}
         <ReviewSection title="Bank & Payout Details">
-          <DataField label="Account Holder Name" value={data?.payout?.accountHolderName} />
-          <DataField label="Bank Name" value={data?.payout?.bankName} />
-          <DataField label="Account Number" value={data?.payout?.accountNumber} />
-          <DataField label="IFSC Code" value={data?.payout?.ifscCode} />
-          <DataField label="Branch Name" value={data?.payout?.branchName} />
+          <DataField label="Account Holder Name" value={data?.payoutDetails?.accountHolderName} />
+          <DataField label="Bank Name" value={data?.payoutDetails?.bankName} />
+          <DataField label="Account Number" value={data?.payoutDetails?.accountNumber} />
+          <DataField label="IFSC Code" value={data?.payoutDetails?.ifscCode} />
+          <DataField label="Branch Name" value={data?.payoutDetails?.branchName} />
         </ReviewSection>
 
         {/* Declaration Section */}

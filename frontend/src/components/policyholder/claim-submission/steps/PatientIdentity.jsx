@@ -1,13 +1,17 @@
 import {  useEffect } from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
-import { getFullName, formatCurrency } from '../../../../utils/formatters';
+import { getFullName, formatCurrency, formatPolicyType } from '../../../../utils/formatters';
 
 const PatientIdentity = ({ user, policy }) => {
   const { control, setValue, watch } = useFormContext();
-  const selectedPatients = watch('selectedPatients'); 
+  const patients = watch('patients');
+  const patientName = watch('patientName');
   
-  // Check if policy is NOT Individual (includes Family Floater, Senior Citizen, etc.)
-  const isNonIndividual = policy?.policyType && policy.policyType !== 'Individual';
+  // Check if policy is NOT Individual (includes Family Floater, Senior Citizen, Critical Illness, Group)
+  // Policy type can be either enum (INDIVIDUAL, FAMILY_FLOATER, etc.) or display format (Individual, Family Floater, etc.)
+  const isNonIndividual = policy?.policyType && 
+                         policy.policyType !== 'INDIVIDUAL' && 
+                         policy.policyType !== 'Individual';
   
   // Create self member object for policyholder
   const getSelfMember = () => {
@@ -15,13 +19,13 @@ const PatientIdentity = ({ user, policy }) => {
     
     // Get pre-existing diseases from policy if available
     const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policy.policyNumber);
-    const selfMemberData = userPolicy?.insuredMembers?.find(m => m.relationship === 'Self');
+    const selfMemberData = userPolicy?.insuredMembers?.find(m => m.relationship === 'Self' || m.relationship === 'SELF');
     
     return {
-      memberId: selfMemberData?.memberId || 'SELF',
-      name: getFullName(user.personal.name),
-      relationship: 'Self',
-      dob: user.personal.dateOfBirth || user.personal.dob,
+      id: selfMemberData?.id,  // Use the numeric id from insuredMembers
+      name: selfMemberData?.name || getFullName(user.personal),
+      relationship: selfMemberData?.relationship || 'Self',
+      dob: selfMemberData?.dob || user.personal.dateOfBirth || user.personal.dob,
       preExistingDiseases: selfMemberData?.preExistingDiseases || []
     };
   };
@@ -30,25 +34,30 @@ const PatientIdentity = ({ user, policy }) => {
   useEffect(() => {
     if (!user || !policy) return;
     
-    // Only run once on mount, not when selectedPatients changes
-    if (selectedPatients && selectedPatients.length > 0) return;
+    // Only run once on mount, not when patients changes
+    if (patients && patients.length > 0) return;
     
     if (!isNonIndividual && user.personal) {
-      // For individual plans, use policyholder details
-      const selfMember = getSelfMember();
-      if (selfMember) {
-        setValue('selectedPatients', [selfMember]);
+      // For individual plans, automatically select the policyholder (Self) as the only patient
+      const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policy.policyNumber);
+      const selfMemberFromPolicy = userPolicy?.insuredMembers?.find(m => m.relationship === 'Self' || m.relationship === 'SELF');
+      
+      if (selfMemberFromPolicy && selfMemberFromPolicy.id) {
+        // Store the insured member id from policy.insuredMembers
+        // This is the numeric id that should be stored in the patients array
+        setValue('patients', [selfMemberFromPolicy.id]);
+        setValue('patientName', selfMemberFromPolicy.name || getFullName(user.personal));
       }
     }
     // For non-individual plans (Family Floater, etc.), leave empty (user will select)
-  }, [isNonIndividual, policy, user, setValue]); // Removed selectedPatients from dependencies
+  }, [isNonIndividual, policy, user, setValue]); // Removed patients from dependencies
 
   // Safety check to ensure data exists - after all hooks
   if (!user || !policy) {
     return <div className="p-4 text-center text-muted">Loading details...</div>;
   }
 
-  const { id, personal } = user;
+  const { userId, personal } = user;
   
   // Format validity dates
   const formatDate = (dateString) => {
@@ -59,15 +68,15 @@ const PatientIdentity = ({ user, policy }) => {
 
   return (
     <div className="container-fluid px-0">
-      
+      {console.log( user)}
       {/* Policyholder Information - Minimal */}
       <div className="alert alert-light border mb-4 d-flex align-items-center justify-content-between">
         <div className="d-flex align-items-center">
           <i className="bi bi-person-badge me-3 fs-5 text-primary"></i>
           <div>
             <small className="text-muted d-block">Policyholder</small>
-            <span className="fw-bold">{getFullName(personal.name)}</span>
-            <span className="text-muted ms-2">| ID: <span className="font-monospace">{id}</span></span>
+            <span className="fw-bold">{getFullName(personal)}</span>
+            <span className="text-muted ms-2">| ID: <span className="font-monospace">{userId}</span></span>
           </div>
         </div>
         <div className="text-end">
@@ -110,7 +119,7 @@ const PatientIdentity = ({ user, policy }) => {
               <div className="col-md-6">
                 <small className="text-muted d-block">Policy Type</small>
                 <span className="fw-semibold">
-                  {policy.policyType || policy.sumInsuredType || 'Individual'}
+                  {formatPolicyType(policy.policyType)}
                 </span>
               </div>
               <div className="col-12">
@@ -122,7 +131,7 @@ const PatientIdentity = ({ user, policy }) => {
                      </span>
                    </small>
                    <small className="text-muted">
-                     Valid: {formatDate(policy.validity?.startDate)} - {formatDate(policy.validity?.endDate)}
+                     Valid: {formatDate(policy.startDate)} - {formatDate(policy.endDate)}
                    </small>
                 </div>
               </div>
@@ -158,7 +167,7 @@ const PatientIdentity = ({ user, policy }) => {
         {isNonIndividual ? (
           // Non-Individual Plan (Family Floater, etc.): Show selection UI with all insured members
           <Controller
-            name="selectedPatients"
+            name="patients"
             control={control}
             rules={{ 
               validate: (value) => {
@@ -172,22 +181,44 @@ const PatientIdentity = ({ user, policy }) => {
               // Get insured members from the user's registered policy
               const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policy.policyNumber);
               const allMembers = userPolicy?.insuredMembers || [];
-              const selectedIds = (field.value || []).map(p => p.memberId);
+              const selectedIds = Array.isArray(field.value) ? field.value : [];
+              
+              console.log("=== PATIENT SELECTION DEBUG ===");
+              console.log("Current field value (selectedIds):", selectedIds);
+              console.log("All members:", allMembers);
+              console.log("Members count:", allMembers.length);
+              if (allMembers.length > 0) {
+                console.log("First member structure:", allMembers[0]);
+              }
               
               const togglePatient = (member) => {
-                console.log('Toggle clicked for:', member.name, 'memberId:', member.memberId);
-                const currentSelected = field.value || [];
-                const isSelected = currentSelected.some(p => p.memberId === member.memberId);
+                const memberId = member.memberId || member.id;
+                console.log('Toggle clicked for:', member.name, 'memberId:', memberId);
+                const currentSelected = Array.isArray(field.value) ? field.value : [];
+                console.log('Current selected before toggle:', currentSelected);
+                const isSelected = currentSelected.includes(memberId);
                 
+                let updated;
                 if (isSelected) {
-                  const updated = currentSelected.filter(p => p.memberId !== member.memberId);
-                  console.log('Removing, new selection:', updated);
-                  field.onChange(updated);
+                  // Remove this member
+                  updated = currentSelected.filter(id => id !== memberId);
+                  console.log('Removing member, new selection:', updated);
                 } else {
-                  const updated = [...currentSelected, member];
-                  console.log('Adding, new selection:', updated);
-                  field.onChange(updated);
+                  // Add this member to the list
+                  updated = [...currentSelected, memberId];
+                  console.log('Adding member, new selection:', updated);
                 }
+                
+                // Update form field with new selection
+                field.onChange(updated);
+                
+                // Also update patientName to reflect selected patients
+                const selectedPatients = allMembers.filter(m => {
+                  const id = m.memberId || m.id;
+                  return updated.includes(id);
+                });
+                const patientNames = selectedPatients.map(p => p.name).join(', ');
+                setValue('patientName', patientNames);
               };
 
               return (
@@ -201,15 +232,17 @@ const PatientIdentity = ({ user, policy }) => {
                       {/* Button Selection Grid */}
                       <div className="row g-3">
                         {allMembers.map((member) => {
-                          const isSelected = selectedIds.includes(member.memberId);
+                          const memberId = member.memberId || member.id;
+                          const isSelected = selectedIds.includes(memberId);
+                          console.log(`Member ${memberId} (${member.name}) - isSelected: ${isSelected}`);
                           
                           return (
-                            <div key={member.memberId} className="col-md-6 col-lg-4">
+                            <div key={memberId} className="col-md-6 col-lg-4">
                               <div 
                                 className={`card border-2 h-100 ${isSelected ? 'border-primary bg-primary bg-opacity-10' : 'border-light'}`}
                                 style={{ borderRadius: '12px', transition: 'all 0.3s', cursor: 'pointer' }}
                                 onClick={() => {
-                                  console.log('Card clicked for:', member.name);
+                                  console.log('Card clicked for:', member.name, 'Current selected:', selectedIds);
                                   togglePatient(member);
                                 }}
                               >
@@ -217,7 +250,7 @@ const PatientIdentity = ({ user, policy }) => {
                                   <div className="d-flex justify-content-between align-items-start mb-2">
                                     <div className="flex-grow-1">
                                       <h6 className="fw-bold mb-1">{member.name}</h6>
-                                      <span className={`badge ${member.relationship === 'Self' ? 'bg-success' : 'bg-secondary'}`}>
+                                      <span className={`badge ${(member.relationship === 'Self' || member.relationship === 'SELF') ? 'bg-success' : 'bg-secondary'}`}>
                                         {member.relationship}
                                       </span>
                                     </div>
@@ -275,7 +308,7 @@ const PatientIdentity = ({ user, policy }) => {
                   <small className="text-muted d-block mb-1">
                     <i className="bi bi-person me-1"></i>Patient Name
                   </small>
-                  <span className="fw-bold">{getFullName(personal.name)}</span>
+                  <span className="fw-bold">{getFullName(personal)}</span>
                 </div>
                 <div className="col-md-6">
                   <small className="text-muted d-block mb-1">
@@ -295,22 +328,30 @@ const PatientIdentity = ({ user, policy }) => {
                   </small>
                   <span className="fw-semibold">{personal.mobileNo}</span>
                 </div>
-                {user?.registeredPolicies?.find(p => p.policyNumber === policy.policyNumber)?.insuredMembers?.[0]?.preExistingDiseases && 
-                 user.registeredPolicies.find(p => p.policyNumber === policy.policyNumber).insuredMembers[0].preExistingDiseases.length > 0 &&
-                 user.registeredPolicies.find(p => p.policyNumber === policy.policyNumber).insuredMembers[0].preExistingDiseases[0] !== 'None' && (
-                  <div className="col-12">
-                    <small className="text-muted d-block mb-2">
-                      <i className="bi bi-clipboard2-pulse me-1"></i>Pre-existing Conditions
-                    </small>
-                    <div className="d-flex flex-wrap gap-1">
-                      {user.registeredPolicies.find(p => p.policyNumber === policy.policyNumber).insuredMembers[0].preExistingDiseases.map((disease, idx) => (
-                        <span key={idx} className="badge bg-warning-subtle text-warning">
-                          {disease}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                {/* Pre-existing Diseases Section */}
+                {(() => {
+                  const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policy.policyNumber);
+                  const selfMember = userPolicy?.insuredMembers?.find(m => m.relationship === 'Self' || m.relationship === 'SELF');
+                  const diseases = selfMember?.preExistingDiseases;
+                  
+                  if (diseases && diseases.length > 0 && diseases.some(d => d && d !== 'None')) {
+                    return (
+                      <div className="col-12">
+                        <small className="text-muted d-block mb-2">
+                          <i className="bi bi-clipboard2-pulse me-1"></i>Pre-existing Conditions
+                        </small>
+                        <div className="d-flex flex-wrap gap-1">
+                          {diseases.filter(d => d && d !== 'None').map((disease, idx) => (
+                            <span key={idx} className="badge bg-warning-subtle text-warning">
+                              {disease}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
             </div>
           </div>
@@ -318,14 +359,22 @@ const PatientIdentity = ({ user, policy }) => {
       </div>
 
       {/* Selected Patients Details - Only for Non-Individual Plans */}
-      {isNonIndividual && selectedPatients && selectedPatients.length > 0 && (
+      {isNonIndividual && patients && patients.length > 0 && (
         <div className="mb-4">
           <h5 className="text-secondary fw-bold mb-3">
-            <i className="bi bi-check-circle me-2 text-success"></i>Selected Patient Details ({selectedPatients.length})
+            <i className="bi bi-check-circle me-2 text-success"></i>Selected Patient Details ({patients.length})
           </h5>
           <div className="card border-0 shadow-sm" style={{ borderRadius: '12px' }}>
             <div className="card-body p-4">
-              {selectedPatients.map((patient, index) => (
+              {(() => {
+                const userPolicy = user?.registeredPolicies?.find(p => p.policyNumber === policy.policyNumber);
+                const allMembers = userPolicy?.insuredMembers || [];
+                const selectedPatients = allMembers.filter(m => {
+                  const memberId = m.memberId || m.id;
+                  return patients.includes(memberId);
+                });
+                
+                return selectedPatients.map((patient, index) => (
                 <div key={index} className={`${index > 0 ? 'mt-4 pt-4 border-top' : ''}`}>
                   <div className="d-flex align-items-center mb-3">
                     <span className="badge bg-primary me-2">Patient {index + 1}</span>
@@ -358,14 +407,13 @@ const PatientIdentity = ({ user, policy }) => {
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                  </div>
+                ));
+              })()}
             </div>
           </div>
         </div>
-      )}
-
-    </div>
+      )}    </div>
   );
 };
 

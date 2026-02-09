@@ -9,6 +9,14 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
     primary: '#4f46e5',
   };
 
+  // Debug logging
+  React.useEffect(() => {
+    console.log("=== BasicDetailsStep Props ===");
+    console.log("Claim:", claim);
+    console.log("Policyholder:", policyholder);
+    console.log("Policy:", policy);
+  }, [claim, policyholder, policy]);
+
   // Custom checkbox styles
   const checkboxStyles = `
     .form-check-input {
@@ -54,12 +62,31 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
   const getFullName = (nameObj) => {
     if (!nameObj) return 'N/A';
     if (typeof nameObj === 'string') return nameObj;
-    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+    
+    // Handle nested object structure
+    if (nameObj.firstName || nameObj.lastName || nameObj.middleName) {
+      return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+    }
+    
+    // Handle flat structure
+    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim() || 'N/A';
   };
 
   const getAddress = (addressObj) => {
     if (!addressObj) return 'N/A';
-    return `${addressObj.roomNo || ''}, ${addressObj.street || ''}, ${addressObj.city || ''}, ${addressObj.state || ''} ${addressObj.zipCode || ''}`.trim();
+    if (typeof addressObj === 'string') return addressObj;
+    
+    // Handle nested structure
+    const parts = [
+      addressObj.roomNo,
+      addressObj.street,
+      addressObj.city,
+      addressObj.state,
+      addressObj.zipCode
+    ].filter(p => p);
+    
+    if (parts.length === 0) return 'N/A';
+    return parts.join(', ');
   };
 
   const calculateAge = (dob) => {
@@ -109,6 +136,7 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
   return (
     <div>
       <style>{checkboxStyles}</style>
+      {console.log(policyholder)}
       <Form onSubmit={basicForm.handleSubmit(onNext)}>
         
         {/* Policy Details */}
@@ -124,15 +152,49 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
         {/* Policyholder Details */}
         <SmallHeading title="Policyholder Details" />
         <div className="mb-4">
-          <InfoRow label="Full Name" value={policyholder ? getFullName(policyholder.personal?.name) : 'N/A'} />
-          <InfoRow label="Age / Gender" value={
-            policyholder 
-              ? `${calculateAge(policyholder.personal?.dateOfBirth)} / ${policyholder.personal?.gender || 'N/A'}`
-              : 'N/A'
-          } />
-          <InfoRow label="Contact Number" value={policyholder?.personal?.mobileNo || 'N/A'} />
-          <InfoRow label="Email" value={policyholder?.account?.emailId || 'N/A'} />
-          <InfoRow label="Residential Address" value={policyholder ? getAddress(policyholder.personal?.address) : 'N/A'} />
+          {policyholder ? (
+            <>
+              <InfoRow 
+                label="Full Name" 
+                value={
+                  policyholder.personal ? getFullName(policyholder.personal)
+                    : policyholder.personal?.name
+                    ? getFullName(policyholder.personal.name)
+                    : policyholder.name || 'N/A'
+                }
+              />
+              <InfoRow 
+                label="Age / Gender" 
+                value={
+                  policyholder.dateOfBirth
+                    ? `${calculateAge(policyholder.dateOfBirth)} / ${policyholder.gender || 'N/A'}`
+                    : policyholder.personal?.dateOfBirth
+                    ? `${calculateAge(policyholder.personal.dateOfBirth)} / ${policyholder.personal.gender || 'N/A'}`
+                    : 'N/A'
+                }
+              />
+              <InfoRow 
+                label="Contact Number" 
+                value={policyholder.mobileNo || policyholder.personal?.mobileNo || policyholder.phone || 'N/A'}
+              />
+              <InfoRow 
+                label="Email" 
+                value={policyholder.emailId || policyholder.account?.emailId || policyholder.email || 'N/A'}
+              />
+              <InfoRow 
+                label="Residential Address" 
+                value={
+                  policyholder.address
+                    ? getAddress(policyholder.address)
+                    : policyholder.personal?.address
+                    ? getAddress(policyholder.personal.address)
+                    : 'N/A'
+                }
+              />
+            </>
+          ) : (
+            <InfoRow label="Full Name" value="N/A" />
+          )}
         </div>
 
         {/* Hospital Details */}
@@ -146,7 +208,26 @@ const BasicDetailsStep = ({ claim, policyholder, policy, basicForm, onNext, onBa
         {/* Treatment Details */}
         <SmallHeading title="Treatment Details" />
         <div className="mb-4">
-          <InfoRow label="Patient Name" value={claim?.patientName || 'N/A'} />
+          {claim?.patients && claim.patients.length > 0 ? (
+            <>
+              <InfoRow 
+                label={`Patient Name${claim.patients.length > 1 ? ' (Primary)' : ''}`}
+                value={claim.patients[0]?.name || claim.patientName || 'N/A'}
+              />
+              {claim.patients.length > 1 && (
+                <InfoRow 
+                  label={`Additional Patients (${claim.patients.length - 1})`}
+                  value={claim.patients.slice(1).map((p, i) => (
+                    <div key={i} style={{ marginBottom: i < claim.patients.length - 2 ? '8px' : 0 }}>
+                      {p.name || 'N/A'} ({p.relationship || 'Self'})
+                    </div>
+                  ))}
+                />
+              )}
+            </>
+          ) : (
+            <InfoRow label="Patient Name" value={claim?.patientName || 'N/A'} />
+          )}
           <InfoRow label="Diagnosis" value={claim?.treatmentDetails?.diagnosis || 'N/A'} />
           <InfoRow label="Treatment Type" value={claim?.treatmentDetails?.treatmentType || 'N/A'} />
           <InfoRow label="Procedure Performed" value={claim?.treatmentDetails?.procedurePerformed || 'N/A'} />

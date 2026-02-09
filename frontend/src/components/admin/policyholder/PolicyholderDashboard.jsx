@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Form, Row, Col, Table, Button, Pagination } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const AdminPolicyholderList = () => {
   const navigate = useNavigate();
@@ -25,31 +26,39 @@ const AdminPolicyholderList = () => {
     const fetchPolicyholders = async () => {
       try {
         setLoading(true);
-        const response = await fetch('http://localhost:5000/users?role=user');
-        const data = await response.json();
+        const response = await fetch(API_ENDPOINTS.USERS.GET_ALL());
+        const result = await response.json();
         
-        // Fetch policy details for each user
-        const usersWithPolicies = await Promise.all(
-          data.map(async (user) => {
-            if (user.registeredPolicies && user.registeredPolicies.length > 0) {
-              // Get the first policy details
-              const policyNumber = user.registeredPolicies[0].policyNumber;
-              const policyResponse = await fetch(`http://localhost:5000/allPolicies?policyNumber=${policyNumber}`);
-              const policyData = await policyResponse.json();
-              
-              return {
-                ...user,
-                primaryPolicy: policyData && policyData.length > 0 ? policyData[0] : null
-              };
-            }
-            return user;
-          })
-        );
+        // Extract data array from response
+        let allUsers = [];
+        if (result.data && Array.isArray(result.data)) {
+          allUsers = result.data;
+        } else if (Array.isArray(result)) {
+          allUsers = result;
+        } else {
+          console.error('Unexpected API response format:', result);
+          setLoading(false);
+          return;
+        }
         
-        // Sort policyholders by registration date (most recent first)
+        // Filter for policyholders only and enrich with policy details
+        const usersWithPolicies = allUsers.map((user) => {
+          let primaryPolicy = null;
+          
+          if (user.registeredPolicies && user.registeredPolicies.length > 0) {
+            primaryPolicy = user.registeredPolicies[0];
+          }
+          
+          return {
+            ...user,
+            primaryPolicy
+          };
+        });
+        
+        // Sort policyholders by creation date (most recent first)
         const sortedPolicyholders = usersWithPolicies.sort((a, b) => {
-          const dateA = new Date(a.dateJoined || a.personalDetails?.dateOfBirth || 0);
-          const dateB = new Date(b.dateJoined || b.personalDetails?.dateOfBirth || 0);
+          const dateA = new Date(a.createdAt || 0);
+          const dateB = new Date(b.createdAt || 0);
           return dateB - dateA; // Descending order (newest first)
         });
         
@@ -65,10 +74,10 @@ const AdminPolicyholderList = () => {
   }, []);
 
   // Helper functions
-  const getFullName = (nameObj) => {
-    if (!nameObj) return 'N/A';
-    if (typeof nameObj === 'string') return nameObj;
-    return `${nameObj.firstName || ''} ${nameObj.middleName || ''} ${nameObj.lastName || ''}`.trim();
+  const getFullName = (personal) => {
+    if (!personal) return 'N/A';
+    const { firstName = '', middleName = '', lastName = '' } = personal;
+    return `${firstName} ${middleName} ${lastName}`.trim();
   };
 
   const formatDate = (dateString) => {
@@ -83,10 +92,10 @@ const AdminPolicyholderList = () => {
 
   const getPremiumStatus = (policies) => {
     if (!policies || policies.length === 0) return 'N/A';
-    const activePolicy = policies.find(p => p.status === 'Active');
+    const activePolicy = policies.find(p => p.status === 'ACTIVE');
     if (!activePolicy) return 'Inactive';
     
-    const endDate = new Date(activePolicy.validity.endDate);
+    const endDate = new Date(activePolicy.endDate);
     const today = new Date();
     const daysRemaining = Math.floor((endDate - today) / (1000 * 60 * 60 * 24));
     
@@ -97,11 +106,11 @@ const AdminPolicyholderList = () => {
 
   // Filter policyholders
   const filteredPolicyholders = policyholders.filter(ph => {
-    const fullName = getFullName(ph.personal?.name);
-    const email = ph.account?.emailId || '';
+    const fullName = getFullName(ph.personal);
+    const email = ph.emailId || '';
     const matchesSearch = fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         ph.id.toLowerCase().includes(searchTerm.toLowerCase());
+                         ph.userId.toLowerCase().includes(searchTerm.toLowerCase());
     
     const matchesPolicy = policyFilter === 'All Policies' || 
                          ph.primaryPolicy?.policyName === policyFilter;
@@ -117,7 +126,9 @@ const AdminPolicyholderList = () => {
   const currentItems = filteredPolicyholders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   // Get unique policy names for filter
-  const uniquePolicies = [...new Set(policyholders.map(ph => ph.primaryPolicy?.policyName).filter(Boolean))];
+  const uniquePolicies = [...new Set(policyholders
+    .filter(ph => ph.primaryPolicy?.policyName)
+    .map(ph => ph.primaryPolicy.policyName))];
 
   if (loading) {
     return (
@@ -210,19 +221,19 @@ const AdminPolicyholderList = () => {
               {currentItems.length > 0 ? (
                 currentItems.map((ph) => {
                   const premiumStatus = getPremiumStatus(ph.registeredPolicies);
-                  const joinedDate = ph.registeredPolicies && ph.registeredPolicies.length > 0
-                    ? formatDate(ph.registeredPolicies[0].validity.startDate)
+                  const joinedDate = (ph.registeredPolicies && ph.registeredPolicies.length > 0 && ph.registeredPolicies[0].startDate)
+                    ? formatDate(ph.registeredPolicies[0].startDate)
                     : 'N/A';
                   
                   return (
                     <tr key={ph.id}>
-                      <td style={{ padding: '16px', verticalAlign: 'middle', color: COLORS.textMuted }}>{ph.id}</td>
+                      <td style={{ padding: '16px', verticalAlign: 'middle', color: COLORS.textMuted }}>{ph.userId}</td>
                       <td style={{ padding: '16px', verticalAlign: 'middle' }}>
                         <div style={{ fontWeight: '600', color: COLORS.textMain }}>
-                          {getFullName(ph.personal?.name)}
+                          {getFullName(ph.personal)}
                         </div>
                         <div style={{ fontSize: '0.75rem', color: COLORS.textMuted }}>
-                          {ph.account?.emailId || 'N/A'}
+                          {ph.emailId || 'N/A'}
                         </div>
                       </td>
                       <td style={{ padding: '16px', verticalAlign: 'middle', fontWeight: '500' }}>
@@ -252,7 +263,7 @@ const AdminPolicyholderList = () => {
                         <Button 
                           variant="link" 
                           size="sm" 
-                          onClick={() => navigate(`/admin/policyholders/${ph.id}`)}
+                          onClick={() => navigate(`/admin/policyholders/${ph.userId}`)}
                           style={{ color: COLORS.primary, fontWeight: '600', textDecoration: 'none' }}
                         >
                           View Profile

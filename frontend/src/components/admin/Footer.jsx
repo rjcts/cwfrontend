@@ -5,6 +5,10 @@ import { Container, Row, Col, Nav } from "react-bootstrap";
 const Footer = () => {
     const currentYear = new Date().getFullYear();
 
+    const scrollToTop = () => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    };
+
     // Defined styles for a clean, balanced look
     const styles = {
         footer: {
@@ -46,11 +50,11 @@ const Footer = () => {
                     {/* Center/Right: Essential Navigation */}
                     <Col md={8} xs={12} className="text-md-end">
                         <nav className="mb-2">
-                            <Link to="/admin" style={styles.navLink}>Dashboard</Link>
-                            <Link to="/admin/claims" style={styles.navLink}>Claims</Link>
-                            <Link to="/admin/policyholders" style={styles.navLink}>Users</Link>
-                            <Link to="/admin/payouts" style={styles.navLink}>Payouts</Link>
-                            <Link to="/admin/analytics" style={styles.navLink}>Analytics</Link>
+                            <Link to="/admin" onClick={scrollToTop} style={styles.navLink}>Dashboard</Link>
+                            <Link to="/admin/claims" onClick={scrollToTop} style={styles.navLink}>Claims</Link>
+                            <Link to="/admin/policyholders" onClick={scrollToTop} style={styles.navLink}>Users</Link>
+                            <Link to="/admin/payouts" onClick={scrollToTop} style={styles.navLink}>Payouts</Link>
+                            <Link to="/admin/analytics" onClick={scrollToTop} style={styles.navLink}>Analytics</Link>
                         </nav>
                         
                         <div style={styles.metaText} className="mt-3">

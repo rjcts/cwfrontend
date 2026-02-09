@@ -1,5 +1,4 @@
 
-import React, { useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import toast from "react-hot-toast";
@@ -10,7 +9,7 @@ import PolicyDetails from "./steps/PolicyDetails.jsx";
 import PayoutDetails from "./steps/PayoutDetails.jsx";
 import ReviewAndDeclaration from "./steps/ReviewAndDeclaration.jsx";
 import NomineeDetails from "./steps/NomineeDetails.jsx";
-import { generatePolicyholderId } from "../../../utils/generators.js";
+import API_ENDPOINTS from "../../../config/apiConfig";
 
 
 const STEP_KEYS = [
@@ -38,16 +37,17 @@ const RegistrationPage = () => {
       account: {
         emailId: "",
         password: "",
-        emailVerified: false,
         termsAccepted: false,
       },
 
       personal: {
-        name: { firstName: "", middleName: "", lastName: "" },
+        firstName: "",
+        middleName: "",
+        lastName: "",
         photo: "",
         dateOfBirth: "",
         gender: "",
-        maritalStatus: "",
+        martialStatus: "",
         mobileNo: "",
         altMobileNo: "",
         address: { roomNo: "", street: "", city: "", state: "", zipCode: "" },
@@ -63,9 +63,9 @@ const RegistrationPage = () => {
         relation: "",
         gender: "",
         dob: "",
-        maritalStatus: "",
+        martialStatus: "",
         contactNo: "",
-        address: "",
+        address: { roomNo: "", street: "", city: "", state: "", zipCode: "" },
         bankDetails: { accountHolderName: "", bankName: "", accountNumber: "", ifscCode: "", branchName: "" },
       },
       payoutDetails: {
@@ -75,6 +75,8 @@ const RegistrationPage = () => {
         ifscCode: "",
         branchName: ""
       },
+      claims: [],
+      registeredPolicies: []
     },
   });
 
@@ -88,33 +90,62 @@ const RegistrationPage = () => {
   ];
 
   const onFinalSubmit = async (data) => {
-    // Generate unique policyholder ID
-    const policyHolderId = await generatePolicyholderId();
-    
-    let dataWithRole = { 
-      ...data, 
-      id: policyHolderId,
-      role: "user",
-      claims: [],
-      registeredPolicies: data.registeredPolicies || []
-    };
+    try {
+      // Build the request payload matching backend structure
+      const requestPayload = {
+        emailId: data.account.emailId,
+        password: data.account.password,
+        termsAccepted: data.account.termsAccepted,
+        personal: {
+          firstName: data.personal.firstName,
+          middleName: data.personal.middleName || "",
+          lastName: data.personal.lastName,
+          photo: data.personal.photo || "",
+          dateOfBirth: data.personal.dateOfBirth,
+          gender: data.personal.gender,
+          martialStatus: data.personal.martialStatus,
+          mobileNo: data.personal.mobileNo,
+          altMobileNo: data.personal.altMobileNo || "",
+          address: data.personal.address,
+          kyc: data.personal.kyc
+        },
+        nominee: {
+          name: data.nominee.name,
+          relation: data.nominee.relation,
+          gender: data.nominee.gender,
+          dob: data.nominee.dob,
+          martialStatus: data.nominee.martialStatus,
+          contactNo: data.nominee.contactNo,
+          address: data.nominee.address,
+          bankDetails: data.nominee.bankDetails
+        },
+        payoutDetails: data.payoutDetails,
+        registeredPolicies: data.registeredPolicies || [],
+        claims: data.claims || []
+      };
+      
+      // Uncomment to send to backend
+      const response = await fetch(API_ENDPOINTS.USERS.REGISTER(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestPayload),
+      });
 
-    const response = await fetch('http://localhost:5000/users', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(dataWithRole),
-    });
+      if (!response.ok) {
+        throw new Error(`Registration failed: ${response.statusText}`);
+      }
 
-    if (!response.ok) {
-      throw new Error('Failed to save user data to DB.');
+      const newUser = await response.json();
+      console.log('User registered successfully! Data:', newUser);
+      // console.log(requestPayload )
+      toast.success("Registration completed successfully!");
+      navigate('/'); 
+    } catch (error) {
+      console.error("Registration error:", error);
+      toast.error( error.message || "Registration failed. Please try again.");
     }
-
-    const newUser = await response.json();
-    console.log('User registered successfully! Data:', newUser);
-    
-    navigate('/'); 
   };
 
   const pageDisplay = () => {
@@ -154,13 +185,12 @@ const RegistrationPage = () => {
         
       case 1: // Personal Details
         fieldsToValidate = [
-          'personal.name.firstName',
-          'personal.name.lastName',
+          'personal.firstName',
+          'personal.lastName',
           'personal.dateOfBirth',
           'personal.gender',
-          'personal.maritalStatus',
+          'personal.martialStatus',
           'personal.mobileNo',
-          'personal.address.roomNo',
           'personal.address.street',
           'personal.address.city',
           'personal.address.state',
@@ -177,9 +207,12 @@ const RegistrationPage = () => {
           'nominee.relation',
           'nominee.gender',
           'nominee.dob',
-          'nominee.maritalStatus',
+          'nominee.martialStatus',
           'nominee.contactNo',
-          'nominee.address',
+          'nominee.address.street',
+          'nominee.address.city',
+          'nominee.address.state',
+          'nominee.address.zipCode',
           'nominee.bankDetails.accountHolderName',
           'nominee.bankDetails.bankName',
           'nominee.bankDetails.accountNumber',
@@ -193,11 +226,11 @@ const RegistrationPage = () => {
         
       case 4: // Payout Details
         fieldsToValidate = [
-          'payout.accountHolderName',
-          'payout.bankName',
-          'payout.accountNumber',
-          'payout.ifscCode',
-          'payout.branchName'
+          'payoutDetails.accountHolderName',
+          'payoutDetails.bankName',
+          'payoutDetails.accountNumber',
+          'payoutDetails.ifscCode',
+          'payoutDetails.branchName'
         ];
         break;
         
@@ -300,7 +333,7 @@ const RegistrationPage = () => {
             key={index}
             className={`pe-4 ${index === currentStep ? "text-dark fw-semibold" : "text-muted fw-light"}`}
             style={{ cursor: index <= currentStep ? "pointer" : "default", whiteSpace: 'nowrap' }}
-            onClick={() => index <= currentStep && setCurrentStep(index)}
+            onClick={() => index <= currentStep && updateUrlStep(index)}
           >
             {label}
           </div>

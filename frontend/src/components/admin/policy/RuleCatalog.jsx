@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Pencil, Trash } from 'react-bootstrap-icons';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const RuleCatalog = () => {
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ const RuleCatalog = () => {
     defaultValues: {
       name: '',
       description: '',
-      category: 'Coverage Rules',
+      category: 'BENEFIT_RULES',
       active: true
     }
   });
@@ -41,9 +42,21 @@ const RuleCatalog = () => {
   const fetchAllRules = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/allRules');
-      const data = await response.json();
-      setAllRules(data || []);
+      const response = await fetch(API_ENDPOINTS.RULES.GET_ALL());
+      const result = await response.json();
+      
+      // Extract rules array from response
+      let rules = [];
+      if (result.data && Array.isArray(result.data)) {
+        rules = result.data;
+      } else if (Array.isArray(result)) {
+        rules = result;
+      } else {
+        console.error('Unexpected API response format:', result);
+        rules = [];
+      }
+      
+      setAllRules(rules);
     } catch (error) {
       console.error('Error fetching rules:', error);
       setAllRules([]);
@@ -68,7 +81,7 @@ const RuleCatalog = () => {
     reset({
       name: '',
       description: '',
-      category: 'Coverage Rules',
+      category: 'BENEFIT_RULES',
       active: true
     });
     setShowModal(true);
@@ -90,9 +103,15 @@ const RuleCatalog = () => {
     if (!window.confirm('Are you sure you want to delete this rule?')) return;
 
     try {
-      await fetch(`http://localhost:5000/allRules/${ruleId}`, {
+      const response = await fetch(API_ENDPOINTS.RULES.DELETE(ruleId), {
         method: 'DELETE'
       });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      
+      toast.success('Rule deleted successfully');
       fetchAllRules();
     } catch (error) {
       console.error('Error deleting rule:', error);
@@ -124,8 +143,8 @@ const RuleCatalog = () => {
 
     try {
       const url = editMode 
-        ? `http://localhost:5000/allRules/${currentRule.id}` 
-        : 'http://localhost:5000/allRules';
+        ? API_ENDPOINTS.RULES.UPDATE(currentRule.id)
+        : API_ENDPOINTS.RULES.CREATE();
       
       const method = editMode ? 'PUT' : 'POST';
       
@@ -163,7 +182,7 @@ const RuleCatalog = () => {
       await fetchAllRules();
       
       // Show success message
-      console.log(`Rule ${editMode ? 'updated' : 'added'} successfully!`);
+      toast.success(`Rule ${editMode ? 'updated' : 'created'} successfully!`);
     } catch (error) {
       console.error('=== FORM SUBMIT ERROR ===');
       console.error('Error type:', error.constructor.name);
@@ -185,19 +204,25 @@ const RuleCatalog = () => {
     reset({
       name: '',
       description: '',
-      category: 'Coverage Rules',
+      category: 'BENEFIT_RULES',
       active: true
     });
   };
 
-  // Categories available
-  const categories = ['Coverage Rules', 'Benefit Rules', 'Exclusion Rules', 'Eligibility Rules'];
+  // Categories available - matching API response format
+  const categories = [
+    { apiValue: 'BENEFIT_RULES', displayValue: 'Benefit Rules' },
+    { apiValue: 'ELIGIBILITY_RULES', displayValue: 'Eligibility Rules' },
+    { apiValue: 'WAITING_PERIOD_RULES', displayValue: 'Waiting Period Rules' },
+    { apiValue: 'EXCLUSION_RULES', displayValue: 'Exclusion Rules' },
+    { apiValue: 'COVERAGE_RULES', displayValue: 'Coverage Rules' }
+  ];
 
   // Group rules by category
   const getRulesByCategory = () => {
-    return categories.map(category => ({
-      category,
-      rules: allRules.filter(rule => rule.category === category)
+    return categories.map(cat => ({
+      category: cat.displayValue,
+      rules: allRules.filter(rule => rule.category === cat.apiValue)
     }));
   };
 
@@ -323,7 +348,7 @@ const RuleCatalog = () => {
                 Comprehensive list of policy rules, inclusions, and exclusions
               </p>
             </div>
-            <Button 
+            {/* <Button 
               onClick={handleAddRule}
               style={{ 
                 backgroundColor: COLORS.primary, 
@@ -338,7 +363,7 @@ const RuleCatalog = () => {
               }}
             >
               <Plus size={18} /> Add Rule
-            </Button>
+            </Button> */}
           </div>
         </div>
 
@@ -465,10 +490,11 @@ const RuleCatalog = () => {
                   style={{ fontSize: '0.9rem', padding: '10px', borderColor: COLORS.border }}
                   isInvalid={!!errors.category}
                 >
-                  <option value="Coverage Rules">Coverage Rules</option>
-                  <option value="Benefit Rules">Benefit Rules</option>
-                  <option value="Exclusion Rules">Exclusion Rules</option>
-                  <option value="Eligibility Rules">Eligibility Rules</option>
+                  <option value="BENEFIT_RULES">Benefit Rules</option>
+                  <option value="COVERAGE_RULES">Coverage Rules</option>
+                  <option value="ELIGIBILITY_RULES">Eligibility Rules</option>
+                  <option value="EXCLUSION_RULES">Exclusion Rules</option>
+                  <option value="WAITING_PERIOD_RULES">Waiting Period Rules</option>
                 </Form.Select>
                 <Form.Control.Feedback type="invalid">
                   {errors.category?.message}

@@ -120,7 +120,8 @@ const PolicyTab = ({ policyList = [], onAddPolicy, onRemovePolicy }) => {
                   </td>
                   <td className="py-3 px-4">
                     <span 
-                      className={`badge ${p.status === 'Active' ? 'bg-success' : 'bg-secondary'}`}
+                      // className={`badge ${p.status === 'Active' ? 'bg-success' : 'bg-secondary'}`}
+                      className='badge bg-success' 
                       style={{ 
                         padding: '0.5rem 1rem', 
                         borderRadius: '20px',
@@ -128,7 +129,8 @@ const PolicyTab = ({ policyList = [], onAddPolicy, onRemovePolicy }) => {
                         fontWeight: '600'
                       }}
                     >
-                      <i className={`bi ${p.status === 'Active' ? 'bi-check-circle' : 'bi-x-circle'} me-1`}></i>
+                      {/* <i className={`bi ${p.status === 'Active' ? 'bi-check-circle' : 'bi-x-circle'} me-1`}></i> */}
+                      <i className={`bi bi-check-circle me-1`}></i>
                       {p.status}
                     </span>
                   </td>
@@ -141,15 +143,15 @@ const PolicyTab = ({ policyList = [], onAddPolicy, onRemovePolicy }) => {
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    {p.validity ? (
+                    {p ? (
                       <div style={{ fontSize: '0.85rem' }}>
                         <div className="text-dark fw-medium">
                           <i className="bi bi-calendar-check text-success me-1"></i>
-                          {p.validity.startDate}
+                          {p.startDate}
                         </div>
                         <div className="text-muted">
                           <i className="bi bi-calendar-x text-danger me-1"></i>
-                          {p.validity.endDate}
+                          {p.endDate}
                         </div>
                       </div>
                     ) : (

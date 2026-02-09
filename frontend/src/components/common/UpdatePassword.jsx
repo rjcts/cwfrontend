@@ -9,6 +9,10 @@ import {
   Alert,
 } from "react-bootstrap";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import axios from "axios";
+import API_ENDPOINTS from "../../config/apiConfig";
+import { useAuth } from "../../contexts/AuthContext";
+import { toast } from "react-hot-toast";
 
 export default function UpdatePassword() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -24,6 +28,10 @@ export default function UpdatePassword() {
   const [confirmError, setConfirmError] = useState("");
   const [formError, setFormError] = useState("");
   const [success, setSuccess] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { user } = useAuth();
+
 
   // Strong password validation (same as Login)
   const validatePassword = (value) => {
@@ -56,7 +64,7 @@ export default function UpdatePassword() {
     return cOk && strongOk && reuseOk && matchOk;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
     setSuccess("");
@@ -79,20 +87,41 @@ export default function UpdatePassword() {
       return;
     }
 
-    // Simulate server update success (frontend only)
-    setTimeout(() => {
-      setSuccess("Password updated successfully!");
+    if (!user.userId) {
+      const message = "Session expired. Please re-authenticate and try again.";
+      setFormError(message);
+      toast.error(message);
+      return;
+    }
+
+    const payload = {
+      oldPassword: currentPassword.trim(),
+      newPassword: newPassword.trim(),
+      confirmPassword: confirmPassword.trim(),
+    };
+
+    setIsSubmitting(true);
+
+    try {
+      await axios.put(API_ENDPOINTS.USERS.UPDATE_PASSWORD(user.userId), payload);
+      const successMessage = "Password updated successfully.";
+      setSuccess(successMessage);
+      toast.success(successMessage);
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    }, 800);
+      setCurrentError("");
+      setNewError("");
+      setConfirmError("");
+    } catch (error) {
+      const errorMessage =
+        error?.response?.data?.message || "Unable to update password. Please try again.";
+      setFormError(errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
-
-  const handleUpdatePasswordSubmit = (e) => {
-    e.preventDefault();
-    window.location.href = "/policyholder";
-  }
-
 
   return (
     <Container
@@ -223,11 +252,11 @@ export default function UpdatePassword() {
                 <Button
                   type="submit"
                   className="w-100"
-                  variant={isFormValid() ? "primary" : "secondary"}
-                  disabled={!isFormValid()}
-                  onClick={handleUpdatePasswordSubmit}
+                  variant="primary"
+                  disabled={!isFormValid() || isSubmitting}
+                  aria-busy={isSubmitting}
                 >
-                  Update Password
+                  {isSubmitting ? "Updating..." : "Update Password"}
                 </Button>
               </Form>
 
@@ -241,6 +270,7 @@ export default function UpdatePassword() {
                   {success}
                 </Alert>
               )}
+
             </Card.Body>
           </Card>
         </Col>

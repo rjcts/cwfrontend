@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
+import { uploadFile } from '../../../../utils/fileUploadService';
 
 const DocumentUpload = () => {
   const { setValue, watch, control, formState: { errors } } = useFormContext();
@@ -62,34 +63,37 @@ const DocumentUpload = () => {
     if (validFiles.length > 0) {
       const docType = documentTypes.find(dt => dt.id === selectedDocType);
       
-      // Convert files to base64 and create document objects
+      // Create document objects with file upload
       const documentPromises = validFiles.map(async (file) => {
-        const base64 = await convertToBase64(file);
-        return {
-          name: file.name,
-          type: selectedDocType,
-          size: file.size,
-          uploadedDate: new Date().toISOString(),
-          path: base64  // Store base64 data in path field
-        };
+        try {
+          // Convert file to base64
+          const base64Data = await convertToBase64(file);
+          
+          const docObject = {
+            name: file.name,
+            type: docType.label,  // Use label instead of id (e.g., "Discharge Summary")
+            size: file.size,
+            uploadedDate: new Date().toISOString(),
+            path: base64Data  // Store base64 data as path
+          };
+          
+          return docObject;
+        } catch (error) {
+          console.error('Error processing file:', error);
+          return null;
+        }
       });
 
-      const newDocuments = await Promise.all(documentPromises);
-      console.log("New documents created:", newDocuments);
+      const newDocuments = (await Promise.all(documentPromises)).filter(doc => doc !== null);
       
-      const updatedList = [...documents, ...newDocuments];
-      console.log("Updated document list:", updatedList);
-      
-      setValue("attachedDocuments", updatedList, { shouldValidate: true, shouldDirty: true });
-      
-      // Verify the value was set
-      setTimeout(() => {
-        const currentDocs = watch("attachedDocuments");
-        console.log("Documents after setValue:", currentDocs);
-      }, 100);
-      
-      // Reset selected type
-      setSelectedDocType('');
+      if (newDocuments.length > 0) {
+        const updatedList = [...documents, ...newDocuments];
+        
+        setValue("attachedDocuments", updatedList, { shouldValidate: true, shouldDirty: true });
+        
+        // Reset selected type
+        setSelectedDocType('');
+      }
     }
   };
 
@@ -124,7 +128,7 @@ const DocumentUpload = () => {
 
   const groupedDocuments = documentTypes.map(docType => ({
     ...docType,
-    docs: documents.filter(doc => doc.type === docType.id)
+    docs: documents.filter(doc => doc.type === docType.label)
   }));
 
   return (
@@ -162,8 +166,8 @@ const DocumentUpload = () => {
                 return "Please upload at least one supporting document";
               }
               // Check for required document types
-              const hasDischarge = value.some(doc => doc.type === 'discharge');
-              const hasBill = value.some(doc => doc.type === 'finalBill');
+              const hasDischarge = value.some(doc => doc.type === 'Discharge Summary');
+              const hasBill = value.some(doc => doc.type === 'Final Hospital Bill');
               
               if (!hasDischarge && !hasBill) {
                 return "Please upload at least a Discharge Summary or Final Hospital Bill";

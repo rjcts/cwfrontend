@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Card, Badge, Button, Spinner, Alert, Table } from 'react-bootstrap';
+import API_ENDPOINTS from '../../../config/apiConfig';
 
 const ClaimOverview = () => {
   const { claimId } = useParams();
@@ -9,7 +10,6 @@ const ClaimOverview = () => {
   const [claim, setClaim] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [policyDetails, setPolicyDetails] = useState(null);
 
   useEffect(() => {
     const fetchClaimData = async () => {
@@ -17,8 +17,11 @@ const ClaimOverview = () => {
         setLoading(true);
 
         // Fetch claim by claimId
-        const response = await fetch(`http://localhost:5000/allClaims?claimId=${claimId}`);
+        const response = await fetch(API_ENDPOINTS.CLAIMS.GET_BY_CLAIM_ID(claimId));
         const data = await response.json();
+
+        console.log("=== CLAIM DATA FETCHED ===");
+        console.log("Claim response:", data);
 
         if (!data || data.length === 0) {
           setError('Claim not found');
@@ -26,54 +29,39 @@ const ClaimOverview = () => {
           return;
         }
 
-        const claimData = data[0];
+        const claimData = data.data;
+        console.log("Claim data extracted:", claimData);
+        console.log("Patients array:", claimData.patients);
 
-        // Fetch user data to get policy details with insured members
-        const userResponse = await fetch(`http://localhost:5000/users/${claimData.policyholderId}`);
-        const userData = await userResponse.json();
-        
-        if (userData) {
-          // Find the policy from user's registered policies
-          const userPolicy = userData.registeredPolicies?.find(p => p.policyNumber === claimData.policyNumber);
-          if (userPolicy) {
-            setPolicyDetails(userPolicy);
-            
-            // If claim doesn't have patients array but has patientName, try to reconstruct it
-            if (!claimData.patients || claimData.patients.length === 0) {
-              if (claimData.patientName && userPolicy.insuredMembers) {
-                console.log('Trying to match patient(s):', claimData.patientName);
-                console.log('Available insured members:', userPolicy.insuredMembers);
-                
-                // patientName might be comma-separated list of names
-                const patientNames = claimData.patientName.split(',').map(name => name.trim());
-                const matchedPatients = [];
-                
-                for (const pName of patientNames) {
-                  const matchingMember = userPolicy.insuredMembers.find(m => 
-                    m.name.trim().toLowerCase() === pName.toLowerCase()
-                  );
-                  
-                  if (matchingMember) {
-                    console.log('Found matching member:', matchingMember);
-                    matchedPatients.push(matchingMember);
-                  } else {
-                    console.log('No match for:', pName, '- checking Self');
-                    // If no match found, try to find Self
-                    const selfMember = userPolicy.insuredMembers.find(m => m.relationship === 'Self');
-                    if (selfMember && selfMember.name.toLowerCase().includes(pName.toLowerCase())) {
-                      matchedPatients.push(selfMember);
-                    }
-                  }
-                }
-                
-                if (matchedPatients.length > 0) {
-                  claimData.patients = matchedPatients;
-                }
-              }
-            }
+        // Fetch insured members using the member IDs from the claim
+        if (claimData.patients && claimData.patients.length > 0) {
+          console.log("Fetching insured member details...");
+          const memberDetailsPromises = claimData.patients.map(patientId =>
+            fetch(API_ENDPOINTS.INSURED_MEMBERS.GET_BY_ID(patientId))
+              .then(res => res.json())
+              .then(response => {
+                console.log(`Member ${patientId} response:`, response);
+                // Extract data from the response structure
+                return response.data || response;
+              })
+              .catch(err => {
+                console.error(`Failed to fetch member ${patientId}:`, err);
+                return null;
+              })
+          );
+
+          const memberDetails = await Promise.all(memberDetailsPromises);
+          console.log("Fetched member details:", memberDetails);
+
+          // Update patients with fetched member details
+          const resolvedPatients = memberDetails.filter(Boolean);
+          if (resolvedPatients.length > 0) {
+            claimData.patients = resolvedPatients;
+            console.log("Resolved patients:", resolvedPatients);
           }
         }
 
+        console.log("Final claim data with resolved patients:", claimData);
         setClaim(claimData);
         setLoading(false);
       } catch (err) {
@@ -105,6 +93,33 @@ const ClaimOverview = () => {
     });
   };
 
+  const formatDateTime = (dateString) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getPatientName = (patient) =>
+    patient?.name || patient?.patientName || patient?.fullName || 'Patient';
+
+  const getPatientRelationship = (patient) =>
+    patient?.relationship || patient?.relation || 'Self';
+
+  const getPatientDob = (patient) =>
+    patient?.dob || patient?.dateOfBirth || patient?.birthDate;
+
+  const getPatientDiseases = (patient) =>
+    Array.isArray(patient?.preExistingDiseases)
+      ? patient.preExistingDiseases
+      : Array.isArray(patient?.conditions)
+      ? patient.conditions
+      : [];
+
   const formatFileSize = (bytes) => {
     if (!bytes) return 'N/A';
     if (bytes < 1024) return bytes + ' B';
@@ -114,11 +129,10 @@ const ClaimOverview = () => {
 
   const getStatusColor = (status) => {
     const colors = {
-      'Success': '#2e7d32',
-      'Approved': '#2e7d32',
-      'Pending': '#f57c00',
-      'Rejected': '#d32f2f',
-      'InReview': '#1976d2'
+      'SUCCESS': '#2e7d32',
+      'APPROVED': '#2e7d32',
+      'PENDING': '#f57c00',
+      'REJECTED': '#d32f2f'
     };
     return colors[status] || '#666';
   };
@@ -253,7 +267,13 @@ const ClaimOverview = () => {
               <h6 className="mb-3" style={{ fontSize: '0.95rem', fontWeight: '600', color: '#666' }}>
                 Patient Details ({claim.patients.length} {claim.patients.length === 1 ? 'Patient' : 'Patients'})
               </h6>
-              {claim.patients.map((patient, index) => (
+              {claim.patients.map((patient, index) => {
+                const displayName = getPatientName(patient);
+                const relationship = getPatientRelationship(patient);
+                const dobValue = getPatientDob(patient);
+                const diseases = getPatientDiseases(patient);
+                const hasDiseases = diseases.length > 0 && diseases[0] !== 'None';
+                return (
                 <div 
                   key={index} 
                   className={`${index > 0 ? 'mt-3 pt-3' : ''}`}
@@ -269,27 +289,26 @@ const ClaimOverview = () => {
                         Patient Name {claim.patients.length > 1 && `(${index + 1})`}
                       </p>
                       <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                        {patient.name}
+                        {displayName}
                       </p>
                     </div>
                     <div>
                       <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>Relationship</p>
                       <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                        {patient.relationship}
+                        {relationship}
                       </p>
                     </div>
                     <div>
                       <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>Date of Birth</p>
                       <p className="mb-0" style={{ fontSize: '0.95rem', fontWeight: '500', color: '#1a1a1a' }}>
-                        {formatDate(patient.dob)}
+                        {formatDate(dobValue)}
                       </p>
                     </div>
-                    {patient.preExistingDiseases && patient.preExistingDiseases.length > 0 && 
-                     patient.preExistingDiseases[0] !== 'None' && (
+                    {hasDiseases && (
                       <div style={{ gridColumn: '1 / -1' }}>
                         <p className="mb-1" style={{ fontSize: '0.875rem', color: '#666' }}>Pre-existing Conditions</p>
                         <div className="d-flex flex-wrap gap-1">
-                          {patient.preExistingDiseases.map((disease, idx) => (
+                          {diseases.map((disease, idx) => (
                             <span 
                               key={idx} 
                               className="badge"
@@ -308,7 +327,8 @@ const ClaimOverview = () => {
                     )}
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
           ) : (
             <div className="mb-4">
@@ -520,6 +540,19 @@ const ClaimOverview = () => {
           </Card.Body>
         </Card>
       )}
+
+      {
+        claim.status?.toLowerCase() === 'rejected' && claim.rejectionReason?.toString().trim() && (
+          <Card className="border mb-4" style={{ borderRadius: '8px', borderColor: '#e0e0e0' }}>
+            <Card.Header className="bg-white" style={{ borderBottom: '1px solid #e0e0e0', padding: '1.25rem' }}>
+              <h5 className="mb-0">Rejection Reason</h5>
+            </Card.Header>
+            <Card.Body style={{ padding: '1.25rem' }}>
+              <p className="mb-0">{claim.rejectionReason}</p>
+            </Card.Body>
+          </Card>
+        )
+      }
 
       {/* Action Buttons */}
       <div className="d-flex gap-3">

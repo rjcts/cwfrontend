@@ -14,6 +14,13 @@ const COLORS = {
 const Footer = () => {
     const currentYear = new Date().getFullYear();
 
+    const scrollToDashboardTitle = () => {
+        const element = document.getElementById('dashboard-title');
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
     const footerStyles = {
         backgroundColor: COLORS.footerBg,
         padding: "3rem 0 2rem",

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Container, Button, Form, Modal } from 'react-bootstrap';
+import { Container, Button, Form } from 'react-bootstrap';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
+import API_ENDPOINTS from '../../../config/apiConfig';
 import BasicDetailsStep from './steps/BasicDetailsStep';
 import RuleCheckingStep from './steps/RuleCheckingStep';
 import DocumentVerificationStep from './steps/DocumentVerificationStep';
@@ -12,7 +13,6 @@ const ClaimApprovalWorkflow = () => {
   const { claimId } = useParams();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('basic');
-  const [showFraudModal, setShowFraudModal] = useState(false);
   const [approvalData, setApprovalData] = useState({});
   const [claimData, setClaimData] = useState(null);
   const [policyholderData, setPolicyholderData] = useState(null);
@@ -36,9 +36,13 @@ const ClaimApprovalWorkflow = () => {
       setError(null);
       
       try {
+        console.log("=== Fetching Claim Approval Data ===");
+        
         // Fetch claim
-        const claimResponse = await fetch(`http://localhost:5000/allClaims?claimId=${claimId}`);
+        const claimResponse = await fetch(API_ENDPOINTS.CLAIMS.GET_BY_ID(claimId));
         const claimDataResult = await claimResponse.json();
+        
+        console.log("Claim response:", claimDataResult);
         
         if (!claimDataResult || claimDataResult.length === 0) {
           setError('Claim not found');
@@ -46,21 +50,71 @@ const ClaimApprovalWorkflow = () => {
           return;
         }
         
-        const claim = claimDataResult[0];
-        setClaimData(claim);
+        let claim = claimDataResult[0] || claimDataResult.data;
+        console.log("Claim extracted:", claim);
         
-        // Fetch policyholder
-        const userResponse = await fetch(`http://localhost:5000/users?id=${claim.policyholderId}`);
-        const userData = await userResponse.json();
-        if (userData && userData.length > 0) {
-          setPolicyholderData(userData[0]);
+        // Fetch insured members for patients using the new endpoint
+        if (claim.patients && claim.patients.length > 0) {
+          console.log("Fetching insured member details for patients:", claim.patients);
+          const memberDetailsPromises = claim.patients.map(patientId =>
+            fetch(API_ENDPOINTS.INSURED_MEMBERS.GET_BY_ID(patientId))
+              .then(res => res.json())
+              .then(response => {
+                console.log(`Member ${patientId} response:`, response);
+                return response.data || response;
+              })
+              .catch(err => {
+                console.error(`Failed to fetch member ${patientId}:`, err);
+                return null;
+              })
+          );
+
+          const memberDetails = await Promise.all(memberDetailsPromises);
+          console.log("Fetched member details:", memberDetails);
+
+          // Update patients with fetched member details
+          const resolvedPatients = memberDetails.filter(Boolean);
+          if (resolvedPatients.length > 0) {
+            claim.patients = resolvedPatients;
+            console.log("Resolved patients in claim:", resolvedPatients);
+          }
         }
         
-        // Fetch policy
-        const policyResponse = await fetch(`http://localhost:5000/allPolicies?policyNumber=${claim.policyNumber}`);
+        setClaimData(claim);
+        
+        // Fetch policyholder using userId endpoint (policyholderId is a userId string)
+        console.log("Fetching policyholder with userId:", claim.policyholderId);
+        const userResponse = await fetch(API_ENDPOINTS.USERS.GET_BY_USER_ID(claim.policyholderId));
+        const userData = await userResponse.json();
+        console.log("Policyholder response:", userData);
+        
+        if (userData) {
+          // Extract user data from response (could be nested or direct)
+          const user = userData.data || userData;
+          console.log("Extracted user data:", user);
+          
+          if (user && !Array.isArray(user)) {
+            setPolicyholderData(user);
+            console.log("Policyholder data set successfully:", user);
+          } else if (Array.isArray(user) && user.length > 0) {
+            setPolicyholderData(user[0]);
+            console.log("Policyholder data set from array:", user[0]);
+          } else {
+            console.warn("Unexpected userData format:", userData);
+          }
+        }
+        
+        // Fetch policy by policy number
+        const policyResponse = await fetch(API_ENDPOINTS.POLICIES.GET_BY_NUMBER(claim.policyNumber));
         const policyDataResult = await policyResponse.json();
-        if (policyDataResult && policyDataResult.length > 0) {
-          setPolicyData(policyDataResult[0]);
+        console.log("Policy response:", policyDataResult);
+        
+        if (policyDataResult) {
+          const policy = policyDataResult.data || (Array.isArray(policyDataResult) && policyDataResult[0]) || policyDataResult;
+          if (policy) {
+            setPolicyData(policy);
+            console.log("Policy data set:", policy);
+          }
         }
         
         setLoading(false);
@@ -85,8 +139,7 @@ const ClaimApprovalWorkflow = () => {
 
   const basicForm = useForm({ defaultValues: { policyholderVerified: false, amountVerified: false, dateVerified: false, basicNotes: '' } });
   const rulesForm = useForm({ defaultValues: { eligibilityCheck: false, coverageCheck: false, waitingPeriodCheck: false, rulesNotes: '' } });
-  const documentsForm = useForm({ defaultValues: { medicalReportVerified: false, billsVerified: false, documentsNotes: '' } });
-  const fraudForm = useForm({ defaultValues: { riskLevel: '', observations: '', fraudType: '' } });
+  const documentsForm = useForm({ defaultValues: { medicalReportVerified: false, billsVerified: false, identityVerified: false, documentsNotes: '' } });
   const reviewForm = useForm({ 
     defaultValues: { 
       finalDecision: '', 
@@ -99,182 +152,6 @@ const ClaimApprovalWorkflow = () => {
     setApprovalData(prev => ({ ...prev, [stepKey]: data }));
     window.scrollTo(0,0);
     setActiveTab(nextStepKey);
-  };
-
-  const handleFraudSubmit = async (data) => {
-    try {
-      // Create simplified fraud object
-      const fraudRecord = {
-        fraudId: `FRD-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`,
-        claimId: claimData.claimId,
-        policyholderId: claimData.policyholderId,
-        policyholderName: policyholderData?.personal?.name 
-          ? `${policyholderData.personal.name.firstName} ${policyholderData.personal.name.lastName}`
-          : 'Unknown',
-        policyNumber: claimData.policyNumber,
-        fraudInfo: {
-          riskLevel: data.riskLevel,
-          fraudType: data.fraudType,
-          observations: data.observations
-        },
-        status: 'Under Investigation',
-        investigationStatus: 'Pending',
-        createdAt: new Date().toISOString(),
-        lastUpdated: new Date().toISOString()
-      };
-
-      // Add fraud record to allFrauds
-      await fetch('http://localhost:5000/allFrauds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fraudRecord)
-      });
-
-      // Update claim status to Rejected - Update the 'status' field, not 'claimStatus'
-      const updatedClaim = {
-        ...claimData,
-        status: 'Rejected',  // Update status field
-        rejectionReason: `Flagged as fraud (${data.riskLevel} risk): ${data.observations}`,
-        rejectedAt: new Date().toISOString(),
-        rejectedBy: 'admin',
-        fraudFlag: {
-          isFraud: true,
-          riskLevel: data.riskLevel,
-          fraudType: data.fraudType,
-          flaggedAt: new Date().toISOString()
-        }
-      };
-
-      await fetch(`http://localhost:5000/allClaims/${claimData.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedClaim)
-      });
-
-      toast.success('Claim flagged as fraud and rejected successfully');
-      setShowFraudModal(false);
-      
-      // Navigate back to claims dashboard after a short delay
-      setTimeout(() => {
-        navigate('/admin/claims');
-      }, 1500);
-
-    } catch (error) {
-      console.error('Error flagging fraud:', error);
-      toast.error('Failed to flag fraud. Please try again.');
-    }
-  };
-
-  const handleFinalSubmit = async (data) => {
-    const finalPayload = { ...approvalData, finalReview: data };
-    console.log("Submitting Workflow:", finalPayload);
-    
-    try {
-      // Update claim status in database
-      const claimResponse = await fetch(`http://localhost:5000/allClaims?claimId=${claimId}`);
-      const claims = await claimResponse.json();
-      
-      if (claims && claims.length > 0) {
-        const claim = claims[0];
-        
-        if (data.finalDecision === 'approve') {
-          // For approval: Set status to "Transaction Pending"
-          const updatedClaim = {
-            ...claim,
-            status: 'Transaction Pending',
-            billing: {
-              ...claim.billing,
-              approvedAmount: parseInt(data.approvalAmount)
-            },
-            approvalDetails: {
-              approvedBy: 'Admin',
-              approvedAt: new Date().toISOString(),
-              notes: data.finalNotes || ''
-            }
-          };
-          
-          await fetch(`http://localhost:5000/allClaims/${claim.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updatedClaim)
-          });
-
-          // Create transaction entry for payout processing
-          const transactionId = `TXN-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
-          const newTransaction = {
-            transactionId: transactionId,
-            claimId: claim.claimId,
-            policyId: claim.policyNumber,
-            policyholderId: claim.policyholderId,
-            amount: parseInt(data.approvalAmount),
-            type: 'claim_settlement',
-            status: 'pending',
-            paymentDetails: {
-              method: 'Bank Transfer',
-              bankName: policyholderData?.payoutDetails?.bankName || 'N/A',
-              accountNumber: policyholderData?.payoutDetails?.accountNumber || 'N/A',
-              ifscCode: policyholderData?.payoutDetails?.ifscCode || 'N/A',
-              upiId: policyholderData?.payoutDetails?.upiId || 'N/A',
-              processedDate: null,
-              utrNumber: null
-            },
-            createdAt: new Date().toISOString()
-          };
-
-          await fetch('http://localhost:5000/allTransactions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newTransaction)
-          });
-
-          // Update claim with transaction ID
-          await fetch(`http://localhost:5000/allClaims/${claim.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              ...updatedClaim,
-              billing: {
-                ...updatedClaim.billing,
-                transactionId: transactionId
-              }
-            })
-          });
-
-        } else {
-          // For rejection: Set status to "Rejected"
-          const updatedClaim = {
-            ...claim,
-            status: 'Rejected',
-            billing: {
-              ...claim.billing,
-              approvedAmount: 0
-            },
-            approvalDetails: {
-              approvedBy: 'Admin',
-              approvedAt: new Date().toISOString(),
-              notes: data.finalNotes || '',
-              rejectionReason: data.finalNotes || 'Claim rejected by admin'
-            }
-          };
-          
-          await fetch(`http://localhost:5000/allClaims/${claim.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updatedClaim)
-          });
-        }
-      }
-      
-      if (data.finalDecision === 'approve') {
-        toast.success('✓ Claim approved and forwarded to Payment Dashboard! Status: Transaction Pending');
-      } else {
-        toast.error('✗ Claim has been rejected. Policyholder will be notified.');
-      }
-      navigate('/admin/claims');
-    } catch (error) {
-      console.error('Error updating claim:', error);
-      toast.error('Failed to update claim');
-    }
   };
 
   if (loading) {
@@ -392,7 +269,6 @@ const ClaimApprovalWorkflow = () => {
               documentsForm={documentsForm} 
               onNext={(data) => onStepSubmit('documents', 'review', data)} 
               onPrevious={() => setActiveTab('rules')} 
-              onReportFraud={() => setShowFraudModal(true)} 
             />
           )}
 
@@ -402,174 +278,11 @@ const ClaimApprovalWorkflow = () => {
               policy={policyData}
               approvalData={approvalData}
               reviewForm={reviewForm} 
-              onSubmit={handleFinalSubmit} 
               onPrevious={() => setActiveTab('documents')}
-              onReportFraud={() => setShowFraudModal(true)}
             />
           )}
         </div>
       </Container>
-
-      {/* Fraud Modal */}
-      <Modal show={showFraudModal} onHide={() => setShowFraudModal(false)} centered size="lg">
-        <Modal.Body className="p-4">
-          <div style={{ marginBottom: '1.5rem' }}>
-            <h5 style={{ fontWeight: '700', color: '#dc3545', marginBottom: '0.5rem' }}>
-              🚨 Flag Potential Fraud
-            </h5>
-            <p style={{ fontSize: '0.85rem', color: COLORS.textMuted, margin: 0 }}>
-              This will reject the claim and add it to the fraud investigation database
-            </p>
-          </div>
-
-          <Form onSubmit={fraudForm.handleSubmit(handleFraudSubmit)}>
-            {/* Risk Level - Required */}
-            <Form.Group className="mb-3">
-              <Form.Label style={{ fontSize: '0.85rem', fontWeight: '600', color: COLORS.textMain }}>
-                Risk Level <span style={{ color: '#dc3545' }}>*</span>
-              </Form.Label>
-              <div className="d-flex gap-3">
-                <Form.Check
-                  type="radio"
-                  id="risk-high"
-                  label={
-                    <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>
-                      🔴 High Risk
-                    </span>
-                  }
-                  value="High"
-                  {...fraudForm.register('riskLevel', { required: 'Please select a risk level' })}
-                />
-                <Form.Check
-                  type="radio"
-                  id="risk-medium"
-                  label={
-                    <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>
-                      🟡 Medium Risk
-                    </span>
-                  }
-                  value="Medium"
-                  {...fraudForm.register('riskLevel', { required: 'Please select a risk level' })}
-                />
-                <Form.Check
-                  type="radio"
-                  id="risk-low"
-                  label={
-                    <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>
-                      🟢 Low Risk
-                    </span>
-                  }
-                  value="Low"
-                  {...fraudForm.register('riskLevel', { required: 'Please select a risk level' })}
-                />
-              </div>
-              {fraudForm.formState.errors.riskLevel && (
-                <Form.Text className="text-danger" style={{ fontSize: '0.75rem' }}>
-                  {fraudForm.formState.errors.riskLevel.message}
-                </Form.Text>
-              )}
-            </Form.Group>
-
-            {/* Fraud Type */}
-            <Form.Group className="mb-3">
-              <Form.Label style={{ fontSize: '0.85rem', fontWeight: '600', color: COLORS.textMain }}>
-                Fraud Type <span style={{ color: '#dc3545' }}>*</span>
-              </Form.Label>
-              <Form.Select 
-                {...fraudForm.register('fraudType', { required: 'Please select fraud type' })}
-                style={{ fontSize: '0.9rem' }}
-              >
-                <option value="">Select fraud type...</option>
-                <option value="Document Forgery">Document Forgery/Manipulation</option>
-                <option value="False Information">False Information/Misrepresentation</option>
-                <option value="Duplicate Claim">Duplicate Claim Submission</option>
-                <option value="Exaggerated Expenses">Exaggerated Medical Expenses</option>
-                <option value="Fictitious Treatment">Fictitious Treatment/Hospitalization</option>
-                <option value="Identity Fraud">Identity Fraud</option>
-                <option value="Provider Collusion">Provider-Patient Collusion</option>
-                <option value="Other">Other Suspicious Activity</option>
-              </Form.Select>
-              {fraudForm.formState.errors.fraudType && (
-                <Form.Text className="text-danger" style={{ fontSize: '0.75rem' }}>
-                  {fraudForm.formState.errors.fraudType.message}
-                </Form.Text>
-              )}
-            </Form.Group>
-
-            {/* Observations */}
-            <Form.Group className="mb-4">
-              <Form.Label style={{ fontSize: '0.85rem', fontWeight: '600', color: COLORS.textMain }}>
-                Detailed Observations <span style={{ color: '#dc3545' }}>*</span>
-              </Form.Label>
-              <Form.Control 
-                as="textarea" 
-                rows={4} 
-                placeholder="Describe specific red flags, inconsistencies, or suspicious patterns observed..."
-                {...fraudForm.register('observations', { 
-                  required: 'Please provide detailed observations',
-                  minLength: { value: 20, message: 'Please provide at least 20 characters' }
-                })}
-                style={{ fontSize: '0.9rem' }}
-              />
-              {fraudForm.formState.errors.observations && (
-                <Form.Text className="text-danger" style={{ fontSize: '0.75rem' }}>
-                  {fraudForm.formState.errors.observations.message}
-                </Form.Text>
-              )}
-            </Form.Group>
-
-            {/* Warning Box */}
-            <div style={{
-              backgroundColor: '#fef2f2',
-              border: '1px solid #fecaca',
-              borderRadius: '6px',
-              padding: '1rem',
-              marginBottom: '1.5rem'
-            }}>
-              <p style={{ fontSize: '0.8rem', color: '#991b1b', fontWeight: '600', marginBottom: '0.5rem' }}>
-                ⚠️ Warning
-              </p>
-              <p style={{ fontSize: '0.75rem', color: '#7f1d1d', margin: 0, lineHeight: '1.4' }}>
-                Flagging this claim as fraud will:
-              </p>
-              <ul style={{ fontSize: '0.75rem', color: '#7f1d1d', marginTop: '0.5rem', marginBottom: 0, paddingLeft: '1.5rem' }}>
-                <li>Immediately reject the claim</li>
-                <li>Add the case to fraud investigation database</li>
-                <li>Trigger notification to fraud investigation team</li>
-                <li>Mark policyholder's record for review</li>
-              </ul>
-            </div>
-
-            <div className="d-flex justify-content-end gap-2">
-              <Button 
-                variant="light" 
-                onClick={() => {
-                  setShowFraudModal(false);
-                  fraudForm.reset();
-                }}
-                style={{ 
-                  padding: '8px 20px',
-                  fontSize: '0.9rem',
-                  fontWeight: '600'
-                }}
-              >
-                Cancel
-              </Button>
-              <Button 
-                type="submit" 
-                variant="danger"
-                style={{ 
-                  padding: '8px 24px',
-                  fontSize: '0.9rem',
-                  fontWeight: '600'
-                }}
-              >
-                🚨 Submit Fraud Report
-              </Button>
-            </div>
-          </Form>
-        </Modal.Body>
-      </Modal>
     </div>
   );
 };
